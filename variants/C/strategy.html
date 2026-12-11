@@ -1,0 +1,1155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b0b0b">
+<meta name="description" content="FART/SOL hedged LP strategy detail. Mock snapshot of an Orca Whirlpool position hedged with a Hyperliquid FART short.">
+<title>FART/SOL hedged LP | Strategy</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0b0b0b;
+    --card: #191919;
+    --text: #efefef;
+    --muted: #9c9c9c;
+    --border: rgba(255, 255, 255, .10);
+    --blue: #338ced;
+    --green: #0aac23;
+    --red: #dc3c3d;
+    --amber: #fbb315;
+    --radius: 22px;
+    --maxw: 1240px;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 15px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-wrap: break-word;
+  }
+  h1, h2, h3, p, ul { margin: 0; }
+  ul { padding: 0; list-style: none; }
+  strong { font-weight: 650; }
+
+  .pos { color: var(--green); }
+  .neg { color: var(--red); }
+  .warn { color: var(--amber); }
+  .muted { color: var(--muted); }
+  .tiny { font-size: 11px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 3px; border-radius: 8px; }
+  .skip {
+    position: absolute; left: 12px; top: -70px; z-index: 100;
+    background: var(--text); color: var(--bg); padding: 10px 14px;
+    border-radius: 8px; font-weight: 650;
+  }
+  .skip:focus { top: 12px; }
+
+  /* Sticky summary bar */
+  .topbar {
+    position: sticky; top: 0; z-index: 50;
+    background: rgba(11, 11, 11, .90);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: var(--maxw); margin: 0 auto; padding: 10px 16px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-text { min-width: 0; overflow: hidden; }
+  .brand-name {
+    display: block; font-size: 14px; font-weight: 700; letter-spacing: -.01em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .brand-sub {
+    display: block; font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mock {
+    display: inline-flex; align-items: center; gap: 6px; flex: none;
+    border: 1px solid rgba(251, 179, 21, .38);
+    background: rgba(251, 179, 21, .10);
+    color: var(--amber);
+    font-size: 10px; font-weight: 750; letter-spacing: .10em;
+    padding: 5px 9px; border-radius: 999px; white-space: nowrap;
+  }
+  .mock::before {
+    content: ""; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--amber);
+  }
+  .bar-metrics { margin-left: auto; display: flex; align-items: center; min-width: 0; }
+  .bar-metric {
+    padding: 0 16px; border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 1px; min-width: 0;
+  }
+  .bar-metric:first-child { border-left: 0; }
+  .bar-metric span {
+    font-size: 9.5px; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700;
+  }
+  .bar-metric strong {
+    font-size: 14px; font-weight: 700; letter-spacing: -.01em;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 760px) {
+    .topbar-inner { padding: 8px 16px; gap: 8px; }
+    .brand { width: 100%; justify-content: space-between; }
+    .brand-sub { display: none; }
+    .bar-metrics {
+      width: 100%; margin: 0; border-top: 1px solid var(--border); padding-top: 8px;
+    }
+    .bar-metric {
+      flex: 1; padding: 0 8px; border-left: 0;
+      border-right: 1px solid var(--border);
+    }
+    .bar-metric:first-child { padding-left: 0; }
+    .bar-metric:last-child { border-right: 0; padding-right: 0; }
+    .bar-metric span { font-size: 9px; }
+    .bar-metric strong { font-size: 13px; }
+  }
+
+  /* Page */
+  .page { max-width: var(--maxw); margin: 0 auto; padding: 16px 16px 56px; }
+  @media (min-width: 720px) { .page { padding: 24px 24px 72px; } }
+  @media (min-width: 1100px) { .page { padding: 28px 32px 88px; } }
+
+  /* Hero */
+  .hero {
+    position: relative; overflow: hidden;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 28px; padding: 22px 20px;
+  }
+  .hero::before {
+    content: ""; position: absolute; right: -120px; top: -160px;
+    width: 340px; height: 340px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(51, 140, 237, .16), transparent 68%);
+    pointer-events: none;
+  }
+  .hero > * { position: relative; }
+  .badges { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .status {
+    display: inline-flex; align-items: center; gap: 7px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .04);
+    color: var(--text); font-size: 11.5px; font-weight: 600;
+    padding: 6px 11px; border-radius: 999px; white-space: nowrap;
+  }
+  .status .dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--amber); flex: none;
+  }
+  .pill {
+    display: inline-flex; align-items: center;
+    border: 1px solid var(--border); color: var(--muted);
+    font-size: 11.5px; font-weight: 600; padding: 6px 11px;
+    border-radius: 999px; white-space: nowrap;
+  }
+  .hero-grid { display: grid; gap: 22px; margin-top: 18px; }
+  @media (min-width: 960px) {
+    .hero { padding: 34px 36px; }
+    .hero-grid {
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
+      gap: 44px; align-items: end; margin-top: 22px;
+    }
+  }
+  .hero h1 {
+    font-size: clamp(27px, 6.6vw, 46px); line-height: 1.02;
+    letter-spacing: -.032em; font-weight: 750; margin-top: 16px;
+  }
+  .hero-sub { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  .mock-line {
+    color: var(--muted); font-size: 12px; line-height: 1.5;
+    margin-top: 12px; max-width: 46ch;
+  }
+  .hero-apr { margin-top: 24px; }
+  .eyebrow {
+    font-size: 10.5px; font-weight: 700; letter-spacing: .10em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .apr { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; }
+  .apr b {
+    font-size: clamp(58px, 15vw, 88px); line-height: .9;
+    letter-spacing: -.055em; font-weight: 750;
+  }
+  .apr .unit { font-size: 17px; font-weight: 650; color: var(--muted); }
+  .apr-note {
+    color: var(--muted); font-size: 12.5px; line-height: 1.5;
+    margin-top: 10px; max-width: 48ch;
+  }
+  .apr-note strong { color: var(--amber); }
+
+  .basis {
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border); border-radius: 18px; padding: 16px;
+  }
+  @media (min-width: 960px) { .basis { padding: 20px; } }
+  .basis-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .basis-head strong {
+    font-size: 26px; font-weight: 750; letter-spacing: -.025em;
+  }
+  .split-bar { display: flex; gap: 3px; height: 10px; margin: 14px 0 12px; }
+  .split-bar span { display: block; height: 100%; border-radius: 3px; }
+  .s-pool { background: var(--blue); }
+  .s-margin { background: rgba(51, 140, 237, .55); }
+  .s-reserve { background: rgba(51, 140, 237, .28); }
+  .basis-list { display: grid; gap: 8px; }
+  .basis-list li {
+    display: grid; grid-template-columns: 10px 1fr auto;
+    align-items: center; gap: 8px; font-size: 12.5px;
+  }
+  .basis-list .k { color: var(--muted); }
+  .basis-list .v { font-weight: 600; white-space: nowrap; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .sw.s-pool { background: var(--blue); }
+  .sw.s-margin { background: rgba(51, 140, 237, .55); }
+  .sw.s-reserve { background: rgba(51, 140, 237, .28); }
+  .sw.fart { background: var(--blue); }
+  .sw.sol { background: rgba(255, 255, 255, .28); }
+  .gross {
+    margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);
+    color: var(--muted); font-size: 12px; line-height: 1.5;
+  }
+  .gross strong { color: var(--text); }
+
+  /* Card deck */
+  .deck { display: grid; gap: 14px; margin-top: 14px; }
+  @media (min-width: 1000px) {
+    .deck {
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 18px; margin-top: 18px; align-items: start;
+    }
+    .card-pos { grid-column: span 7; }
+    .card-hedge { grid-column: span 5; }
+    .card-wf { grid-column: span 7; }
+    .card-fee { grid-column: span 5; }
+    .card-scen { grid-column: span 12; }
+    .card-risk { grid-column: span 6; }
+    .card-rec { grid-column: span 6; }
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; min-width: 0;
+  }
+  @media (min-width: 600px) { .card { padding: 24px; } }
+  .card-head { margin-bottom: 16px; }
+  .card h2 { font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+  .card-sub { color: var(--muted); font-size: 12px; line-height: 1.5; margin-top: 4px; }
+
+  /* Position now */
+  .pos-top {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+  }
+  .big-num {
+    font-size: clamp(28px, 7.4vw, 40px); font-weight: 750;
+    letter-spacing: -.035em; line-height: 1.05; margin-top: 3px;
+  }
+  .big-num.md { font-size: clamp(24px, 6.2vw, 34px); }
+  .pos-mark { text-align: right; flex: none; }
+  .pos-mark .tiny { display: block; margin-top: 3px; color: var(--muted); }
+
+  .range { margin-top: 22px; }
+  .range-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 8px;
+  }
+  .range-track {
+    position: relative; height: 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, .07);
+  }
+  .range-fill {
+    position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+    background: var(--amber); opacity: .9;
+  }
+  .range-entry {
+    position: absolute; top: -5px; bottom: -5px; width: 0;
+    border-left: 1px dashed var(--muted); transform: translateX(-1px);
+  }
+  .range-now {
+    position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: 2px;
+    background: var(--text); transform: translateX(-1.5px);
+    box-shadow: 0 0 0 3px var(--card);
+  }
+  .range-ends {
+    display: flex; justify-content: space-between; gap: 12px;
+    margin-top: 9px; font-size: 10.5px; color: var(--muted);
+  }
+  .range-dist {
+    display: flex; justify-content: space-between; gap: 12px;
+    margin-top: 5px; font-size: 12px; font-weight: 600;
+  }
+
+  .comp { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--border); }
+  .comp-head {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  }
+  .comp-head strong { font-size: 20px; font-weight: 750; letter-spacing: -.02em; }
+  .comp-bar { display: flex; gap: 2px; height: 9px; margin: 12px 0 10px; }
+  .comp-bar span { display: block; height: 100%; border-radius: 3px; }
+  .comp-bar .fart { background: var(--blue); }
+  .comp-bar .sol { background: rgba(255, 255, 255, .28); }
+  .comp-legend {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    font-size: 12px; color: var(--muted);
+  }
+  .comp-legend span { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .comp-legend strong { color: var(--text); font-weight: 600; }
+  .comp-entry { margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .comp-entry strong { color: var(--text); }
+
+  /* Hedge */
+  .hedge-grid {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+  }
+  .mini {
+    background: rgba(255, 255, 255, .03); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px; min-width: 0;
+  }
+  .mini .k {
+    display: block; font-size: 10px; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700;
+  }
+  .mini .v {
+    display: block; font-size: 17px; font-weight: 700;
+    letter-spacing: -.015em; margin-top: 3px; white-space: nowrap;
+  }
+  .mini .s { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  .liq {
+    margin-top: 16px; padding: 14px; border-radius: 16px;
+    background: rgba(251, 179, 21, .06);
+    border: 1px solid rgba(251, 179, 21, .28);
+  }
+  .liq-head {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 10px; flex-wrap: wrap;
+  }
+  .huge {
+    font-size: clamp(26px, 7vw, 34px); font-weight: 750;
+    letter-spacing: -.03em; line-height: 1;
+  }
+  .liq p { margin-top: 6px; font-size: 12px; color: var(--muted); }
+  .liq p strong { color: var(--text); }
+
+  .margin { margin-top: 18px; }
+  .margin-top {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .margin-track {
+    position: relative; height: 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, .07);
+  }
+  .margin-fill {
+    position: absolute; left: 0; top: 0; bottom: 0;
+    border-radius: 999px; background: var(--blue); opacity: .85;
+  }
+  .margin-mark {
+    position: absolute; top: -5px; bottom: -5px; width: 2px;
+    border-radius: 2px; transform: translateX(-1px);
+  }
+  .margin-mark.maint { background: var(--red); }
+  .margin-mark.target { background: var(--green); }
+  .margin-legend {
+    display: flex; justify-content: space-between; gap: 8px;
+    margin-top: 9px; font-size: 10.5px; color: var(--muted);
+  }
+  .margin-legend span {
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; flex: none; }
+  .dot.red { background: var(--red); }
+  .dot.blue { background: var(--blue); }
+  .dot.green { background: var(--green); }
+
+  .callout {
+    margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+    border: 1px solid var(--border); background: rgba(255, 255, 255, .03);
+    font-size: 12px; line-height: 1.5; color: var(--muted);
+  }
+  .callout p { margin: 0; }
+  .callout strong { color: var(--text); }
+  .callout.warn {
+    border-color: rgba(251, 179, 21, .30);
+    background: rgba(251, 179, 21, .06);
+  }
+  .callout.action {
+    border-color: rgba(51, 140, 237, .30);
+    background: rgba(51, 140, 237, .07);
+  }
+
+  .exposure {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border);
+  }
+  .exposure > div { min-width: 0; }
+  .exposure .k {
+    display: block; font-size: 10px; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700;
+  }
+  .exposure strong {
+    display: block; font-size: 17px; font-weight: 700;
+    margin-top: 3px; letter-spacing: -.015em;
+  }
+  .exposure .s { display: block; font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+  /* Waterfall */
+  .wf { display: grid; gap: 2px; }
+  .wf-row {
+    display: grid;
+    grid-template-columns: minmax(76px, .9fr) minmax(70px, 1.3fr) auto;
+    align-items: center; gap: 10px; padding: 8px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+  }
+  .wf-row:last-child { border-bottom: 0; }
+  .wf-label { font-size: 12px; min-width: 0; overflow-wrap: anywhere; }
+  .wf-track {
+    position: relative; height: 10px; border-radius: 999px;
+    background: rgba(255, 255, 255, .055); overflow: hidden;
+  }
+  .wf-bar { display: block; height: 100%; border-radius: 999px; min-width: 4px; }
+  .wf-bar.pos { background: var(--green); }
+  .wf-bar.neg { background: var(--red); }
+  .wf-val {
+    font-size: 11.5px; font-weight: 700; text-align: right; white-space: nowrap;
+  }
+
+  .wf-net {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 14px;
+    background: rgba(51, 140, 237, .08);
+    border: 1px solid rgba(51, 140, 237, .28);
+  }
+  .wf-net .k {
+    display: block; font-size: 10px; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700;
+  }
+  .wf-net strong {
+    display: block; font-size: 20px; font-weight: 750;
+    letter-spacing: -.02em; margin-top: 1px;
+  }
+  .wf-apr { font-size: 17px; font-weight: 750; letter-spacing: -.015em; white-space: nowrap; }
+  .wf-memo {
+    display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+    margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+    background: rgba(251, 179, 21, .06);
+    border: 1px solid rgba(251, 179, 21, .26);
+  }
+  .wf-memo .k {
+    display: block; font-size: 10px; letter-spacing: .06em;
+    text-transform: uppercase; color: var(--muted); font-weight: 700; width: 100%;
+  }
+  .wf-memo strong { font-size: 16px; font-weight: 700; }
+  .wf-memo p {
+    width: 100%; font-size: 11.5px; color: var(--muted);
+    line-height: 1.45; margin-top: 2px;
+  }
+  .breakeven { margin-top: 12px; font-size: 12px; color: var(--muted); }
+  .breakeven strong { color: var(--text); font-weight: 700; }
+
+  /* Fee sensitivity */
+  .sens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .sens-item {
+    background: rgba(255, 255, 255, .03); border: 1px solid var(--border);
+    border-radius: 12px; padding: 10px 12px; min-width: 0;
+  }
+  .sens-item .k { display: block; font-size: 10.5px; color: var(--muted); font-weight: 650; }
+  .sens-item .v {
+    display: block; font-size: 19px; font-weight: 750;
+    letter-spacing: -.02em; margin-top: 2px; white-space: nowrap;
+  }
+  .live {
+    margin-top: 14px; padding: 14px; border-radius: 14px;
+    border: 1px solid rgba(251, 179, 21, .32);
+    background: rgba(251, 179, 21, .07);
+  }
+  .live-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 5px;
+  }
+  .live p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+  .live p strong { color: var(--text); }
+  .wait {
+    display: inline-flex; align-items: center;
+    border: 1px solid rgba(251, 179, 21, .45);
+    background: rgba(251, 179, 21, .12);
+    color: var(--amber); font-size: 10px; font-weight: 750;
+    letter-spacing: .10em; padding: 4px 8px; border-radius: 999px;
+  }
+
+  /* Scenario grid */
+  .scenario {
+    width: 100%; border-collapse: separate; border-spacing: 4px;
+    table-layout: fixed; font-variant-numeric: tabular-nums;
+  }
+  .scenario th {
+    font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; padding: 2px 4px 6px;
+    text-align: center; vertical-align: bottom; overflow-wrap: anywhere;
+  }
+  .scenario thead th:first-child { text-align: left; padding-left: 2px; }
+  .scenario tbody th {
+    font-size: 11.5px; color: var(--muted); font-weight: 650;
+    text-align: left; padding: 0 2px; white-space: nowrap;
+  }
+  .scenario td {
+    background: rgba(255, 255, 255, .035);
+    border: 1px solid transparent; border-radius: 10px;
+    padding: 9px 4px; text-align: center; vertical-align: middle;
+    overflow-wrap: anywhere;
+  }
+  .scenario .cv {
+    display: block; font-size: 13px; font-weight: 700;
+    line-height: 1.15; letter-spacing: -.015em;
+  }
+  .scenario .cp {
+    display: block; font-size: 10px; font-weight: 650;
+    color: var(--muted); margin-top: 3px;
+  }
+  .scenario td.flat { background: rgba(255, 255, 255, .02); color: var(--muted); }
+  .scenario td.flat .cv { color: var(--muted); font-weight: 600; }
+  .scenario td.loss {
+    background: rgba(220, 60, 61, .10);
+    border-color: rgba(220, 60, 61, .26);
+  }
+  .scenario td.loss .cv { color: var(--red); }
+  .scenario td.neutral { background: rgba(255, 255, 255, .035); }
+  .scenario td.neutral .cv { color: var(--text); }
+  .scenario td.liq {
+    background: rgba(220, 60, 61, .16);
+    border-color: rgba(220, 60, 61, .50);
+  }
+  .scenario td.liq .cv { color: var(--red); }
+  .scenario .tag {
+    display: inline-block; font-size: 8.5px; font-weight: 800;
+    letter-spacing: .10em; color: var(--red);
+    border: 1px solid rgba(220, 60, 61, .45);
+    border-radius: 999px; padding: 1px 5px; margin-bottom: 3px; line-height: 1.4;
+  }
+  .scen-layout { display: grid; gap: 16px; }
+  @media (min-width: 1000px) {
+    .scen-layout {
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, .65fr);
+      gap: 28px; align-items: center;
+    }
+  }
+  .scen-side {
+    background: rgba(255, 255, 255, .03);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .scen-side .explain {
+    margin: 0; padding: 0; border: 0;
+    font-size: 13px; color: var(--text); line-height: 1.55;
+  }
+  .scen-legend {
+    display: flex; flex-wrap: wrap; gap: 8px 16px;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 11px; color: var(--muted);
+  }
+  .scen-legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .cell-key { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+  .cell-key.flat { background: rgba(255, 255, 255, .08); }
+  .cell-key.loss { background: rgba(220, 60, 61, .28); }
+  .cell-key.liq {
+    background: rgba(220, 60, 61, .50);
+    border: 1px solid rgba(220, 60, 61, .70);
+  }
+  .scen-note { margin-top: 8px; font-size: 10.5px; color: var(--muted); }
+  .explain {
+    margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); line-height: 1.5;
+  }
+
+  /* Disclosures */
+  .disclosure {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: var(--radius); min-width: 0;
+  }
+  .disclosure > summary {
+    list-style: none; cursor: pointer;
+    padding: 18px; min-height: 60px;
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 12px;
+    align-items: center; border-radius: var(--radius);
+  }
+  .disclosure > summary::-webkit-details-marker { display: none; }
+  .disclosure > summary::marker { content: ""; }
+  .disclosure > summary:hover { background: rgba(255, 255, 255, .02); }
+  .sum-main {
+    font-size: 16px; font-weight: 700; letter-spacing: -.015em;
+    grid-column: 1; grid-row: 1;
+  }
+  .sum-meta {
+    grid-column: 1 / -1; grid-row: 2; font-size: 12px;
+    color: var(--muted); line-height: 1.4; margin-top: 2px;
+  }
+  .sum-meta strong { color: var(--green); font-weight: 700; }
+  .chev {
+    grid-column: 2; grid-row: 1; width: 26px; height: 26px;
+    border-radius: 50%; border: 1px solid var(--border);
+    display: grid; place-items: center; flex: none;
+  }
+  .chev::before {
+    content: ""; width: 7px; height: 7px;
+    border-right: 2px solid var(--muted);
+    border-bottom: 2px solid var(--muted);
+    transform: rotate(45deg); margin-top: -3px;
+  }
+  .disclosure[open] .chev::before { transform: rotate(-135deg); margin-top: 3px; }
+  .disc-body { padding: 0 18px 18px; border-top: 1px solid var(--border); }
+  .disc-body > .foot-note { margin-top: 12px; }
+  @media (min-width: 600px) {
+    .disclosure > summary {
+      padding: 20px 24px; grid-template-columns: auto 1fr auto;
+    }
+    .sum-main { grid-column: 1; grid-row: 1; }
+    .sum-meta {
+      grid-column: 2; grid-row: 1;
+      margin: 0 0 0 14px; text-align: right;
+    }
+    .chev { grid-column: 3; grid-row: 1; }
+    .disc-body { padding: 0 24px 24px; }
+  }
+
+  .foot-note { font-size: 11px; color: var(--muted); line-height: 1.5; }
+
+  /* Tables inside disclosures */
+  .risks {
+    width: 100%; border-collapse: collapse;
+    table-layout: fixed; font-variant-numeric: tabular-nums;
+  }
+  .risks th {
+    font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; text-align: left;
+    padding: 0 6px 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .risks th.r, .risks td.r { text-align: right; padding-right: 0; }
+  .risks td {
+    font-size: 11.5px; padding: 9px 6px 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+    vertical-align: top; overflow-wrap: anywhere;
+  }
+  .risks tr:last-child td { border-bottom: 0; }
+  .risks td.r { white-space: nowrap; }
+  .tag-inline {
+    display: inline-block; font-size: 8.5px; font-weight: 700;
+    letter-spacing: .06em; text-transform: uppercase;
+    color: var(--amber); border: 1px solid rgba(251, 179, 21, .35);
+    border-radius: 999px; padding: 1px 5px; margin-left: 2px; white-space: nowrap;
+  }
+
+  .rec {
+    width: 100%; border-collapse: collapse;
+    table-layout: fixed; font-variant-numeric: tabular-nums;
+  }
+  .rec th {
+    font-size: 10px; letter-spacing: .04em; text-transform: uppercase;
+    color: var(--muted); font-weight: 700; text-align: left;
+    padding: 0 8px 8px 0; border-bottom: 1px solid var(--border);
+  }
+  .rec th.r, .rec td.r { text-align: right; padding-right: 0; }
+  .rec td {
+    font-size: 11.5px; padding: 9px 8px 9px 0;
+    border-bottom: 1px solid rgba(255, 255, 255, .05);
+    white-space: nowrap;
+  }
+  .rec th + th, .rec td + td { padding-left: 10px; }
+  .rec tr:last-child td { border-bottom: 0; }
+
+  /* Footer */
+  .footer {
+    margin-top: 32px; padding-top: 22px; border-top: 1px solid var(--border);
+    display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+    color: var(--muted); font-size: 12px; line-height: 1.6;
+  }
+  .footer-main { max-width: 70ch; }
+  .footer h2 { font-size: 13px; color: var(--text); font-weight: 700; margin-bottom: 6px; }
+  .footer p + p { margin-top: 8px; }
+  .footer strong { color: var(--text); }
+  .footer-meta { color: var(--muted); font-size: 11px; white-space: nowrap; }
+  @media (max-width: 720px) {
+    .footer { flex-direction: column; gap: 12px; }
+    .footer-meta { white-space: normal; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="brand">
+      <div class="brand-text">
+        <span class="brand-name">FART/SOL hedged LP</span>
+        <span class="brand-sub">Orca Whirlpool + Hyperliquid FART short</span>
+      </div>
+      <span class="mock">MOCK DATA</span>
+    </div>
+    <div class="bar-metrics" aria-label="Summary">
+      <div class="bar-metric"><span>Net APR</span><strong class="pos">38.3%</strong></div>
+      <div class="bar-metric"><span>Range</span><strong>0.8% above low</strong></div>
+      <div class="bar-metric"><span>Liq</span><strong class="warn">$0.1712</strong></div>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="page">
+
+  <section class="hero" aria-labelledby="strategy-title">
+    <div class="badges">
+      <span class="status"><span class="dot"></span>In range, 0.8% above low</span>
+      <span class="pill">Mock snapshot</span>
+    </div>
+    <div class="hero-grid">
+      <div class="hero-lead">
+        <h1 id="strategy-title">FART/SOL hedged LP</h1>
+        <p class="hero-sub">Orca Whirlpool + Hyperliquid FART short</p>
+        <p class="mock-line">Every figure on this page is mock. This is a paper trade on real market data, not live capital.</p>
+        <div class="hero-apr">
+          <span class="eyebrow">Net APR</span>
+          <div class="apr"><b class="pos">38.3%</b><span class="unit">/yr</span></div>
+          <p class="apr-note">Hedge PnL assumed zero. Including the last 6 months of realised hedge direction, net APR reads <strong>78.3%</strong>, which is not repeatable.</p>
+        </div>
+      </div>
+      <div class="basis">
+        <div class="basis-head">
+          <span class="eyebrow">Capital basis</span>
+          <strong>$15,000</strong>
+        </div>
+        <div class="split-bar" role="img" aria-label="Capital split: 10,000 dollars in the Orca pool, 3,333 dollars Hyperliquid margin, 1,667 dollars reserve">
+          <span class="s-pool" style="width:66.7%"></span>
+          <span class="s-margin" style="width:22.2%"></span>
+          <span class="s-reserve" style="width:11.1%"></span>
+        </div>
+        <ul class="basis-list">
+          <li><span class="sw s-pool"></span><span class="k">Orca pool</span><span class="v">$10,000</span></li>
+          <li><span class="sw s-margin"></span><span class="k">HL margin</span><span class="v">$3,333</span></li>
+          <li><span class="sw s-reserve"></span><span class="k">Reserve</span><span class="v">$1,667</span></li>
+        </ul>
+        <p class="gross">Gross fee APR <strong>237%/yr</strong> before IL. That is <strong>365%/yr</strong> while in range, which is <strong>65%</strong> of the time.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="deck">
+
+    <section class="card card-pos" aria-labelledby="pos-title">
+      <div class="card-head">
+        <h2 id="pos-title">Position now</h2>
+        <p class="card-sub">Concentrated Orca Whirlpool. Ratio is FART per SOL.</p>
+      </div>
+
+      <div class="pos-top">
+        <div>
+          <span class="eyebrow">Ratio</span>
+          <div class="big-num">0.002100</div>
+        </div>
+        <div class="pos-mark">
+          <span class="eyebrow">Open mark</span>
+          <div class="big-num md pos">+$18</div>
+          <span class="tiny">before fees/funding</span>
+        </div>
+      </div>
+
+      <div class="range">
+        <div class="range-top">
+          <span class="eyebrow">Range</span>
+          <span class="tiny muted">entry 0.0021264</span>
+        </div>
+        <div class="range-track" aria-hidden="true">
+          <span class="range-fill" style="width:7.6%"></span>
+          <span class="range-entry" style="left:20%"></span>
+          <span class="range-now" style="left:7.6%"></span>
+        </div>
+        <div class="range-ends">
+          <span>low 0.002083872</span>
+          <span>high 0.002296512</span>
+        </div>
+        <div class="range-dist">
+          <span class="warn">0.8% to low</span>
+          <span class="muted">+9.4% to high</span>
+        </div>
+      </div>
+
+      <div class="comp">
+        <div class="comp-head">
+          <span class="eyebrow">Pool now</span>
+          <strong>$9,809</strong>
+        </div>
+        <div class="comp-bar" aria-hidden="true">
+          <span class="fart" style="width:91.9%"></span>
+          <span class="sol" style="width:8.1%"></span>
+        </div>
+        <div class="comp-legend">
+          <span><i class="sw fart"></i>FART 91.9% <strong>$9,016</strong></span>
+          <span><i class="sw sol"></i>SOL 8.1% <strong>$793</strong></span>
+        </div>
+        <p class="comp-entry">At entry: <strong>79% FART / 21% SOL</strong></p>
+      </div>
+    </section>
+
+    <section class="card card-hedge" aria-labelledby="hedge-title">
+      <div class="card-head">
+        <h2 id="hedge-title">Hedge</h2>
+        <p class="card-sub">Hyperliquid FART short, isolated margin.</p>
+      </div>
+
+      <div class="hedge-grid">
+        <div class="mini"><span class="k">Short</span><span class="v">$10,000</span></div>
+        <div class="mini"><span class="k">Margin</span><span class="v">$3,333</span><span class="s">33.3%</span></div>
+        <div class="mini"><span class="k">Maintenance</span><span class="v">5%</span></div>
+      </div>
+
+      <div class="liq">
+        <div class="liq-head">
+          <span class="eyebrow">Liquidation</span>
+          <strong class="huge warn">$0.1712</strong>
+        </div>
+        <p><strong class="pos">+29.7%</strong> from today's <strong>$0.1320</strong>. <strong class="pos">+27.0%</strong> from entry.</p>
+      </div>
+
+      <div class="margin">
+        <div class="margin-top">
+          <span class="eyebrow">Margin buffer</span>
+          <span class="tiny muted">current 33.3% / target 40%</span>
+        </div>
+        <div class="margin-track" aria-hidden="true">
+          <span class="margin-fill" style="width:83.25%"></span>
+          <span class="margin-mark maint" style="left:12.5%"></span>
+          <span class="margin-mark target" style="left:100%"></span>
+        </div>
+        <div class="margin-legend">
+          <span><i class="dot red"></i>5% maintenance</span>
+          <span><i class="dot blue"></i>33.3% now</span>
+          <span><i class="dot green"></i>40% target</span>
+        </div>
+      </div>
+
+      <div class="callout warn">
+        <p>After the observed <strong>+22.5%</strong> one-hour FART move on <strong>2025-11-26</strong>, the buffer is <strong>4.7%</strong> of notional. At <strong>25%</strong> margin it would liquidate.</p>
+      </div>
+      <div class="callout action">
+        <p>Top up <strong>$667</strong> to reach <strong>40%</strong> margin. Liquidation moves to <strong>$0.1798</strong> (<strong class="pos">+36.2%</strong> from today).</p>
+      </div>
+
+      <div class="exposure">
+        <div><span class="k">Hedge ratio</span><strong>111%</strong><span class="s">of the FART leg</span></div>
+        <div><span class="k">Net short FART</span><strong>$984</strong></div>
+        <div><span class="k">Long SOL</span><strong>$793</strong></div>
+      </div>
+    </section>
+
+    <section class="card card-wf" aria-labelledby="wf-title">
+      <div class="card-head">
+        <h2 id="wf-title">Net APR waterfall</h2>
+        <p class="card-sub">Annual USD on $15,000 capital.</p>
+      </div>
+
+      <ul class="wf">
+        <li class="wf-row">
+          <span class="wf-label">Fees</span>
+          <span class="wf-track"><span class="wf-bar pos" style="width:100%"></span></span>
+          <span class="wf-val pos">+$23,725</span>
+        </li>
+        <li class="wf-row">
+          <span class="wf-label">IL / LVR</span>
+          <span class="wf-track"><span class="wf-bar neg" style="width:74.5%"></span></span>
+          <span class="wf-val neg">-$17,685</span>
+        </li>
+        <li class="wf-row">
+          <span class="wf-label">Rebalance</span>
+          <span class="wf-track"><span class="wf-bar neg" style="width:2.6%"></span></span>
+          <span class="wf-val neg">-$620</span>
+        </li>
+        <li class="wf-row">
+          <span class="wf-label">Slippage</span>
+          <span class="wf-track"><span class="wf-bar neg" style="width:2.0%"></span></span>
+          <span class="wf-val neg">-$477</span>
+        </li>
+        <li class="wf-row">
+          <span class="wf-label">Funding</span>
+          <span class="wf-track"><span class="wf-bar pos" style="width:4.6%"></span></span>
+          <span class="wf-val pos">+$1,100</span>
+        </li>
+        <li class="wf-row">
+          <span class="wf-label">Transfers / gas</span>
+          <span class="wf-track"><span class="wf-bar neg" style="width:1.3%"></span></span>
+          <span class="wf-val neg">-$300</span>
+        </li>
+      </ul>
+
+      <div class="wf-net">
+        <div>
+          <span class="k">Net base</span>
+          <strong class="pos">+$5,743</strong>
+        </div>
+        <span class="wf-apr pos">38.3%</span>
+      </div>
+
+      <div class="wf-memo">
+        <span class="k">Memo: realised hedge</span>
+        <strong class="warn">+$6,000</strong>
+        <span class="wf-apr warn">78.3%</span>
+        <p>Uses the last 6 months of realised hedge direction. Not repeatable.</p>
+      </div>
+
+      <p class="breakeven">Breakeven fee rate <strong>0.79%/day</strong>.</p>
+    </section>
+
+    <section class="card card-fee" aria-labelledby="fee-title">
+      <div class="card-head">
+        <h2 id="fee-title">Fee sensitivity</h2>
+        <p class="card-sub">Net APR by fee run rate.</p>
+      </div>
+
+      <div class="sens">
+        <div class="sens-item"><span class="k">0.5% / day</span><span class="v neg">-40.8%</span></div>
+        <div class="sens-item"><span class="k">0.7% / day</span><span class="v neg">-9.2%</span></div>
+        <div class="sens-item"><span class="k">1.0% / day</span><span class="v pos">+38.3%</span></div>
+        <div class="sens-item"><span class="k">1.5% / day</span><span class="v pos">+117.4%</span></div>
+      </div>
+
+      <div class="live">
+        <div class="live-head">
+          <span class="eyebrow">Live check</span>
+          <span class="wait">WAIT</span>
+        </div>
+        <p><strong>22 Nov 2026</strong>: fees <strong>0.34%/day</strong> vs LVR <strong>0.41%/day</strong>. Gate: fees &ge; 2x LVR.</p>
+      </div>
+    </section>
+
+    <section class="card card-scen" aria-labelledby="scen-title">
+      <div class="card-head">
+        <h2 id="scen-title">Scenario grid</h2>
+        <p class="card-sub">Instant PnL before fees and funding. Rows are FART moves, columns are SOL moves.</p>
+      </div>
+
+      <div class="scen-layout">
+        <div class="scen-table-wrap">
+          <table class="scenario">
+            <caption class="sr-only">Instant PnL by FART and SOL shock. Columns are SOL moves, rows are FART moves.</caption>
+        <colgroup>
+          <col style="width:18%">
+          <col>
+          <col>
+          <col>
+        </colgroup>
+        <thead>
+          <tr>
+            <th scope="col">FART</th>
+            <th scope="col">SOL -50%</th>
+            <th scope="col">SOL flat</th>
+            <th scope="col">SOL +50%</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">-50%</th>
+            <td class="flat">-$7</td>
+            <td class="flat">-$7</td>
+            <td class="flat">-$7</td>
+          </tr>
+          <tr>
+            <th scope="row">-20%</th>
+            <td class="flat">-$4</td>
+            <td class="flat">-$1</td>
+            <td class="flat">-$1</td>
+          </tr>
+          <tr>
+            <th scope="row">+20%</th>
+            <td class="loss"><span class="cv">-$3,590</span><span class="cp">-27%</span></td>
+            <td class="loss"><span class="cv">-$1,546</span><span class="cp">-12%</span></td>
+            <td class="neutral"><span class="cv">+$4</span><span class="cp">0%</span></td>
+          </tr>
+          <tr>
+            <th scope="row">+50%</th>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$5,174</span><span class="cp">-39%</span></td>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$3,130</span><span class="cp">-23%</span></td>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$1,085</span><span class="cp">-8%</span></td>
+          </tr>
+          <tr>
+            <th scope="row">+100%</th>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$5,174</span><span class="cp">-39%</span></td>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$3,130</span><span class="cp">-23%</span></td>
+            <td class="liq"><span class="tag">LIQ</span><span class="cv">-$1,085</span><span class="cp">-8%</span></td>
+          </tr>
+        </tbody>
+          </table>
+          <p class="scen-note">Percentages are of $13,333 deployed capital.</p>
+        </div>
+
+        <div class="scen-side">
+          <p class="explain">Downside is flat because the short pays as FART falls. The worst case is FART spiking while SOL falls. Liquidation caps the loss near the $3,333 margin.</p>
+          <div class="scen-legend">
+            <span><i class="cell-key flat"></i>Flat</span>
+            <span><i class="cell-key loss"></i>Loss</span>
+            <span><i class="cell-key liq"></i>Liquidation</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card card-risk" aria-labelledby="risk-title">
+      <details class="disclosure">
+        <summary>
+          <span class="sum-main" id="risk-title">Tail risks</span>
+          <span class="sum-meta">Capital expected <strong>$957/yr (6.4%)</strong></span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="disc-body">
+          <table class="risks">
+            <colgroup>
+              <col style="width:40%">
+              <col style="width:20%">
+              <col style="width:15%">
+              <col style="width:25%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                <th scope="col" class="r">At risk</th>
+                <th scope="col" class="r">Prob.</th>
+                <th scope="col" class="r">Expected</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Orca exploit</td>
+                <td class="r">$10,000</td>
+                <td class="r">0.5%</td>
+                <td class="r">$50</td>
+              </tr>
+              <tr>
+                <td>Hyperliquid failure</td>
+                <td class="r">$3,333</td>
+                <td class="r">0.5%</td>
+                <td class="r">$17</td>
+              </tr>
+              <tr>
+                <td>USDC 10% depeg</td>
+                <td class="r">$333</td>
+                <td class="r">5%</td>
+                <td class="r">$17</td>
+              </tr>
+              <tr>
+                <td>Solana halt 20%</td>
+                <td class="r">$2,000</td>
+                <td class="r">2%</td>
+                <td class="r">$40</td>
+              </tr>
+              <tr>
+                <td>FART volume collapse <span class="tag-inline">yield only</span></td>
+                <td class="r">$23,725</td>
+                <td class="r">35%</td>
+                <td class="r">$8,304</td>
+              </tr>
+              <tr>
+                <td>Liquidation</td>
+                <td class="r">$3,333</td>
+                <td class="r">25%</td>
+                <td class="r">$833</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="foot-note">Capital expected sums the capital rows only: $50 + $17 + $17 + $40 + $833 = $957/yr, or 6.4% of $15,000. The FART volume collapse row is yield only. Probabilities are assumptions, not fitted estimates.</p>
+        </div>
+      </details>
+    </section>
+
+    <section class="card card-rec" aria-labelledby="rec-title">
+      <details class="disclosure">
+        <summary>
+          <span class="sum-main" id="rec-title">Re-centres</span>
+          <span class="sum-meta">20 in 153 days</span>
+          <span class="chev" aria-hidden="true"></span>
+        </summary>
+        <div class="disc-body">
+          <table class="rec">
+            <colgroup>
+              <col style="width:25%">
+              <col style="width:25%">
+              <col style="width:20%">
+              <col style="width:30%">
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col" class="r">Ratio</th>
+                <th scope="col">Side</th>
+                <th scope="col" class="r">6h cost</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>2026-12-03</td>
+                <td class="r">0.002060</td>
+                <td>below</td>
+                <td class="r">$24.8</td>
+              </tr>
+              <tr>
+                <td>2026-11-21</td>
+                <td class="r">0.002212</td>
+                <td>above</td>
+                <td class="r">$22.1</td>
+              </tr>
+              <tr>
+                <td>2026-11-09</td>
+                <td class="r">0.002348</td>
+                <td>above</td>
+                <td class="r">$23.6</td>
+              </tr>
+              <tr>
+                <td>2026-10-28</td>
+                <td class="r">0.002119</td>
+                <td>below</td>
+                <td class="r">$25.2</td>
+              </tr>
+              <tr>
+                <td>2026-10-07</td>
+                <td class="r">0.002301</td>
+                <td>above</td>
+                <td class="r">$21.9</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="foot-note">20 re-centres in 153 days. The -2/+8 range has the same geometric width as +/-5, at 41.7x the concentration.</p>
+        </div>
+      </details>
+    </section>
+
+  </div>
+
+  <footer class="footer">
+    <div class="footer-main">
+      <h2>What is modelled vs mock</h2>
+      <p><strong>Modelled:</strong> the shape of the analysis. Fees, IL/LVR, hedge cost, liquidation distance and the scenario grid follow the deterministic model in this repo. <strong>Mock:</strong> every figure on this page, including the snapshot, probabilities, fee rates and the 22 Nov 2026 live check. No live data is connected.</p>
+      <p><strong>Sources:</strong> live setup notes; Nov 2026 range study; original finder/monitor notebooks.</p>
+    </div>
+    <p class="footer-meta">Mock snapshot. Not financial advice.</p>
+  </footer>
+
+</main>
+</body>
+</html>
