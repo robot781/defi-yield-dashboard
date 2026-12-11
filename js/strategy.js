@@ -1,6 +1,5 @@
 (function () {
   "use strict";
-  UI.init("strategy");
 
   var P = YDMock.position;
   var mk = YDMock.market;
@@ -27,293 +26,320 @@
   var tailCapital = YDMock.tailRisks.filter(function (r) { return !r.yieldOnly; }).reduce(function (s, r) { return s + r.impactUsd * r.probPerYear; }, 0);
   var tailYield = YDMock.tailRisks.filter(function (r) { return r.yieldOnly; }).reduce(function (s, r) { return s + r.impactUsd * r.probPerYear; }, 0);
 
-  document.getElementById("head-meta").innerHTML =
-    '<span class="chip ' + (inRange ? (nearEdge ? "chip--warn" : "chip--good") : "chip--crit") + '"><span class="dot"></span>' +
-      (inRange ? "In range · " + (toLow * 100).toFixed(1) + "% above low" : "Out of range") +
-    "</span>" +
-    '<span class="chip chip--plain">Mock snapshot</span>' +
-    '<span class="chip chip--info">Model v0.1</span>';
+  var usd = function (n, o) { return UI.fmtUsd(n, o); };
+  var pct = function (n, o) { return UI.fmtPct(n, o); };
+  var ratio = UI.fmtRatio;
+  var price = UI.fmtPrice;
+  var pctMove = function (m) { return m === 0 ? "0%" : (m > 0 ? "+" : "-") + Math.abs(m * 100).toFixed(0) + "%"; };
+  var barW = function (v, max) { return Math.max(0.4, Math.abs(v) / max * 50).toFixed(2) + "%"; };
 
-  // --- top row ----------------------------------------------------------------
-  document.getElementById("top-row").innerHTML =
-    '<article class="card card--hero">' +
-      '<div class="eyebrow">Net APR · annualised</div>' +
-      '<div class="hero-figure">' + (wf.netBasePct * 100).toFixed(1) + '<span class="unit">%/yr</span></div>' +
-      '<p class="hero-caption">After pool fees, IL/LVR, rebalance costs, slippage, funding and transfers. <strong>Hedge PnL is assumed zero</strong>: the short is insurance, not yield. Annualised, including the last 6 months\' directional win: <strong>' + (wf.netRealisedPct * 100).toFixed(1) + "%</strong>.</p>" +
-      '<div class="grid cols-3" style="margin-top:20px;gap:10px">' +
-        miniStat("Gross fee APR", UI.fmtPct(wf.grossFeeAnnualPct, { decimals: 0 }), "before IL · 365%/yr in range") +
-        miniStat("Breakeven fee", UI.fmtPct(wf.breakevenFeePerDay, { decimals: 2 }) + "/day", "below this the LP loses") +
-        miniStat("Annualised incl. hedge", (wf.netRealisedPct * 100).toFixed(1) + "%", "direction, not repeatable") +
-      "</div>" +
-    "</article>" +
-    '<article class="card">' +
-      '<div class="card-head">' +
-        "<div><h3>Position now</h3><div class=\"card-sub\">Mock prices. Entry ratio " + UI.fmtRatio(P.entryRatio) + ".</div></div>" +
-        '<span class="chip ' + (inRange ? (nearEdge ? "chip--warn" : "chip--good") : "chip--crit") + '"><span class="dot"></span>' + (inRange ? "In range" : "Out") + "</span>" +
-      "</div>" +
-      '<div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap">' +
-        '<div><div class="eyebrow">FART/SOL ratio</div><div class="num" style="font-size:22px;font-weight:600;letter-spacing:-0.02em">' + UI.fmtRatio(mk.ratio) + "</div></div>" +
-        '<div style="text-align:right"><div class="eyebrow">Pool value</div><div class="num" style="font-size:22px;font-weight:600;letter-spacing:-0.02em">' + UI.fmtUsd(poolNow) + "</div></div>" +
-      "</div>" +
-      '<div id="position-range"></div>' +
-      '<div class="range-status">' +
-        '<span class="small num muted">' + (toLow * 100).toFixed(1) + "% to low</span>" +
-        '<span class="small num muted">+' + (toHigh * 100).toFixed(1) + "% to high</span>" +
-      "</div>" +
-      '<hr class="hr">' +
-      '<div class="eyebrow" style="margin-bottom:8px">Pool composition now</div>' +
-      '<div class="seg" role="img" aria-label="Pool is ' + (comp.fartPct * 100).toFixed(1) + '% FART and ' + (comp.solPct * 100).toFixed(1) + '% SOL by value">' +
-        '<span class="seg-fart" style="width:' + (comp.fartPct * 100).toFixed(2) + '%"></span>' +
-        '<span class="seg-sol" style="width:' + (comp.solPct * 100).toFixed(2) + '%"></span>' +
-      "</div>" +
-      '<div class="seg-legend">' +
-        '<span class="key"><span class="swatch swatch--fart"></span>FART ' + UI.fmtUsd(comp.fartUsd, { compact: true }) + " · " + (comp.fartPct * 100).toFixed(1) + "%</span>" +
-        '<span class="key"><span class="swatch swatch--sol"></span>SOL ' + UI.fmtUsd(comp.solUsd, { compact: true }) + " · " + (comp.solPct * 100).toFixed(1) + "%</span>" +
-      "</div>" +
-      '<div class="card-foot">At entry the pool was 79% FART / 21% SOL. As the ratio fell the LP converted SOL into FART, so the short now covers ' + (hedgeRatio * 100).toFixed(0) + "% of the FART leg. Open mark before fees and funding: <strong class=\"" + (openMark >= 0 ? "up" : "down") + "\">" + UI.fmtUsd(openMark, { sign: true }) + "</strong>.</div>" +
-    "</article>";
-
-  function miniStat(label, value, sub) {
-    return '<div class="m" style="background:var(--surface-2);border-radius:8px;padding:10px 12px">' +
-      '<div class="tiny muted">' + label + '</div><div class="num" style="font-size:16px;font-weight:600;margin-top:2px">' + value + "</div>" +
-      '<div class="tiny faint" style="margin-top:2px">' + sub + "</div></div>";
-  }
-
-  Charts.rangeMeter(document.getElementById("position-range"), {
-    current: mk.ratio, low: P.rangeLow, high: P.rangeHigh, entry: P.entryRatio, digits: 6
+  // --- tape -------------------------------------------------------------------
+  UI.init("strategy", {
+    meta: ["Book 01", "Strategy 014", UI.asOf],
+    alerts: [
+      { text: inRange ? "In range, " + (toLow * 100).toFixed(1) + "% above low" : "Out of range", kind: inRange ? (nearEdge ? "warn" : "good") : "bad" },
+      { text: "Margin " + (liq.marginRatio * 100).toFixed(1) + "% below 40% rule", kind: "warn" },
+      { text: "Liq +" + (liqFromNow * 100).toFixed(1) + "%", kind: "bad" },
+      { text: "Gate wait 22 Nov 2026", kind: "warn" }
+    ],
+    footer: {
+      left: "Static phase 1 prototype. No backend, live data or wallet connection.",
+      right: "Strategy 014 / FART-SOL / Mock snapshot"
+    }
   });
 
-  // --- KPIs -------------------------------------------------------------------
-  document.getElementById("kpis").innerHTML =
-    '<div class="kpis">' +
-      kpi("Gross fee APR", UI.fmtPct(wf.grossFeeAnnualPct, { decimals: 0 }), "/yr", "365%/yr while in range × 65% in range") +
-      kpi("Time in range", "65%", "of hours", "153-day backtest · 20 re-centres") +
-      kpi("Hedge ratio", (hedgeRatio * 100).toFixed(0) + "%", "of FART leg", "Short $10k vs FART leg " + UI.fmtUsd(comp.fartUsd)) +
-      kpi("Liquidation", "+" + (liqFromNow * 100).toFixed(1) + "%", "from now", UI.fmtPrice(liqPrice) + " vs " + UI.fmtPrice(mk.fartUsd) + " now") +
+  // --- waterfall rows ---------------------------------------------------------
+  var wfNames = { fees: "Pool fees", il: "IL / LVR", rebalance: "Rebalance", slippage: "Slippage", funding: "Funding", other: "Transfers / gas" };
+  var wfMax = Math.max.apply(null, wf.steps.map(function (s) { return Math.abs(s.value); }));
+  var wfRows = wf.steps.map(function (s) {
+    var positive = s.value >= 0;
+    return '<div class="wf-row">' +
+      '<span class="wf-label">' + (wfNames[s.key] || s.label) + "</span>" +
+      '<span class="wf-track"><i class="wf-bar ' + (positive ? "pos" : "neg") + '" style="width:' + barW(s.value, wfMax) + '"></i></span>' +
+      '<span class="wf-amount ' + (positive ? "pos" : "neg") + '">' + usd(s.value, { sign: true }) + "</span>" +
     "</div>";
+  }).join("");
 
-  function kpi(label, value, unit, sub) {
-    return '<div class="stat"><div class="stat-label">' + label + '</div>' +
-      '<div class="stat-value">' + value + '<span class="unit">' + unit + "</span></div>" +
-      '<div class="stat-sub">' + sub + "</div></div>";
-  }
-
-  // --- waterfall --------------------------------------------------------------
-  document.getElementById("waterfall-section").innerHTML =
-    '<div class="grid split">' +
-      '<article class="card">' +
-        '<div class="card-head">' +
-          '<div><h2>Headline to net</h2><div class="card-sub">Annual USD on the $10k pool and $15k capital. Fees and IL accrue only while in range.</div></div>' +
-          '<div class="toggle" role="group" aria-label="Waterfall view">' +
-            '<button type="button" id="wf-base" aria-pressed="true">Base case</button>' +
-            '<button type="button" id="wf-real" aria-pressed="false">+ realised hedge</button>' +
-          "</div>" +
-        "</div>" +
-        '<div id="waterfall"></div>' +
-        '<div class="card-foot" id="wf-foot"></div>' +
-      "</article>" +
-      '<article class="card">' +
-        '<div class="card-head"><div><h2>Fee level decides everything</h2><div class="card-sub">Net APR at different fee levels, everything else fixed.</div></div></div>' +
-        '<div id="fee-sensitivity"></div>' +
-        '<div class="callout callout--warn" style="margin-top:16px"><span class="callout-icon" aria-hidden="true">!</span><div><strong>Live check, 22 Nov 2026:</strong> fees were 0.34%/day against 0.41%/day of LVR. The verdict was WAIT. The gate does its job by keeping you out of days like that.</div></div>' +
-        '<div class="card-foot">Breakeven is <strong>' + UI.fmtPct(wf.breakevenFeePerDay, { decimals: 2 }) + "/day</strong> for this range. The Nov 2026 study found the same: at 0.5%/day every range lost money. The live gate is stricter: only enter when expected fees are at least <strong>2× expected LVR</strong>.</div>" +
-      "</article>" +
-    "</div>";
-
-  var wfEl = document.getElementById("waterfall");
-  var wfFoot = document.getElementById("wf-foot");
-  var btnBase = document.getElementById("wf-base");
-  var btnReal = document.getElementById("wf-real");
-
-  function drawWaterfall(realised) {
-    var steps = wf.steps.slice();
-    var net = wf.netBase;
-    if (realised) {
-      steps.push({ key: "hedge", label: "Hedge PnL (directional)", value: P.hedgePnlMemo });
-      net = wf.netRealised;
-    }
-    Charts.waterfall(wfEl, { steps: steps, net: net, netPct: net / P.capitalUsd, netLabel: realised ? "Net, incl. hedge" : "Net, base case" });
-    wfFoot.innerHTML = realised
-      ? "Includes <strong>+$6,000/yr</strong> of hedge PnL: the last 6 months' realised direction, annualised. In the study the FART/SOL ratio fell, so the short paid. That is a directional bet, not repeatable yield. Base case excludes it."
-      : "IL/LVR is calibrated so the LP edge matches the Nov 2026 study (<strong>$406 per 30 days</strong> at 1%/day). It is a model input, not a live measurement. Fees are 1.0%/day while in range, Jakub's reported upper end.";
-    btnBase.setAttribute("aria-pressed", String(!realised));
-    btnReal.setAttribute("aria-pressed", String(realised));
-  }
-  btnBase.addEventListener("click", function () { drawWaterfall(false); });
-  btnReal.addEventListener("click", function () { drawWaterfall(true); });
-  drawWaterfall(false);
-
-  // fee sensitivity mini chart
-  var fees = [0.005, 0.007, 0.01, 0.015];
+  // --- fee sensitivity --------------------------------------------------------
   var baseCfg = {
     poolUsd: P.poolUsd, capitalUsd: P.capitalUsd, inRangePct: P.inRangePct,
     ilPerDay: P.ilPerDay, rebalancePerYearPct: P.rebalancePerYearPct,
     slippagePerYearPct: P.slippagePerYearPct, shortNotional: P.shortNotional,
     fundingApr: P.fundingApr, otherUsd: P.otherUsd
   };
-  var feeRows = fees.map(function (f) { return { fee: f, pct: YDModel.netAtFee(baseCfg, f) }; });
-  var maxAbs = Math.max.apply(null, feeRows.map(function (r) { return Math.abs(r.pct); }));
-  document.getElementById("fee-sensitivity").innerHTML =
-    '<div class="stack" style="gap:8px">' +
-      feeRows.map(function (r) {
-        var half = (Math.abs(r.pct) / maxAbs) * 48;
-        var isCur = r.fee === P.feePerDay;
-        return '<div style="display:grid;grid-template-columns:64px 1fr 56px;align-items:center;gap:10px;padding:6px 4px;' + (isCur ? "background:rgba(255,255,255,0.035);border-radius:6px" : "") + '">' +
-          '<span class="tiny ' + (isCur ? "" : "muted") + '"' + (isCur ? ' style="font-weight:600"' : "") + ">" + (r.fee * 100).toFixed(1) + "%/day</span>" +
-          '<span style="position:relative;height:12px;background:var(--surface-2);border-radius:3px">' +
-            '<span style="position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--axis)"></span>' +
-            (r.pct >= 0
-              ? '<span style="position:absolute;left:50%;width:' + half.toFixed(1) + '%;top:2px;height:8px;background:var(--good);border-radius:0 3px 3px 0"></span>'
-              : '<span style="position:absolute;right:50%;width:' + half.toFixed(1) + '%;top:2px;height:8px;background:var(--crit);border-radius:3px 0 0 3px"></span>') +
-          "</span>" +
-          '<span class="tiny num ' + (r.pct >= 0 ? "up" : "down") + '" style="text-align:right">' + UI.fmtPct(r.pct, { sign: true, decimals: 1 }) + "</span>" +
-        "</div>";
-      }).join("") +
-    "</div>" +
-    '<div class="tiny faint" style="margin-top:8px">Net APR on $15k capital. Bars share one scale, zero in the middle.</div>';
+  var feeRows = [0.005, 0.007, 0.01, 0.015].map(function (f) {
+    return { fee: f, pct: YDModel.netAtFee(baseCfg, f) };
+  });
+  var feeMax = Math.max.apply(null, feeRows.map(function (r) { return Math.abs(r.pct); }));
+  var feeHtml = feeRows.map(function (r) {
+    var positive = r.pct >= 0;
+    return '<div class="sens-row' + (r.fee === P.feePerDay ? " current" : "") + '">' +
+      '<span class="sens-fee">' + (r.fee * 100).toFixed(1) + "%/day</span>" +
+      '<span class="sens-track"><i class="sens-fill ' + (positive ? "pos" : "neg") + '" style="width:' + barW(r.pct, feeMax) + '"></i></span>' +
+      '<span class="sens-value ' + (positive ? "pos" : "neg") + '">' + pct(r.pct, { sign: true }) + "</span>" +
+    "</div>";
+  }).join("");
 
-  // --- scenarios --------------------------------------------------------------
-  var scenRows = YDMock.scenarios.fartMoves;
-  var scenCols = YDMock.scenarios.solMoves;
+  // --- scenario ---------------------------------------------------------------
   var cells = [];
-  var maxPnl = 1;
-  scenRows.forEach(function (fm) {
-    scenCols.forEach(function (sm) {
+  YDMock.scenarios.fartMoves.forEach(function (fm) {
+    YDMock.scenarios.solMoves.forEach(function (sm) {
       var s = YDModel.scenario(pos, {
         baseFartUsd: mk.fartUsd, baseSolUsd: mk.solUsd, entryFartUsd: P.entryFartUsd,
         fartMove: fm, solMove: sm, shortNotional: P.shortNotional, margin: P.margin, mm: P.mm
       });
       cells.push({ fm: fm, sm: sm, s: s });
-      if (!s.liquidated) maxPnl = Math.max(maxPnl, Math.abs(s.pnl));
     });
   });
+  var worst = cells.reduce(function (a, b) { return b.s.pnl < a.s.pnl ? b : a; }, cells[0]);
 
-  function scenCell(c) {
-    var s = c.s;
-    var alpha = s.liquidated ? 0.17 : 0.05 + 0.17 * Math.min(1, Math.abs(s.pnl) / maxPnl);
-    var color = s.liquidated ? "rgba(220,60,61," + alpha + ")" : s.pnl >= 0 ? "rgba(10,172,35," + alpha + ")" : "rgba(220,60,61," + alpha + ")";
-    var tip = "<strong>FART " + pctMove(c.fm) + " · SOL " + pctMove(c.sm) + "</strong>" +
-      "<span class='t-small'>Pool " + UI.fmtUsd(s.poolPnl, { sign: true }) + " · Short " + UI.fmtUsd(s.shortPnl, { sign: true }) +
-      (s.liquidated ? " · LIQUIDATED (loss capped at margin)" : " · Buffer " + (s.buffer * 100).toFixed(1) + "% of notional") + "</span>";
-    var pctText = Math.abs(s.pct) < 0.005 ? "≈0% of deployed" : UI.fmtPct(s.pct, { sign: true, decimals: 0 }) + " of deployed";
-    return '<td class="' + (s.liquidated ? "cell-liq" : s.pnl >= 0 ? "cell-pos" : "cell-neg") + '" style="background:' + color + '" tabindex="0" data-sol="SOL ' + pctMove(c.sm) + '" data-tip="' + tip.replace(/"/g, "&quot;") + '">' +
-      "<span class=\"cell-v\">" + (s.liquidated ? '<span class="liq-badge">LIQ</span>' : "") + UI.fmtUsd(s.pnl, { sign: true }) + "</span>" +
-      '<span class="cell-p">' + pctText + "</span>" +
-    "</td>";
+  function scenClass(c) {
+    if (c.s.liquidated) return "scen-liq" + (c === worst ? " scen-worst" : "");
+    if (c.s.pnl >= 0) return "scen-pos";
+    var p = Math.abs(c.s.pct);
+    if (p < 0.005) return "scen-loss-soft";
+    if (p >= 0.2) return "scen-loss-strong";
+    return "scen-loss";
   }
 
-  function pctMove(m) { return m === 0 ? "0%" : (m >= 0 ? "+" : "−") + Math.abs(m * 100).toFixed(0) + "%"; }
+  var scenRows = YDMock.scenarios.fartMoves.map(function (fm) {
+    var tds = cells.filter(function (c) { return c.fm === fm; }).map(function (c) {
+      var s = c.s;
+      var showPct = s.pnl >= 0 || Math.abs(s.pct) >= 0.01;
+      var pctText = Math.abs(s.pct) < 0.005 ? "0%" : pct(s.pct, { decimals: 0 });
+      return '<td class="' + scenClass(c) + '">' +
+        (s.liquidated ? '<span class="liq-badge">LIQ</span>' : "") +
+        '<span class="scen-value' + (s.pnl > 0 ? " green" : "") + '">' + usd(s.pnl, { sign: true }) + "</span>" +
+        (showPct ? '<span class="scen-pct">' + pctText + "</span>" : "") +
+      "</td>";
+    }).join("");
+    return '<tr><th scope="row">FART ' + pctMove(fm) + "</th>" + tds + "</tr>";
+  }).join("");
 
-  var scenHtml =
-    '<article class="card">' +
-      '<div class="card-head">' +
-        '<div><h2>If FART moves, what you lose</h2><div class="card-sub">Instant shock from today\'s mock price, before fees and funding. Each row is a FART move; each cell is a SOL case. Once liquidated, the short\'s loss stops at the margin.</div></div>' +
-        '<span class="chip chip--plain">Static stress test</span>' +
-      "</div>" +
-      '<div class="scenario-scroll">' +
-        '<table class="scenario-table">' +
-          "<caption class=\"visually-hidden\">Profit and loss for FART and SOL price moves, in USD and percent of deployed capital.</caption>" +
-          "<thead><tr><th class=\"rowlab\" scope=\"col\">FART \\ SOL</th>" +
-            scenCols.map(function (sm) { return "<th scope=\"col\">SOL " + pctMove(sm) + "</th>"; }).join("") +
-          "</tr></thead><tbody>" +
-          scenRows.map(function (fm) {
-            return "<tr><td class=\"rowlab\" scope=\"row\">FART " + pctMove(fm) + "</td>" +
-              cells.filter(function (c) { return c.fm === fm; }).map(scenCell).join("") + "</tr>";
-          }).join("") +
-          "</tbody></table>" +
-      "</div>" +
-      '<div class="heat-legend">' +
-        '<span class="heat-key"><span class="heat-swatch neg"></span>Loss</span>' +
-        '<span class="heat-key"><span class="heat-swatch pos"></span>Gain</span>' +
-        '<span class="heat-key"><span class="liq-badge">LIQ</span>Short liquidated, loss capped</span>' +
-        '<span>Shade = size of PnL. Every value is printed.</span>' +
-      "</div>" +
-      '<div class="callout callout--crit" style="margin-top:16px">' +
-        '<span class="callout-icon" aria-hidden="true">!</span>' +
-        "<div><strong>The asymmetry is the strategy.</strong> FART falling is roughly flat because the short pays. A FART spike with SOL falling is the worst cell: the ratio gaps up, the short is liquidated, and the pool is already all SOL, so it stops participating. At FART +50% or more the loss is capped near the " + UI.fmtUsd(P.margin, { compact: true }) + " margin.</div>" +
-      "</div>" +
-    "</article>";
-  document.getElementById("scenario-section").innerHTML = scenHtml;
-
-  // --- hedge + recentres ------------------------------------------------------
-  var hedgeHtml =
-    '<div class="card">' +
-      '<div class="card-head">' +
-        "<div><h2>Hedge and liquidation</h2><div class=\"card-sub\">Hyperliquid FART short, USDC margin. Maintenance margin 5% of notional (10x tier).</div></div>" +
-        '<span class="chip chip--warn"><span class="dot"></span>33% margin · below 40% rule</span>' +
-      "</div>" +
-      '<div class="hero-row" style="align-items:baseline">' +
-        '<div><div class="eyebrow">Liquidation price</div><div class="hero-figure" style="font-size:44px;color:var(--down-text)">' + UI.fmtPrice(liqPrice) + "</div></div>" +
-        '<div class="small muted" style="padding-bottom:8px">+' + (liqFromNow * 100).toFixed(1) + "% from today · +" + (liq.liqMove * 100).toFixed(1) + "% from entry</div>" +
-      "</div>" +
-      '<div id="liq-meter"></div>' +
-      '<div class="grid cols-3" style="margin-top:20px;gap:10px">' +
-        miniStat("Short notional", UI.fmtUsd(P.shortNotional), UI.fmtUsd(comp.fartUsd) + " FART leg") +
-        miniStat("Margin", UI.fmtUsd(P.margin), (liq.marginRatio * 100).toFixed(1) + "% of notional") +
-        miniStat("Buffer after +22.5% hour", (bufferAfterObserved * 100).toFixed(1) + "%", "of notional, before fees") +
-      "</div>" +
-      '<div class="callout callout--crit" style="margin-top:16px">' +
-        '<span class="callout-icon" aria-hidden="true">!</span>' +
-        "<div><strong>This is how the live position got liquidated.</strong> On 2025-11-26 FART moved +22.5% inside one hour. At today's 33% margin that leaves only " + (bufferAfterObserved * 100).toFixed(1) + "% of notional; at 25% margin it would have liquidated. Topping up <strong>" + UI.fmtUsd(topUp) + "</strong> reaches the 40% rule and moves liquidation to <strong>" + UI.fmtPrice(liq40Price) + "</strong> (+" + (liq40FromNow * 100).toFixed(1) + "% from today).</div>" +
-      "</div>" +
-      `<div class="card-foot">Hedge ratio is <strong>${(hedgeRatio * 100).toFixed(0)}%</strong> of the pool's FART leg: net short FART by ${UI.fmtUsd(netFart)} and long SOL by ${UI.fmtUsd(comp.solUsd)}. That is a net short the FART/SOL ratio, not a flat position. The ${(P.inRangePct * 100).toFixed(0)}% in-range figure is a backtest, not a promise.</div>` +
-    "</div>" +
-    '<div class="card">' +
-      '<div class="card-head"><div><h2>Recent re-centres</h2><div class="card-sub">Mock log, $10k pool. Each move costs swap, taker fee and transfer.</div></div></div>' +
-      '<div class="table-wrap"><table class="data-table">' +
-        "<thead><tr><th scope=\"col\">Date</th><th scope=\"col\" class=\"num\">Ratio</th><th scope=\"col\">Reason</th><th scope=\"col\" class=\"num\">Cost</th></tr></thead><tbody>" +
-        YDMock.recentres.map(function (r) {
-          return "<tr><td>" + r.date + "</td><td class=\"num\">" + UI.fmtRatio(r.ratio) + "</td><td class=\"muted\">" + r.reason + "</td><td class=\"num\">" + UI.fmtUsd(r.costUsd, { decimals: 1 }) + "</td></tr>";
-        }).join("") +
-      "</tbody></table></div>" +
-      '<div class="card-foot">' + P.recentres + " re-centres in " + P.backtestDays + " days in the backtest, about one every " + (P.backtestDays / P.recentres).toFixed(0) + " days. The −2%/+8% range has the same geometric width as ±5% (about 41.7× concentration). The difference is placement and when you re-centre, not width.</div>" +
-    "</div>";
-  document.getElementById("hedge-section").innerHTML = '<div class="grid split-even">' + hedgeHtml + "</div>";
-
-  Charts.liqMeter(document.getElementById("liq-meter"), {
-    currentPrice: mk.fartUsd, liqPrice: liqPrice, targetLiqPrice: liq40Price, observedMove: P.observedMaxHourMove
-  });
-
-  // --- tail risks -------------------------------------------------------------
+  // --- risks ------------------------------------------------------------------
+  var riskNames = {
+    "orca-exploit": "Orca exploit",
+    "hl-failure": "Hyperliquid failure",
+    "usdc-depeg": "USDC 10% depeg",
+    "sol-halt": "Solana halt (20% hit)",
+    "fee-collapse": "FART volume collapse",
+    "liquidation": "Liquidation"
+  };
   var riskRows = YDMock.tailRisks.map(function (r) {
-    var chip = UI.chip(r.severity, r.yieldOnly ? "Yield" : "Capital");
     return "<tr>" +
-      "<td><div class=\"risk-event\">" + r.event + "</div><div class=\"risk-note\">" + r.note + "</div></td>" +
-      "<td>" + chip + "</td>" +
-      '<td class="num">' + UI.fmtUsd(r.impactUsd) + "</td>" +
-      '<td class="num">' + (r.probPerYear * 100).toFixed(1) + "%</td>" +
-      '<td class="num ' + (r.yieldOnly ? "down" : "down") + '">' + UI.fmtUsd(r.impactUsd * r.probPerYear) + "</td>" +
+      '<td class="risk-event-cell"><div class="risk-name">' + (riskNames[r.id] || r.event) + '</div><div class="risk-note">' + r.note + "</div></td>" +
+      '<td class="type-cell" data-label="Type">' + UI.tag(r.yieldOnly ? "Yield" : "Capital", r.yieldOnly ? "yield" : "capital") + "</td>" +
+      '<td class="num impact-cell" data-label="Impact">' + usd(r.impactUsd) + "</td>" +
+      '<td class="num prob prob-cell" data-label="Assumed /yr">' + (r.probPerYear * 100).toFixed(1) + "%</td>" +
+      '<td class="num expected ' + (r.yieldOnly ? "yield-only " : "") + 'expected-cell" data-label="Expected /yr"><span class="num-value">' + usd(r.impactUsd * r.probPerYear) + "</span></td>" +
     "</tr>";
   }).join("");
 
-  document.getElementById("risk-section").innerHTML =
-    '<article class="card">' +
-      '<div class="card-head">' +
-        "<div><h2>Tail risks, priced</h2><div class=\"card-sub\">What is left after the hedge. Probabilities are explicit assumptions; phase 1 replaces them with measured base rates.</div></div>" +
-      "</div>" +
-      '<div class="risk-summary">' +
-        '<div class="risk-block"><div class="label">Capital at risk · expected cost</div><div class="value down">' + UI.fmtUsd(tailCapital) + '<span class="unit" style="font-size:0.5em;color:var(--muted);font-weight:500"> /yr</span></div><div class="sub">' + ((tailCapital / P.capitalUsd) * 100).toFixed(1) + "% of capital. The big single-event losses are 22–67% of capital.</div></div>" +
-        '<div class="risk-block"><div class="label">Yield at risk · expected cost</div><div class="value">' + UI.fmtUsd(tailYield) + '<span class="unit" style="font-size:0.5em;color:var(--muted);font-weight:500"> /yr</span></div><div class="sub">Fee collapse is not a capital loss. It removes the gross yield.</div></div>' +
-      "</div>" +
-      '<div class="table-wrap"><table class="data-table risk-table">' +
-        '<caption class="visually-hidden">Tail risks with dollar impact, assumed annual probability and expected annual cost.</caption>' +
-        '<thead><tr><th scope="col">Event</th><th scope="col">Type</th><th scope="col" class="num">If it happens</th><th scope="col" class="num">Assumed /yr</th><th scope="col" class="num">Expected /yr</th></tr></thead>' +
-        "<tbody>" + riskRows + "</tbody></table></div>" +
-      '<div class="card-foot">The expected column is impact × assumed probability, so it is only as good as the assumption. The single-event column is the number that matters when it happens. Liquidation is the only risk you can control; the other five are the price of using Orca, Hyperliquid, Solana and USDC.</div>' +
-    "</article>";
+  // --- re-centres -------------------------------------------------------------
+  var recentreRows = YDMock.recentres.map(function (r) {
+    var below = /below/i.test(r.reason);
+    return "<tr>" +
+      '<td class="date date-cell">' + r.date + "</td>" +
+      '<td class="num ratio" data-label="Ratio">' + ratio(r.ratio) + "</td>" +
+      '<td class="trigger ' + (below ? "below" : "above") + '" data-label="Trigger">' + r.reason + "</td>" +
+      '<td class="num cost cost-cell" data-label="Cost">' + usd(r.costUsd, { decimals: 1 }) + "</td>" +
+    "</tr>";
+  }).join("");
 
-  // --- notes ------------------------------------------------------------------
-  document.getElementById("notes-section").innerHTML =
-    '<details class="notes-box">' +
-      "<summary>How this page is built, and what is still fake</summary>" +
-      '<div class="body notes">' +
-        "<ul>" +
-          "<li><strong>Modelled, not observed:</strong> CLMM value from constant-liquidity math; the pool starts 79% FART / 21% SOL at a −2%/+8% range; the short is $10k at a 33% margin ratio with 5% maintenance; liquidation uses equity vs maintenance on the current notional.</li>" +
-          "<li><strong>Calibrated:</strong> IL/LVR is set so the LP edge equals the Nov 2026 study's $406 per 30 days at 1%/day. The 65% in-range and 20 re-centres come from the 153-day backtest. These are the study's outputs, not live measurements.</li>" +
-          "<li><strong>Mock:</strong> prices, fee level, re-centre dates, tail probabilities, scanner rows. The page is a layout prototype; phase 1 replaces each mock input with a sourced value or removes it.</li>" +
-          "<li><strong>Excluded from net:</strong> hedge directional PnL (shown as a memo), taxes, on-ramp cost, and any yield on idle collateral. The base case is deliberately conservative.</li>" +
-          "<li><strong>Sources:</strong> Jakub's live FART/SOL setup notes (pool size, range, short, liquidation), the Nov 2026 range optimizer (recommended range, 40% margin rule, fee/LVR gate, observed +22.5% hour), and the original finder/monitor notebooks (volume/TVL screen, Orca and HL endpoints).</li>" +
-        "</ul>" +
+  // --- page -------------------------------------------------------------------
+  var root = document.getElementById("strategy-root");
+  root.innerHTML =
+    '<section class="identity" aria-labelledby="strategy-title">' +
+      '<div class="identity-main">' +
+        '<div class="eyebrow">Hedged LP / Orca Whirlpool + Hyperliquid</div>' +
+        '<h1 id="strategy-title">FART/SOL hedged LP</h1>' +
+        '<p class="identity-sub">Orca Whirlpool + Hyperliquid FART short</p>' +
       "</div>" +
-    "</details>";
+      '<div class="identity-status">' +
+        '<div class="status-line"><span class="status-dot" aria-hidden="true"></span>' +
+          "<span>" + (inRange ? 'In range, <span class="amber">' + (toLow * 100).toFixed(1) + "% above low</span>" : "Out of range") + "</span>" +
+        "</div>" +
+        '<div class="mock-status">Mock snapshot</div>' +
+      "</div>" +
+    "</section>" +
+
+    '<section class="hero" aria-label="Headline return and capital basis">' +
+      '<div class="hero-net">' +
+        '<div class="label">Net APR / base case</div>' +
+        '<div class="net-figure">' + (wf.netBasePct * 100).toFixed(1) + '<span class="pct">%</span><span class="per">/yr</span></div>' +
+        '<div class="net-line"><strong class="green">' + usd(wf.netBase, { sign: true }) + '</strong><span class="muted">net per year on ' + usd(P.capitalUsd) + " capital</span></div>" +
+        '<p class="net-desc">After fees, IL/LVR, rebalance, slippage, funding and transfers. Hedge PnL is assumed zero.</p>' +
+        '<div class="net-break"><span>Breakeven</span><b>' + pct(wf.breakevenFeePerDay, { decimals: 2 }) + "/day</b><span class=\"muted\">on this fee base</span></div>" +
+      "</div>" +
+      '<div class="hero-basis">' +
+        '<div class="hero-cell">' +
+          '<div class="label">Capital basis</div>' +
+          '<div class="hero-big">' + usd(P.capitalUsd) + "</div>" +
+          '<div class="hero-caption">Total deployed capital</div>' +
+          '<div class="kv"><span>Orca pool</span><b>' + usd(P.poolUsd) + "</b></div>" +
+          '<div class="kv"><span>HL margin</span><b>' + usd(P.margin) + "</b></div>" +
+          '<div class="kv"><span>Reserve</span><b>' + usd(P.reserveUsd) + "</b></div>" +
+        "</div>" +
+        '<div class="hero-cell">' +
+          '<div class="label">Gross fee APR</div>' +
+          '<div class="hero-big">' + (wf.grossFeeAnnualPct * 100).toFixed(0) + '<span class="unit">%/yr</span></div>' +
+          '<div class="hero-caption">before IL</div>' +
+          '<div class="kv"><span>While in range</span><b>' + (wf.grossFeePct * 100).toFixed(0) + "%/yr</b></div>" +
+          '<div class="kv"><span>Time in range</span><b>' + (P.inRangePct * 100).toFixed(0) + "% of the time</b></div>" +
+        "</div>" +
+        '<div class="hero-cell">' +
+          '<div class="label">Hedge PnL</div>' +
+          '<div class="hero-big">0<span class="unit">&nbsp;assumed</span></div>' +
+          '<div class="hero-caption">Including last 6 months realised hedge direction</div>' +
+          '<div class="hedge-memo"><span class="memo-val">' + (wf.netRealisedPct * 100).toFixed(1) + '%</span><span class="memo-note">not repeatable</span></div>' +
+          '<div class="kv"><span>Treatment</span><b>memo only</b></div>' +
+        "</div>" +
+      "</div>" +
+    "</section>" +
+
+    '<section class="section" aria-labelledby="position-title">' +
+      '<div class="sec-head"><span class="sec-index">01</span><h2 id="position-title">Position now</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Ratio / pool value / composition</span></div>' +
+      '<div class="panel">' +
+        '<div class="position-grid">' +
+          '<div class="range-wrap">' +
+            '<div class="range-labels"><span>Range low <b>' + ratio(P.rangeLow) + '</b></span><span>Range high <b>' + ratio(P.rangeHigh) + "</b></span></div>" +
+            '<div class="range-track" role="img" aria-label="Current ratio ' + ratio(mk.ratio) + ". Range low " + ratio(P.rangeLow) + ", entry " + ratio(P.entryRatio) + ", range high " + ratio(P.rangeHigh) + ". Current is " + (toLow * 100).toFixed(1) + " percent above the low and " + (toHigh * 100).toFixed(1) + ' percent below the high.">' +
+              '<span class="range-zone"></span>' +
+              '<span class="marker marker-entry" style="left:' + ((P.entryRatio - P.rangeLow) / (P.rangeHigh - P.rangeLow) * 100).toFixed(2) + '%" aria-hidden="true"></span>' +
+              '<span class="marker marker-now" style="left:' + ((mk.ratio - P.rangeLow) / (P.rangeHigh - P.rangeLow) * 100).toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now</span></span>' +
+            "</div>" +
+            '<div class="range-foot"><span class="foot-entry">Entry ratio <b>' + ratio(P.entryRatio) + '</b></span><span><b class="warn">' + (toLow * 100).toFixed(1) + '%</b> to lower bound</span><span><b>+' + (toHigh * 100).toFixed(1) + "%</b> to upper bound</span></div>" +
+          "</div>" +
+          '<div class="position-facts">' +
+            '<div class="fact"><span class="label">Value now</span><strong class="fact-value">' + ratio(mk.ratio) + '</strong><span class="fact-sub">FART / SOL ratio</span></div>' +
+            '<div class="fact"><span class="label">Pool value</span><strong class="fact-value">' + usd(poolNow) + '</strong><span class="fact-sub">Mock mark</span></div>' +
+            '<div class="fact"><span class="label">Entry ratio</span><strong class="fact-value smaller">' + ratio(P.entryRatio) + '</strong><span class="fact-sub">at deployment</span></div>' +
+            '<div class="fact"><span class="label">Open mark</span><strong class="fact-value ' + (openMark >= 0 ? "green" : "red") + '">' + usd(openMark, { sign: true }) + '</strong><span class="fact-sub">before fees / funding</span></div>' +
+          "</div>" +
+        "</div>" +
+        '<div class="composition">' +
+          '<div class="comp-main">' +
+            '<div class="label">Pool composition now</div>' +
+            '<div class="comp-bar" role="img" aria-label="Pool composition: ' + (comp.fartPct * 100).toFixed(1) + " percent FART, " + (comp.solPct * 100).toFixed(1) + ' percent SOL.">' +
+              '<span class="comp-fart" style="width:' + (comp.fartPct * 100).toFixed(2) + '%"></span>' +
+              '<span class="comp-sol" style="width:' + (comp.solPct * 100).toFixed(2) + '%"></span>' +
+            "</div>" +
+            '<div class="comp-legend"><span><i class="swatch swatch-fart"></i>FART <b>' + (comp.fartPct * 100).toFixed(1) + "%</b> / " + usd(comp.fartUsd) + '</span><span><i class="swatch swatch-sol"></i>SOL <b>' + (comp.solPct * 100).toFixed(1) + "%</b> / " + usd(comp.solUsd) + "</span></div>" +
+          "</div>" +
+          '<div class="entry-comp"><span>At entry: <b>79% FART / 21% SOL</b></span><span>The ratio fell, so the pool converted SOL into FART. The short now covers ' + (hedgeRatio * 100).toFixed(0) + "% of the FART leg.</span></div>" +
+        "</div>" +
+      "</div>" +
+    "</section>" +
+
+    '<div class="duo">' +
+      '<section class="section" aria-labelledby="hedge-title">' +
+        '<div class="sec-head"><span class="sec-index">02</span><h2 id="hedge-title">Hedge</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Short / margin / liquidation</span></div>' +
+        '<div class="panel pad">' +
+          '<div class="liq-top">' +
+            '<div><div class="label">Liquidation price</div><div class="liq-price red">' + price(liqPrice) + "</div></div>" +
+            '<div class="liq-distance"><span><b>+' + (liqFromNow * 100).toFixed(1) + "%</b> from today's " + price(mk.fartUsd) + '</span><span><b>+' + (liq.liqMove * 100).toFixed(1) + "%</b> from entry</span></div>" +
+          "</div>" +
+          '<div class="liq-rail" role="img" aria-label="Today\'s FART price ' + price(mk.fartUsd) + ". Liquidation at " + price(liqPrice) + ", " + (liqFromNow * 100).toFixed(1) + ' percent higher.">' +
+            '<span class="rail-label rail-label-now">NOW ' + price(mk.fartUsd) + '</span>' +
+            '<span class="rail-label rail-label-liq">LIQ ' + price(liqPrice) + "</span>" +
+            '<span class="rail-now" aria-hidden="true"></span><span class="rail-liq" aria-hidden="true"></span>' +
+          "</div>" +
+          '<div class="rail-caption"><span>Today\'s price</span><span class="liq-caption">Short liquidation</span></div>' +
+          '<div class="alert-box">Buffer after the observed <strong>+' + (P.observedMaxHourMove * 100).toFixed(1) + '% one-hour FART move</strong> <span class="nowrap">(2025-11-26)</span> is <b>' + (bufferAfterObserved * 100).toFixed(1) + '% of notional</b>; at 25% margin it would liquidate.</div>' +
+          '<div class="hedge-facts">' +
+            '<div class="hedge-fact"><span class="label">Short</span><b>' + usd(P.shortNotional) + "</b></div>" +
+            '<div class="hedge-fact"><span class="label">Margin</span><b>' + usd(P.margin) + "</b><small>" + (liq.marginRatio * 100).toFixed(1) + "%</small></div>" +
+            '<div class="hedge-fact"><span class="label">Maintenance</span><b>' + (P.mm * 100).toFixed(0) + '%</b><small>of notional</small></div>' +
+            '<div class="hedge-fact"><span class="label">Hedge ratio</span><b>' + (hedgeRatio * 100).toFixed(0) + '%</b><small>of FART leg</small></div>' +
+            '<div class="hedge-fact"><span class="label">Net short FART</span><b>' + usd(netFart) + "</b></div>" +
+            '<div class="hedge-fact"><span class="label">Long SOL</span><b>' + usd(comp.solUsd) + "</b></div>" +
+          "</div>" +
+          '<div class="margin-block">' +
+            '<div class="label">Margin / notional</div>' +
+            '<div class="margin-track" aria-hidden="true"><span class="margin-fill" style="width:' + (liq.marginRatio / 0.4 * 100).toFixed(2) + '%"></span><span class="margin-mark maintenance" style="left:' + (P.mm / 0.4 * 100).toFixed(2) + '%"></span><span class="margin-mark target"></span></div>' +
+            '<div class="margin-legend"><span class="maintenance-key">Maint ' + (P.mm * 100).toFixed(0) + '%</span><span>Now ' + (liq.marginRatio * 100).toFixed(1) + '%</span><span class="target-key">Target 40%</span></div>' +
+          "</div>" +
+          '<div class="topup"><span>Top up <strong>' + usd(topUp) + '</strong> to reach 40% margin; liquidation moves to <strong>' + price(liq40Price) + "</strong> (<b>+" + (liq40FromNow * 100).toFixed(1) + "%</b> from today).</span></div>" +
+        "</div>" +
+      "</section>" +
+
+      '<section class="section" aria-labelledby="return-title">' +
+        '<div class="sec-head"><span class="sec-index">03</span><h2 id="return-title">Annual return</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">USD / ' + usd(P.capitalUsd) + ' capital</span></div>' +
+        '<div class="panel pad">' +
+          '<div class="wf">' +
+            '<div class="wf-head"><span>Line item</span><span>Scale</span><span>Annual USD</span></div>' +
+            wfRows +
+            '<div class="wf-net"><span class="wf-label">Net base</span><span class="wf-track"><i class="wf-bar net" style="width:' + barW(wf.netBase, wfMax) + '"></i></span><span class="wf-amount net">' + usd(wf.netBase, { sign: true }) + '<span class="wf-pct">' + (wf.netBasePct * 100).toFixed(1) + "% / yr</span></span></div>" +
+          "</div>" +
+          '<div class="wf-memo"><span>Memo: realised hedge <b>' + usd(P.hedgePnlMemo, { sign: true }) + '</b> <span class="memo-arrow">-&gt; ' + (wf.netRealisedPct * 100).toFixed(1) + '%</span></span><span class="memo-warn">Direction, not repeatable</span></div>' +
+          '<div class="panel-note">Fees and IL accrue only while in range. Hedge PnL is excluded from the base case. Breakeven is <b>' + pct(wf.breakevenFeePerDay, { decimals: 2 }) + "/day</b>.</div>" +
+        "</div>" +
+      "</section>" +
+    "</div>" +
+
+    '<section class="section" aria-labelledby="fees-title">' +
+      '<div class="sec-head"><span class="sec-index">04</span><h2 id="fees-title">Fee regime</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Breakeven / sensitivity / live gate</span></div>' +
+      '<div class="panel fee-grid">' +
+        '<div class="fee-col"><div class="label">Breakeven</div><div class="breakeven-value">' + (wf.breakevenFeePerDay * 100).toFixed(2) + '<small>%/day</small></div><p>Below this daily fee rate, the LP loses money before the hedge is marked.</p></div>' +
+        '<div class="fee-col"><div class="label">Fee sensitivity / net APR</div><div class="sens-list">' + feeHtml + "</div></div>" +
+        '<div class="fee-col"><div class="label">Live check / 22 Nov 2026</div>' +
+          '<div class="live-values"><div><span>Fees</span><b>0.34%/day</b></div><div><span>LVR</span><b>0.41%/day</b></div><div><span>2x LVR gate</span><b>0.82%/day</b></div></div>' +
+          '<div class="gate-meter" role="img" aria-label="Fees of 0.34 percent per day are 41.5 percent of the 0.82 percent per day gate."><span class="gate-meter-fill"></span><span class="gate-meter-target"></span></div>' +
+          '<div class="gate-scale"><span>0</span><span>Gate 0.82%/day</span></div>' +
+          '<div class="gate-row"><span>Gate: fees &gt;= 2x LVR</span><b>Not met</b></div>' +
+          '<div class="verdict">WAIT</div>' +
+          '<p class="live-foot">Fees reached 41.5% of the gate. Live fees were 0.34%/day against 0.41%/day of LVR. The gate did its job and kept the position out.</p>' +
+        "</div>" +
+      "</div>" +
+    "</section>" +
+
+    '<section class="section" aria-labelledby="scenario-title">' +
+      '<div class="sec-head"><span class="sec-index">05</span><h2 id="scenario-title">Scenario grid</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Instant / before fees + funding</span></div>' +
+      '<div class="panel pad">' +
+        '<div class="scenario-layout">' +
+          '<div class="scenario-main">' +
+            '<table class="scenario-table" aria-label="Instant PnL in USD and percent of deployed capital for FART and SOL price shocks. Rows are FART moves. Columns are SOL moves.">' +
+              '<colgroup><col class="scen-col-label"><col><col><col></colgroup>' +
+              '<thead><tr><th scope="col">FART / SOL</th><th scope="col">SOL -20%</th><th scope="col">SOL 0%</th><th scope="col">SOL +20%</th></tr></thead>' +
+              "<tbody>" + scenRows + "</tbody>" +
+            "</table>" +
+          "</div>" +
+          '<aside class="scenario-side" aria-label="Scenario reading">' +
+            '<div><div class="label">Read</div><p class="scenario-read"><b>Downside is flat because the short pays.</b> A FART spike with SOL falling is the worst cell. Liquidation caps the loss near the <b>' + usd(P.margin) + "</b> margin.</p></div>" +
+            '<div class="scenario-worst"><span class="worst-key" aria-hidden="true"></span><b>Worst cell:</b> FART ' + pctMove(worst.fm) + ", SOL " + pctMove(worst.sm) + " / " + usd(worst.s.pnl, { sign: true }) + " (" + (Math.abs(worst.s.pct) < 0.005 ? "0%" : pct(worst.s.pct, { decimals: 0 })) + ").</div>" +
+            '<div class="legend" aria-label="Scenario legend"><span><i class="neg"></i>Loss</span><span><i class="pos"></i>Gain</span><span><i class="liq"></i>LIQ</span><span><i class="worst"></i>Worst</span></div>' +
+            '<div class="scenario-note">Instant shock, before fees and funding. FART +100% repeats the +50% row because the loss is capped at margin.</div>' +
+          "</aside>" +
+        "</div>" +
+      "</div>" +
+    "</section>" +
+
+    '<section class="section" aria-labelledby="risks-title">' +
+      '<div class="sec-head"><span class="sec-index">06</span><h2 id="risks-title">Tail risks</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Impact / assumption / expected cost</span></div>' +
+      '<div class="panel">' +
+        '<div class="risk-summary">' +
+          '<div class="risk-summary-cell"><span class="label">Expected capital cost</span><span class="risk-summary-value red">' + usd(tailCapital) + '<small>/yr</small></span><span class="risk-summary-sub">' + ((tailCapital / P.capitalUsd) * 100).toFixed(1) + " % of " + usd(P.capitalUsd) + ' capital</span></div>' +
+          '<div class="risk-summary-cell"><span class="label">Expected yield-only cost</span><span class="risk-summary-value amber">' + usd(tailYield) + '<small>/yr</small></span><span class="risk-summary-sub">FART volume collapse, no principal loss</span></div>' +
+          '<div class="risk-summary-cell"><span class="label">Basis</span><span class="risk-summary-note">Probabilities are assumptions</span><span class="risk-summary-sub">Not measured base rates. Treat the expected cost as a scenario input.</span></div>' +
+        "</div>" +
+        '<table class="risk-table" aria-label="Tail risks with dollar impact, assumed annual probability and expected annual cost.">' +
+          '<colgroup><col style="width:43%"><col style="width:13%"><col style="width:15%"><col style="width:14%"><col style="width:15%"></colgroup>' +
+          '<thead><tr><th scope="col">Event</th><th scope="col">Type</th><th scope="col" class="num">Impact</th><th scope="col" class="num">Assumed /yr</th><th scope="col" class="num">Expected /yr</th></tr></thead>' +
+          "<tbody>" + riskRows + "</tbody>" +
+        "</table>" +
+        '<div class="risk-foot">Expected cost is impact x assumed probability. The single-event impact is the number that matters when it happens. <b>Probabilities are assumptions.</b></div>' +
+      "</div>" +
+    "</section>" +
+
+    '<section class="section" aria-labelledby="recentres-title">' +
+      '<div class="sec-head"><span class="sec-index">07</span><h2 id="recentres-title">Re-centre log</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Last 5 of ' + P.recentres + " / cost per event</span></div>" +
+      '<div class="panel recentre-grid">' +
+        '<div class="recentre-table-wrap"><table class="recentre-table" aria-label="Recent range re-centres with date, ratio, trigger and cost.">' +
+          '<colgroup><col style="width:27%"><col style="width:24%"><col style="width:31%"><col style="width:18%"></colgroup>' +
+          '<thead><tr><th scope="col">Date</th><th scope="col" class="num">Ratio</th><th scope="col">Trigger</th><th scope="col" class="num">Cost</th></tr></thead>' +
+          "<tbody>" + recentreRows + "</tbody>" +
+        "</table></div>" +
+        '<div class="recentre-note"><div class="label">Range study</div><div class="stat-pair"><b>' + P.recentres + '</b><span>re-centres in<br>' + P.backtestDays + ' days</span></div><div class="range-equivalence">The <b>-2%/+8%</b> range has the same geometric width as <b>+/-5%</b> (<span class="amber">41.7x concentration</span>).</div><div class="concentration"><b>Same width.</b><br>Placement and re-centre timing do the work.</div></div>' +
+      "</div>" +
+    "</section>";
 })();
