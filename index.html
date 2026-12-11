@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Yield Desk · strategies after every cost</title>
+  <meta name="description" content="Prototype dashboard for DeFi yield strategies. Mock data. Net yield after fees, IL, funding, rebalance and slippage.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header" class="site-header"></header>
+  <main id="main" class="wrap">
+    <section class="page-head">
+      <div>
+        <div class="eyebrow">Portfolio · mock snapshot</div>
+        <h1>One strategy, every cost visible.</h1>
+        <p class="lede">The FART/SOL hedged pool is the first fully modelled strategy. Gross fees are the headline. The net number is after IL, funding, rebalance costs and slippage. Everything here is mock until the live data layer lands.</p>
+      </div>
+      <div class="head-meta">
+        <span class="chip chip--info">Phase 1 preview</span>
+        <span class="chip">1 strategy</span>
+      </div>
+    </section>
+
+    <section class="grid split" id="top-row" aria-label="Portfolio summary"></section>
+
+    <section class="section" id="kpis" aria-label="Headline metrics"></section>
+
+    <section class="section">
+      <div class="section-head">
+        <div>
+          <div class="eyebrow">Strategies</div>
+          <h2>Built for many. One is modelled.</h2>
+        </div>
+        <span class="hint">Each strategy gets the same contract: headline, net, risks</span>
+      </div>
+      <div class="grid split align-start" id="strategy-section"></div>
+    </section>
+
+    <section class="section" id="promises"></section>
+
+    <div data-footer></div>
+  </main>
+
+  <script src="js/model.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/overview.js"></script>
+</body>
+</html>

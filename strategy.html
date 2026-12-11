@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FART/SOL hedged LP · Yield Desk</title>
+  <meta name="description" content="FART/SOL Orca pool with a Hyperliquid short. Net APR waterfall, liquidation distance, scenario grid and priced tail risks. Mock data.">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header id="site-header" class="site-header"></header>
+  <main id="main" class="wrap">
+    <section class="page-head">
+      <div>
+        <div class="eyebrow"><a href="index.html" class="muted">Portfolio</a> / Strategy</div>
+        <h1>FART/SOL hedged LP</h1>
+        <p class="lede">A concentrated Orca pool on the FART/SOL ratio, hedged with a Hyperliquid FART short. Fees accrue only while the ratio stays in range. The short pays when FART falls and bleeds when it rises. This is the whole position, priced.</p>
+      </div>
+      <div class="head-meta" id="head-meta"></div>
+    </section>
+
+    <section class="grid split" id="top-row" aria-label="Net APR and current position"></section>
+    <section class="section" id="kpis" aria-label="Headline metrics"></section>
+    <section class="section" id="waterfall-section" aria-label="APR waterfall"></section>
+    <section class="section" id="scenario-section" aria-label="Scenario grid"></section>
+    <section class="section" id="hedge-section" aria-label="Hedge and liquidation"></section>
+    <section class="section" id="risk-section" aria-label="Tail risks"></section>
+    <section class="section" id="notes-section" aria-label="Model notes"></section>
+
+    <div data-footer></div>
+  </main>
+
+  <script src="js/model.js"></script>
+  <script src="js/mock-data.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/strategy.js"></script>
+</body>
+</html>
