@@ -84,8 +84,20 @@ const state = {
     slippagePerYearPct: 0.0477,
     otherUsd: 300,
     recentreCostUsd: 24.8,
-    avgHoursOutPerEvent: 64,
+    avgHoursOutPerEvent: 58,
+    hedgeRebalancePct: 0.10,
+    hedgeRebalancesPerYear: 12,
+    hedgeCostBps: 10,
+    hedgeFixedCostUsd: 2,
     targetMarginRatio: 0.4,
+    rule: "out",
+    outOfRangePct: 0,
+    confirmHours: 6,
+    priceTriggerPct: 0.05,
+    hoursOut: 0,
+    autoDelever: false,
+    autoDeleveredFromNotional: null,
+    autoDeleveredFromCoverage: null,
     observedMaxHourMove: 0.225
   },
   marks: {
@@ -108,7 +120,7 @@ const state = {
     { date: "2026-11-21", ratio: 0.002212, costUsd: 22.1, reason: "Above range 6h" },
     { date: "2026-11-09", ratio: 0.002348, costUsd: 23.6, reason: "Above range 6h" },
     { date: "2026-10-28", ratio: 0.002119, costUsd: 25.2, reason: "Below range 6h" },
-    { date: "2026-10-07", ratio: 0.002301, costUsd: 21.9, reason: "Above range 6h" }
+    { date: "2026-10-15", ratio: 0.002301, costUsd: 21.9, reason: "Above range 6h" }
   ]
 };
 

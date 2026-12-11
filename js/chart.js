@@ -79,7 +79,7 @@
     var points = opts.points || [];
     var width = opts.width || 720;
     var height = opts.height || 240;
-    var pad = { l: 58, r: 16, t: 22, b: 30 };
+    var pad = { l: 64, r: 16, t: 22, b: 30 };
     if (!points.length) {
       return frame(width, height, opts.label || "P&L chart") +
         '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" fill="' + C.muted + '" font-size="11">No chart data</text></svg>';
@@ -98,7 +98,7 @@
       var bx0 = xs(opts.band.low);
       var bx1 = xs(opts.band.high);
       out.push('<rect x="' + bx0.toFixed(1) + '" y="' + pad.t + '" width="' + Math.max(1, bx1 - bx0).toFixed(1) + '" height="' + (height - pad.t - pad.b) + '" fill="' + C.band + '"/>');
-      out.push('<text x="' + ((bx0 + bx1) / 2).toFixed(1) + '" y="' + (pad.t - 7) + '" text-anchor="middle" fill="' + C.muted + '" font-size="8.5" letter-spacing=".08em">LP RANGE</text>');
+      out.push('<text x="' + ((bx0 + bx1) / 2).toFixed(1) + '" y="' + (pad.t - 7) + '" text-anchor="middle" fill="' + C.muted + '" font-size="9.5" letter-spacing=".08em">LP RANGE</text>');
     }
 
     // Horizontal grid and y labels
@@ -106,7 +106,7 @@
       var yv = py.lo + (py.hi - py.lo) * i / 4;
       var yy = ys(yv);
       out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
-      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="8.5">' + usdAxis(yv) + "</text>");
+      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="12">' + usdAxis(yv) + "</text>");
     }
     // Zero line
     if (py.lo < 0 && py.hi > 0) {
@@ -117,7 +117,7 @@
     for (var j = 0; j <= 4; j++) {
       var xv = px.lo + (px.hi - px.lo) * j / 4;
       var xx = xs(xv);
-      out.push('<text x="' + xx.toFixed(1) + '" y="' + (height - 9) + '" text-anchor="middle" fill="' + C.muted + '" font-size="8.5">' + priceAxis(xv) + "</text>");
+      out.push('<text x="' + xx.toFixed(1) + '" y="' + (height - 9) + '" text-anchor="middle" fill="' + C.muted + '" font-size="12">' + priceAxis(xv) + "</text>");
     }
 
     // PnL line, split where liquidation changes the payoff
@@ -146,7 +146,7 @@
       var color = m.kind === "liq" ? C.red : m.kind === "stress" ? C.amber : m.kind === "edge" ? C.muted : C.text;
       out.push('<line x1="' + mx.toFixed(1) + '" y1="' + pad.t + '" x2="' + mx.toFixed(1) + '" y2="' + (height - pad.b) + '" stroke="' + color + '" stroke-width="1" stroke-dasharray="' + (m.kind === "current" ? "0" : "4 3") + '" opacity=".9"/>');
       var anchor = mx < pad.l + 40 ? "start" : mx > width - pad.r - 40 ? "end" : "middle";
-      out.push('<text x="' + mx.toFixed(1) + '" y="' + (pad.t + 9 + (idx % 2) * 11) + '" text-anchor="' + anchor + '" fill="' + color + '" font-size="8.5" letter-spacing=".04em">' + esc(m.label) + "</text>");
+      out.push('<text x="' + mx.toFixed(1) + '" y="' + (pad.t + 10 + (idx % 2) * 13) + '" text-anchor="' + anchor + '" fill="' + color + '" font-size="11" letter-spacing=".04em">' + esc(m.label) + "</text>");
     });
 
     out.push("</svg>");
@@ -177,14 +177,14 @@
       var yv = ry.lo + (ry.hi - ry.lo) * i / 3;
       var yy = ys(yv);
       out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
-      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="8.5">' + pctAxis(yv) + "</text>");
+      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="12">' + pctAxis(yv) + "</text>");
     }
     if (ry.lo < 0 && ry.hi > 0) {
       out.push('<line x1="' + pad.l + '" y1="' + ys(0).toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + ys(0).toFixed(1) + '" stroke="rgba(255,255,255,.28)" stroke-dasharray="3 3"/>');
     }
     for (var j = 0; j <= 3; j++) {
       var xv = rx.lo + (rx.hi - rx.lo) * j / 3;
-      out.push('<text x="' + xs(xv).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="middle" fill="' + C.muted + '" font-size="8.5">' + pctAxis(xv) + "</text>");
+      out.push('<text x="' + xs(xv).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="middle" fill="' + C.muted + '" font-size="12">' + pctAxis(xv) + "</text>");
     }
 
     var pts = points.map(function (p) { return { x: p.riskPct, y: p.netPct }; });
@@ -194,10 +194,9 @@
       var cx = xs(opts.current.riskPct);
       var cy = ys(opts.current.netPct);
       out.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="4" fill="' + C.amber + '"/>');
-      out.push('<text x="' + cx.toFixed(1) + '" y="' + (cy - 9).toFixed(1) + '" text-anchor="middle" fill="' + C.amber + '" font-size="8.5" letter-spacing=".04em">CURRENT</text>');
+      out.push('<text x="' + cx.toFixed(1) + '" y="' + (cy - 10).toFixed(1) + '" text-anchor="middle" fill="' + C.amber + '" font-size="11" letter-spacing=".04em">CURRENT</text>');
     }
 
-    out.push('<text x="' + (width - pad.r) + '" y="' + (height - 9) + '" text-anchor="end" fill="' + C.muted + '" font-size="8" letter-spacing=".06em">OUT-OF-RANGE TIME</text>');
     out.push("</svg>");
     return out.join("");
   }
@@ -207,7 +206,7 @@
     var points = opts.points || [];
     var width = opts.width || 720;
     var height = opts.height || 190;
-    var pad = { l: 70, r: 16, t: 18, b: 28 };
+    var pad = { l: 76, r: 16, t: 18, b: 28 };
     if (points.length < 2) {
       return frame(width, height, opts.label || "Paper equity curve") +
         '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" fill="' + C.muted + '" font-size="11">Not enough history</text></svg>';
@@ -226,12 +225,12 @@
       var yv = lo + (hi - lo) * i / 3;
       var yy = ys(yv);
       out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
-      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="8.5">' + usdAxis(yv) + "</text>");
+      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="12">' + usdAxis(yv) + "</text>");
     }
     for (var j = 0; j <= 4; j++) {
       var idx = Math.round((points.length - 1) * j / 4);
       var d = shortDate(points[idx].date);
-      out.push('<text x="' + xs(idx).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + (j === 0 ? "start" : j === 4 ? "end" : "middle") + '" fill="' + C.muted + '" font-size="8.5">' + esc(d) + "</text>");
+      out.push('<text x="' + xs(idx).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + (j === 0 ? "start" : j === 4 ? "end" : "middle") + '" fill="' + C.muted + '" font-size="12">' + esc(d) + "</text>");
     }
 
     var pts = points.map(function (p, idx) { return { x: idx, y: p.equityUsd }; });
@@ -239,7 +238,7 @@
 
     var last = points[points.length - 1];
     out.push('<circle cx="' + xs(points.length - 1).toFixed(1) + '" cy="' + ys(last.equityUsd).toFixed(1) + '" r="3" fill="' + (last.equityUsd >= points[0].equityUsd ? C.green : C.red) + '"/>');
-    out.push('<text x="' + (width - pad.r) + '" y="' + (pad.t + 9) + '" text-anchor="end" fill="' + C.muted + '" font-size="8" letter-spacing=".06em">PAPER / MOCK HISTORY</text>');
+    out.push('<text x="' + (width - pad.r) + '" y="' + (pad.t + 10) + '" text-anchor="end" fill="' + C.muted + '" font-size="10" letter-spacing=".06em">PAPER / MOCK HISTORY</text>');
     out.push("</svg>");
     return out.join("");
   }

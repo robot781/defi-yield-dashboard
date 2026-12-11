@@ -76,6 +76,15 @@ ok("control defaults come from the paper config", () => {
   near(c.feePerDayPct, 1, 1e-9);
   near(c.fundingAprPct, 11, 1e-9);
   near(c.targetMarginPct, 40, 1e-9);
+  near(c.hedgeRebalancePct, 10, 1e-9);
+  near(c.hedgeRebalancesPerYear, 12, 1e-9);
+  near(c.avgHoursOutPerEvent, 58, 1e-9);
+  assert.strictEqual(c.rule, "out");
+  near(c.outOfRangePct, 0, 1e-9);
+  near(c.confirmHours, 6, 1e-9);
+  near(c.priceTriggerPct, 5, 1e-9);
+  near(c.hoursOut, 0, 1e-9);
+  assert.strictEqual(c.autoDelever, false);
 });
 
 ok("projection wrapper reproduces the paper defaults from the controls", () => {
@@ -83,9 +92,11 @@ ok("projection wrapper reproduces the paper defaults from the controls", () => {
   near(p.allocation.notionalUsd, 10000, 1e-6);
   near(p.allocation.marginUsd, 3333.33, 0.01);
   near(p.allocation.reserveUsd, 1666.67, 0.01);
-  near(p.netUsd, 5175.31, 1);
-  near(p.netPct, 0.34502, 0.0001);
+  near(p.netUsd, 5137.61, 1);
+  near(p.netPct, 0.34251, 0.0001);
   near(p.liq.price, 0.171192, 0.000001);
+  assert.ok(p.hedge.needsRebalance);
+  near(p.hedge.drift, -0.12406, 0.00001);
 });
 
 ok("overrides move the projection without mutating the paper config", () => {
@@ -104,7 +115,11 @@ ok("opening a config at today's marks starts exactly at capital", () => {
     rangeHigh: state.config.entryRatio * 1.05,
     feePerDayBase: 0.01, ilPerDayBase: 0.007454,
     fundingApr: 0.11, slippagePerYearPct: 0.0477, otherUsd: 300,
-    recentreCostUsd: 24.8, avgHoursOutPerEvent: 64, targetMarginRatio: 0.4
+    recentreCostUsd: 24.8, avgHoursOutPerEvent: 58, targetMarginRatio: 0.4,
+    hedgeRebalancePct: 0.1, hedgeRebalancesPerYear: 12, hedgeCostBps: 10, hedgeFixedCostUsd: 2,
+    rule: "price", outOfRangePct: 0.03, confirmHours: 24, priceTriggerPct: 0.015,
+    hoursOut: 4, autoDelever: true,
+    autoDeleveredFromNotional: 10000, autoDeleveredFromCoverage: 1.266
   };
   const opened = P.openFromConfig(state, cfg, "2026-12-11 15:00 UTC");
   const s = P.snapshot(opened);
@@ -116,6 +131,64 @@ ok("opening a config at today's marks starts exactly at capital", () => {
   assert.strictEqual(opened.history.length, 1);
   assert.strictEqual(opened.recentres.length, 0);
   near(opened.config.reserveUsd, 0, 1e-9);
+  near(opened.config.baseRangeLow, state.config.baseRangeLow, 1e-12);
+  near(opened.config.baseRangeHigh, state.config.baseRangeHigh, 1e-12);
+  assert.strictEqual(opened.config.rule, "price");
+  near(opened.config.outOfRangePct, 0.03, 1e-12);
+  near(opened.config.confirmHours, 24, 1e-12);
+  near(opened.config.priceTriggerPct, 0.015, 1e-12);
+  near(opened.config.hoursOut, 4, 1e-12);
+  assert.strictEqual(opened.config.autoDelever, true);
+  const ctr = P.controls(opened);
+  assert.strictEqual(ctr.rule, "price");
+  near(ctr.outOfRangePct, 3, 1e-9);
+  near(ctr.confirmHours, 24, 1e-9);
+  near(ctr.priceTriggerPct, 1.5, 1e-9);
+  near(ctr.hoursOut, 4, 1e-9);
+  assert.strictEqual(ctr.autoDelever, true);
+  near(s.autoDeleveredFromNotional, 10000, 1e-9);
+  near(s.autoDeleveredFromCoverage, 1.266, 1e-12);
+});
+
+ok("apply must not re-base the fee and IL model", () => {
+  const ctr = P.controls(state);
+  const applyState = JSON.parse(JSON.stringify(state));
+  applyState.config.entryRatio = applyState.marks.ratio;
+  applyState.config.entryFartUsd = applyState.marks.fartUsd;
+  applyState.config.entrySolUsd = applyState.marks.solUsd;
+  const narrow = Object.assign({}, ctr, {
+    lowerWidthPct: 1, upperWidthPct: 1,
+    rule: "price", outOfRangePct: 3, confirmHours: 24, priceTriggerPct: 1.5,
+    hoursOut: 4, autoDelever: true
+  });
+  const cfg = P.projectionConfig(applyState, narrow);
+  const before = require("../js/model.js").projection(cfg);
+  const opened = P.openFromConfig(state, {
+    capitalUsd: cfg.capitalUsd, poolUsd: cfg.poolUsd,
+    shortNotionalUsd: before.allocation.notionalUsd,
+    marginUsd: before.allocation.marginUsd,
+    rangeLow: cfg.rangeLow, rangeHigh: cfg.rangeHigh,
+    feePerDayBase: cfg.feePerDayBase, ilPerDayBase: cfg.ilPerDayBase,
+    fundingApr: cfg.fundingApr, slippagePerYearPct: cfg.slippagePerYearPct,
+    otherUsd: cfg.otherUsd, recentreCostUsd: cfg.recentreCostUsd,
+    avgHoursOutPerEvent: cfg.avgHoursOutPerEvent,
+    hedgeRebalancePct: cfg.hedgeRebalancePct,
+    hedgeRebalancesPerYear: cfg.hedgeRebalancesPerYear,
+    hedgeCostBps: cfg.hedgeCostBps, hedgeFixedCostUsd: cfg.hedgeFixedCostUsd,
+    targetMarginRatio: cfg.targetMarginRatio,
+    rule: cfg.rule, outOfRangePct: cfg.outOfRangePct,
+    confirmHours: cfg.confirmHours, priceTriggerPct: cfg.priceTriggerPct,
+    hoursOut: cfg.hoursOut, autoDelever: cfg.autoDelever
+  }, "2026-12-11 15:00 UTC");
+  const after = P.projection(opened);
+  near(after.assumptions.feePerDay, before.assumptions.feePerDay, 1e-9);
+  near(after.assumptions.ilPerDay, before.assumptions.ilPerDay, 1e-9);
+  near(after.assumptions.inRangePct, before.assumptions.inRangePct, 1e-9);
+  near(after.assumptions.recentresPerYear, before.assumptions.recentresPerYear, 1e-9);
+  near(after.netPct, before.netPct, 0.01, "post-apply projection drifted");
+  assert.ok(after.netPct < 0.10, "a 1% range must not project a healthy 30% APR");
+  assert.strictEqual(P.controls(opened).rule, "price");
+  near(P.controls(opened).confirmHours, 24, 1e-9);
 });
 
 ok("a stored override replaces the file only when it is structurally valid", () => {

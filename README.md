@@ -40,7 +40,8 @@ Real, deterministic math:
 - Liquidation price and distance from margin, notional and maintenance margin.
 - The required margin ratio for a given price move.
 - Budget split from capital, LP share, hedge ratio and leverage.
-- Re-centre trigger rules.
+- Re-centre trigger rules and their effect on the projected re-centre count.
+- Hedge coverage drift, rebalance trigger and rebalance cost.
 - Fee and IL assumptions scaled by range width from the paper calibration.
 - The annual projection, margin plan and width/leverage sweeps.
 - Paper mark-to-market.
@@ -69,39 +70,51 @@ The paper state and the strategy controls share one mapping
 
 The old prototype charged $620/yr for range re-centres. Its own mock log showed
 20 re-centres in 153 days at about $23.60 each, which is roughly 48 re-centres
-and $1,188 per year. The projection now uses the log. The default paper config
-therefore nets **34.5% / $5,175 per year**, not the old 38.3% / $5,743. The
-difference is the missing re-centre cost, now priced.
+and $1,188 per year. The projection now uses the log and also prices hedge
+rebalances: coverage has drifted from 127% at entry to 111% now, so a rebalance
+is due and the forward cost is about $38/yr.
+
+The default paper config therefore nets **34.3% / $5,138 per year**, not the old
+38.3% / $5,743. The difference is the missing re-centre and hedge costs, now
+priced. The projection is anchored to the paper -2%/+8% calibration and does not
+re-base when a config is applied.
 
 ## Tests
 
 ```bash
-node tests/model.test.js      # 28 gate tests
-node tests/paper.test.js      # 13 paper engine checks, including the JSON mirror
-node tests/presets.test.js    # 8 preset and storage checks
-node tests/chart.test.js      # 10 SVG geometry checks
+node tests/model.test.js      # 31 gate tests
+node tests/paper.test.js      # 14 paper engine checks, including the JSON mirror
+node tests/presets.test.js    # 9 preset and storage checks
+node tests/chart.test.js      # 11 SVG geometry checks
 node tests/pages.test.js      # 14 static page and honesty checks
 node tests/render.test.js     # 11 headless Chrome DOM checks, skips without Chrome
-node tests/layout.test.js     # 14 browser checks at 1440/860/640/390 and controls
+node tests/layout.test.js     # 20 browser checks at 1440/860/640/390 and controls
 ```
 
 The model tests cover the identities the dashboard depends on, plus liquidation
-helpers, allocation, re-centre triggers, range-scaled assumptions, projection,
-margin plan, scenario paths and sweeps. The browser tests move a real slider,
-check that the projection and chart path change, save a preset and apply it to
-the paper position.
+helpers, allocation, re-centre triggers, hedge coverage and rebalance cost,
+range-scaled assumptions, projection, margin plan, scenario paths and sweeps.
+The browser tests move a real slider, check that the projection, chart path and
+hedge action change, save a preset, apply the selected preset to the paper
+position, verify auto-deleverage, reload the page and confirm the same
+projection and trigger settings, check that the overview agrees, verify reset,
+check 44px phone controls and read the current mock marks.
 
 ## How the strategy page is meant to be used
 
 - Every control recalculates on input. There is no submit button.
 - The top row is the projection; the applied paper position is a separate panel.
+- Range and hedge trigger controls feed the projected re-centre count, hedge
+  drift and annual cost, not just a label.
 - The safety panel prices the failure that hurt before: a FART spike while the
   short is close to liquidation. Moving the LP range does not move the short
   liquidation price.
 - The charts show instant P&L against FART price and the risk/return trade-off
-  of range width.
-- Presets live in this browser only. Apply restarts the paper position at the
-  current mock mark with the control values, and writes the state locally.
+  of range width. The overview shows the current FART and SOL mock marks.
+- Presets live in this browser only. Apply uses the selected preset, or the
+  current controls when "Current paper config" is selected, restarts the paper
+  position at the current mock mark, applies auto-deleverage when enabled,
+  records the cut with an AUTO-DELEVERAGED badge and writes the state locally.
   Reset restores `data/paper-position.json`.
 
 ## Structure

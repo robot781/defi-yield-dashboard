@@ -77,7 +77,7 @@
             "<p>" + (f.copy || "Every number on this page is paper or mock. Nothing here is live, and nothing here is a track record.") + "</p>" +
           "</div>" +
           '<div class="footer-bottom">' +
-            "<span>" + (f.left || "Static phase 1 prototype. No backend, live data or wallet connection.") + "</span>" +
+            "<span>" + (f.left || "Static prototype. No backend, live data or wallet connection.") + "</span>" +
             '<span><a href="README.md">README</a> / <a href="ROADMAP.md">ROADMAP</a>' + (f.right ? " / " + f.right : "") + "</span>" +
           "</div>" +
         "</footer>";

@@ -256,16 +256,48 @@ ok("margin plan prices the top-up to 40% and shows reserve cover", () => {
   assert.ok(p.plan.survivesObservedMove, "33% margin survives the +22.5% hour");
 });
 
-ok("projection at the paper config nets $5,175/yr after the honest re-centre cost", () => {
+ok("projection at the paper config nets $5,138/yr after re-centres and hedge costs", () => {
   const p = M.projection(baseCfg());
   near(p.feesUsd, 23725, 1);
   near(p.ilUsd, -17684.61, 1);
   near(p.fundingUsd, 1100, 0.01);
   near(p.rebalanceUsd, -1188.08, 0.1);
-  near(p.netUsd, 5175.31, 1);
-  near(p.netPct, 0.34502, 0.0001);
+  near(p.hedgeCostUsd, -37.70, 0.02);
+  near(p.netUsd, 5137.61, 1);
+  near(p.netPct, 0.34251, 0.0001);
   near(p.recentresPerYear, 47.906, 0.001);
-  near(p.breakevenFeePerDay, 0.008156, 0.00001);
+  near(p.breakevenFeePerDay, 0.008172, 0.00001);
+});
+
+ok("hedge plan finds the current coverage drift and prices a rebalance", () => {
+  const p = M.projection(baseCfg());
+  near(p.hedge.currentCoverage, 1.10916, 0.00001);
+  near(p.hedge.targetCoverage, 1.26624, 0.00001);
+  near(p.hedge.drift, -0.12406, 0.00001);
+  assert.ok(p.hedge.needsRebalance, "a 12.4% drift must pass a 10% threshold");
+  near(p.hedge.deltaNotional, 1416.25, 0.1);
+  near(p.hedge.currentActionCostUsd, 3.42, 0.01);
+  near(p.hedge.rebalancesPerYear, 12, 1e-9);
+});
+
+ok("a higher hedge threshold stops the trigger and lowers the fixed cost", () => {
+  const base = M.projection(baseCfg());
+  const wide = M.projection(baseCfg({ hedgeRebalancePct: 0.20 }));
+  assert.ok(!wide.hedge.needsRebalance, "a 12.4% drift is inside a 20% threshold");
+  assert.ok(wide.hedge.annualCostUsd < base.hedge.annualCostUsd, "fewer events should lower the fixed cost");
+  assert.ok(wide.hedge.rebalancesPerYear < base.hedge.rebalancesPerYear);
+});
+
+ok("re-centre controls drive the projected count and cost", () => {
+  const base = M.projection(baseCfg());
+  const threshold = M.projection(baseCfg({ outOfRangePct: 0.05 }));
+  assert.ok(threshold.recentresPerYear < base.recentresPerYear, "a 5% threshold must filter exits");
+  const confirmed = M.projection(baseCfg({ confirmHours: 24 }));
+  assert.ok(confirmed.recentresPerYear < base.recentresPerYear, "longer confirmation must reduce the count");
+  const priceFast = M.projection(baseCfg({ rule: "price", priceTriggerPct: 0.02 }));
+  const priceSlow = M.projection(baseCfg({ rule: "price", priceTriggerPct: 0.10 }));
+  assert.ok(priceFast.recentresPerYear > priceSlow.recentresPerYear, "a smaller price trigger must fire more often");
+  assert.ok(priceFast.netUsd !== base.netUsd, "the rule must reach the projection");
 });
 
 ok("projection responds to the fee slider and to range width", () => {

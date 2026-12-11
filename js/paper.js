@@ -21,6 +21,7 @@
     var acc = state.accruals || { feesEarnedUsd: 0, fundingReceivedUsd: 0, recentreCostUsd: 0, recentres: 0 };
     var pos = M.makePosition(c);
     var comp = M.composition(pos, m.ratio, m.solUsd);
+    var entryComp = M.composition(pos, c.entryRatio, c.entrySolUsd);
     var poolValue = M.poolValueUsd(pos, m.ratio, m.solUsd);
     var poolPnl = poolValue - c.poolUsd;
     var shortPnl = -c.shortNotionalUsd * (m.fartUsd / c.entryFartUsd - 1);
@@ -70,7 +71,10 @@
       toLowPct: m.ratio / c.rangeLow - 1,
       toHighPct: c.rangeHigh / m.ratio - 1,
       hedgeRatio: c.shortNotionalUsd / comp.fartUsd,
-      netFartUsd: c.shortNotionalUsd - comp.fartUsd
+      entryHedgeRatio: c.shortNotionalUsd / entryComp.fartUsd,
+      netFartUsd: c.shortNotionalUsd - comp.fartUsd,
+      autoDeleveredFromNotional: c.autoDeleveredFromNotional || null,
+      autoDeleveredFromCoverage: c.autoDeleveredFromCoverage || null
     };
   }
 
@@ -86,19 +90,21 @@
       hedgeRatioPct: c.shortNotionalUsd / comp.fartUsd * 100,
       lowerWidthPct: (1 - c.rangeLow / c.entryRatio) * 100,
       upperWidthPct: (c.rangeHigh / c.entryRatio - 1) * 100,
-      rule: "out",
-      outOfRangePct: 0,
-      confirmHours: 6,
-      priceTriggerPct: 5,
-      hoursOut: 0,
+      rule: c.rule === "price" ? "price" : "out",
+      outOfRangePct: (c.outOfRangePct === undefined ? 0 : c.outOfRangePct) * 100,
+      confirmHours: c.confirmHours === undefined ? 6 : c.confirmHours,
+      priceTriggerPct: (c.priceTriggerPct === undefined ? 0.05 : c.priceTriggerPct) * 100,
+      hoursOut: c.hoursOut === undefined ? 0 : c.hoursOut,
       feePerDayPct: c.feePerDayBase * 100,
       fundingAprPct: c.fundingApr * 100,
       slippagePct: c.slippagePerYearPct * 100,
       otherUsd: c.otherUsd,
       recentreCostUsd: c.recentreCostUsd,
       avgHoursOutPerEvent: c.avgHoursOutPerEvent,
+      hedgeRebalancePct: (c.hedgeRebalancePct === undefined ? 0.10 : c.hedgeRebalancePct) * 100,
+      hedgeRebalancesPerYear: c.hedgeRebalancesPerYear === undefined ? 12 : c.hedgeRebalancesPerYear,
       targetMarginPct: c.targetMarginRatio * 100,
-      autoDelever: false
+      autoDelever: !!c.autoDelever
     };
   }
 
@@ -132,6 +138,10 @@
       otherUsd: ctr.otherUsd,
       fundingApr: ctr.fundingAprPct / 100,
       recentreCostUsd: ctr.recentreCostUsd,
+      hedgeRebalancePct: ctr.hedgeRebalancePct / 100,
+      hedgeRebalancesPerYear: ctr.hedgeRebalancesPerYear,
+      hedgeCostBps: c.hedgeCostBps === undefined ? 10 : c.hedgeCostBps,
+      hedgeFixedCostUsd: c.hedgeFixedCostUsd === undefined ? 2 : c.hedgeFixedCostUsd,
       rule: ctr.rule,
       outOfRangePct: ctr.outOfRangePct / 100,
       hoursOut: ctr.hoursOut,
@@ -169,14 +179,31 @@
       rangeHigh: cfg.rangeHigh,
       feePerDayBase: cfg.feePerDayBase,
       ilPerDayBase: cfg.ilPerDayBase,
-      baseRangeLow: cfg.rangeLow,
-      baseRangeHigh: cfg.rangeHigh,
+      // baseRangeLow, baseRangeHigh and baseInRangePct stay at the original
+      // paper calibration. The applied range must not become the new
+      // calibration or the projection jumps after Apply.
       fundingApr: cfg.fundingApr,
       slippagePerYearPct: cfg.slippagePerYearPct,
       otherUsd: cfg.otherUsd,
       recentreCostUsd: cfg.recentreCostUsd,
-      avgHoursOutPerEvent: cfg.avgHoursOutPerEvent,
-      targetMarginRatio: cfg.targetMarginRatio
+      avgHoursOutPerEvent: cfg.avgHoursOutPerEvent === undefined ? s.config.avgHoursOutPerEvent : cfg.avgHoursOutPerEvent,
+      hedgeRebalancePct: cfg.hedgeRebalancePct === undefined ? s.config.hedgeRebalancePct : cfg.hedgeRebalancePct,
+      hedgeRebalancesPerYear: cfg.hedgeRebalancesPerYear === undefined ? s.config.hedgeRebalancesPerYear : cfg.hedgeRebalancesPerYear,
+      hedgeCostBps: cfg.hedgeCostBps === undefined ? s.config.hedgeCostBps : cfg.hedgeCostBps,
+      hedgeFixedCostUsd: cfg.hedgeFixedCostUsd === undefined ? s.config.hedgeFixedCostUsd : cfg.hedgeFixedCostUsd,
+      targetMarginRatio: cfg.targetMarginRatio,
+      rule: cfg.rule === undefined ? (s.config.rule || "out") : cfg.rule,
+      outOfRangePct: cfg.outOfRangePct === undefined ? (s.config.outOfRangePct || 0) : cfg.outOfRangePct,
+      confirmHours: cfg.confirmHours === undefined ? (s.config.confirmHours === undefined ? 6 : s.config.confirmHours) : cfg.confirmHours,
+      priceTriggerPct: cfg.priceTriggerPct === undefined ? (s.config.priceTriggerPct === undefined ? 0.05 : s.config.priceTriggerPct) : cfg.priceTriggerPct,
+      hoursOut: cfg.hoursOut === undefined ? (s.config.hoursOut || 0) : cfg.hoursOut,
+      autoDelever: cfg.autoDelever === undefined ? !!s.config.autoDelever : !!cfg.autoDelever,
+      autoDeleveredFromNotional: cfg.autoDeleveredFromNotional === undefined
+        ? (s.config.autoDeleveredFromNotional === undefined ? null : s.config.autoDeleveredFromNotional)
+        : cfg.autoDeleveredFromNotional,
+      autoDeleveredFromCoverage: cfg.autoDeleveredFromCoverage === undefined
+        ? (s.config.autoDeleveredFromCoverage === undefined ? null : s.config.autoDeleveredFromCoverage)
+        : cfg.autoDeleveredFromCoverage
     });
     s.accruals = { feesEarnedUsd: 0, fundingReceivedUsd: 0, recentreCostUsd: 0, recentres: 0 };
     s.history = [{ date: openedAt.slice(0, 10), equityUsd: cfg.capitalUsd }];
@@ -203,6 +230,12 @@
       });
       if (state.config.rangeLow >= state.config.rangeHigh) errors.push("rangeLow must be below rangeHigh");
       if (state.config.marginUsd > state.config.shortNotionalUsd) errors.push("margin cannot exceed notional");
+      if (state.config.rule !== undefined && state.config.rule !== "out" && state.config.rule !== "price") {
+        errors.push("config.rule must be out or price");
+      }
+      ["outOfRangePct", "confirmHours", "priceTriggerPct", "hoursOut"].forEach(function (k) {
+        if (state.config[k] !== undefined && !isFinite(state.config[k])) errors.push("config." + k + " must be finite");
+      });
     }
     if (state.marks) {
       ["fartUsd", "solUsd", "ratio"].forEach(function (k) {

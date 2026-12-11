@@ -96,7 +96,7 @@
       event: "Short liquidation from a fast FART spike",
       impactUsd: 3333,
       probPerYear: 0.25,
-      note: "Observed: FART +22.5% in one hour (2025-11-26). At 33% margin, one more move like that can liquidate.",
+      note: "Mock shock: FART +22.5% in one hour (2025-11-26 study). At 33% margin, the next move like that can liquidate.",
       severity: "crit"
     }
   ];
@@ -106,7 +106,7 @@
     { date: "2026-11-21", ratio: 0.002212, costUsd: 22.1, reason: "Above range 6h" },
     { date: "2026-11-09", ratio: 0.002348, costUsd: 23.6, reason: "Above range 6h" },
     { date: "2026-10-28", ratio: 0.002119, costUsd: 25.2, reason: "Below range 6h" },
-    { date: "2026-10-07", ratio: 0.002301, costUsd: 21.9, reason: "Above range 6h" }
+    { date: "2026-10-15", ratio: 0.002301, costUsd: 21.9, reason: "Above range 6h" }
   ];
 
   var scannerRows = [

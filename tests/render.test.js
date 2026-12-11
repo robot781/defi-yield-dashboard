@@ -88,13 +88,13 @@ for (const [page, needles] of Object.entries(pages)) {
 const strategy = render("strategy.html");
 ok("strategy controls render with values, outputs and charts", () => {
   const main = mainOf(strategy);
-  for (const id of ["c-capital", "c-leverage", "c-hedge", "c-lower", "c-upper", "c-rule", "c-confirm", "c-target", "c-autodelever"]) {
+  for (const id of ["c-capital", "c-leverage", "c-hedge", "c-hedge-threshold", "c-hedge-rebalances", "c-lower", "c-upper", "c-rule", "c-confirm", "c-target", "c-autodelever"]) {
     assert.ok(main.includes('id="' + id + '"'), "strategy missing control #" + id);
   }
   assert.ok(/<output id="c-capital-out"/.test(main), "capital has no live output");
   assert.ok(/id="pnl-chart"[^>]*>\s*<svg/.test(main), "PnL chart did not render");
   assert.ok(/id="risk-chart"[^>]*>\s*<svg/.test(main), "risk chart did not render");
-  assert.ok(/id="out-net-pct">[-0-9.]+</.test(main), "net APR did not render");
+  assert.ok(/id="out-net-pct"[^>]*>[-0-9.]+</.test(main), "net APR did not render");
   assert.ok(!/\bNaN\b|>undefined</.test(main), "controls rendered a broken value");
 });
 

@@ -105,8 +105,9 @@ ok("the strategy page exposes live controls, charts and presets", () => {
   const s = read("js/strategy.js");
   for (const needle of [
     "Projected net APR", "Liquidation safety", "Presets and apply", "Tail risks",
-    "Re-centre log", "P&L vs FART price", "Risk vs return", "Apply to paper position",
-    "c-hedge", "c-leverage", "c-lower", "c-upper", "c-confirm", "c-target"
+    "P&L vs FART price", "Risk vs return", "Apply selected config",
+    "c-hedge", "c-hedge-threshold", "c-leverage", "c-lower", "c-upper",
+    "c-confirm", "c-target", "Hedge rebalance threshold"
   ]) {
     assert.ok(s.includes(needle), "strategy.js missing " + needle);
   }

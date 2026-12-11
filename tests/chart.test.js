@@ -72,8 +72,21 @@ ok("risk chart plots the current marker and finite axes", () => {
   });
   assert.ok(svg.indexOf("<svg") === 0);
   assert.ok(/CURRENT/.test(svg));
-  assert.ok(/OUT-OF-RANGE TIME/.test(svg));
+  assert.ok(!/OUT-OF-RANGE TIME/.test(svg), "axis title must not share the tick baseline");
   assert.ok(!/NaN|undefined/.test(svg));
+});
+
+ok("chart labels are large enough to read at phone width", () => {
+  const charts = [
+    C.pnlChart({ points: [{ price: 0.1, pnl: 0 }, { price: 0.2, pnl: -100 }] }),
+    C.riskChart({ points: [{ riskPct: 0.1, netPct: 0.2 }, { riskPct: 0.5, netPct: 0.3 }] }),
+    C.equityChart({ points: [{ date: "2026-10-12", equityUsd: 15000 }, { date: "2026-12-11", equityUsd: 15500 }] })
+  ];
+  for (const svg of charts) {
+    const sizes = [...svg.matchAll(/font-size="([\d.]+)"/g)].map(m => Number(m[1]));
+    assert.ok(sizes.length > 0, "chart has no text");
+    assert.ok(sizes.every(s => s >= 9.5), "chart label below 9.5 SVG units: " + Math.min(...sizes));
+  }
 });
 
 ok("equity chart plots dates and the current point", () => {

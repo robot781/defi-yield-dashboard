@@ -4,7 +4,7 @@
   UI.init("scanner", {
     meta: ["Scanner", "Parked"],
     footer: {
-      left: "Static phase 1 prototype. The scanner is not reading live pools.",
+      left: "Static prototype. The scanner is not reading live pools.",
       right: "Work in progress"
     }
   });
@@ -15,7 +15,7 @@
       '<div class="identity-main">' +
         '<div class="eyebrow">Scanner / parked</div>' +
         '<h1 id="scanner-title">One strategy first</h1>' +
-        '<p class="identity-sub">The scanner is a phase 2 project. Right now the work is making one paper position honest.</p>' +
+        '<p class="identity-sub">The scanner is parked. Right now the work is making one paper position honest.</p>' +
       "</div>" +
       '<div class="identity-status">' +
         '<div class="status-line"><span class="status-dot" aria-hidden="true"></span><span>Work in progress</span></div>' +
@@ -31,7 +31,7 @@
           "<h2>The scanner is stripped back on purpose.</h2>" +
           "<p>A table of mock pools with working filters was decoration. It did not help decide anything. The next scanner will come back only when it can price fees, IL, hedge availability and the gate from sourced data, with a 30-day paper record behind each row.</p>" +
           "<p>Until then, the one position that matters is the <a class=\"blue\" href=\"strategy.html\">FART/SOL hedged LP</a>. Its controls, liquidation distance and paper ledger are the product.</p>" +
-          '<p class="wip-links"><a class="blue" href="index.html">Paper book &rarr;</a> <a class="blue" href="ROADMAP.md">Phase 2 plan &rarr;</a></p>' +
+          '<p class="wip-links"><a class="blue" href="index.html">Paper book &rarr;</a> <a class="blue" href="ROADMAP.md">ROADMAP &rarr;</a></p>' +
         "</div>" +
       "</div>" +
     "</section>";

@@ -199,17 +199,34 @@
   // Fee and IL assumptions respond to the range width.
   // Narrower range: more fees per dollar, more IL per day, less time in range.
   // Wider range: the reverse. The paper range is the calibration point.
+  // The re-centre count also responds to the trigger settings: a wider threshold
+  // filters shallow exits, confirmation time extends each episode, and the
+  // price rule fires on a move from the range center.
   function assumptions(cfg) {
     var baseWidth = geometricWidth(cfg.baseRangeLow, cfg.baseRangeHigh);
     var width = geometricWidth(cfg.rangeLow, cfg.rangeHigh);
     var widthMultiple = width > 0 ? baseWidth / width : 1;
     var inRangePct = clamp(1 - (1 - cfg.baseInRangePct) * widthMultiple, 0.03, 0.97);
     var outOfRangePct = 1 - inRangePct;
-    var avgHoursOut = cfg.avgHoursOutPerEvent || 64;
     var confirmHours = cfg.confirmHours || 0;
+    var avgHoursOut = cfg.avgHoursOutPerEvent || 58;
+    var rule = cfg.rule === "price" ? "price" : "out";
+    var effectiveOut = outOfRangePct;
+    var episodeHours = avgHoursOut + confirmHours;
+    if (rule === "price") {
+      var halfWidth = width / 2;
+      var trigger = cfg.priceTriggerPct || 0.05;
+      var factor = halfWidth > 0 ? clamp(halfWidth / trigger, 0.1, 5) : 1;
+      effectiveOut = clamp(outOfRangePct * factor, 0, 0.97);
+      episodeHours = avgHoursOut;
+    } else {
+      var threshold = cfg.outOfRangePct || 0;
+      var damp = width > 0 ? clamp(1 - threshold / width, 0.1, 1) : 1;
+      effectiveOut = outOfRangePct * damp;
+    }
     var recentresPerYear = cfg.recentresPerYear !== undefined
       ? cfg.recentresPerYear
-      : 365 * 24 * outOfRangePct / Math.max(avgHoursOut, confirmHours, 1);
+      : 365 * 24 * effectiveOut / Math.max(episodeHours, 1);
     return {
       baseWidth: baseWidth,
       width: width,
@@ -218,9 +235,54 @@
       ilPerDay: cfg.ilPerDayBase * widthMultiple,
       inRangePct: inRangePct,
       outOfRangePct: outOfRangePct,
+      effectiveOutOfRangePct: effectiveOut,
       recentresPerYear: recentresPerYear,
       avgHoursOutPerEvent: avgHoursOut,
-      confirmHours: confirmHours
+      confirmHours: confirmHours,
+      episodeHours: episodeHours,
+      rule: rule
+    };
+  }
+
+  // Hedge drift and rebalance cost. The short is sized against the entry FART
+  // leg. As the pool ratio moves, the FART leg changes and coverage drifts.
+  // A rebalance trades the gap back to the target and pays a cost.
+  function hedgePlan(cfg) {
+    var notional = cfg.notionalUsd;
+    var entryLeg = cfg.entryFartLegUsd;
+    var currentLeg = cfg.currentFartLegUsd;
+    var targetCoverage = cfg.targetCoverage !== undefined
+      ? cfg.targetCoverage
+      : (entryLeg > 0 ? notional / entryLeg : 0);
+    var currentCoverage = currentLeg > 0 ? notional / currentLeg : 0;
+    var drift = targetCoverage > 0 ? currentCoverage / targetCoverage - 1 : 0;
+    var threshold = cfg.thresholdPct === undefined ? 0.10 : cfg.thresholdPct;
+    var costBps = cfg.costBps === undefined ? 10 : cfg.costBps;
+    var fixedCost = cfg.fixedCostUsd === undefined ? 2 : cfg.fixedCostUsd;
+    var baseRebalances = cfg.rebalancesPerYear === undefined ? 12 : cfg.rebalancesPerYear;
+    var baseThreshold = 0.10;
+    var rebalancesPerYear = baseRebalances * (baseThreshold / Math.max(threshold, 0.01));
+    var needsRebalance = Math.abs(drift) >= threshold;
+    var targetNotionalNow = targetCoverage * currentLeg;
+    var deltaNotional = targetNotionalNow - notional;
+    var tradeCost = Math.abs(deltaNotional) * costBps / 10000 + fixedCost;
+    var avgTradeNotional = Math.abs(targetNotionalNow * threshold);
+    var annualCost = rebalancesPerYear * (avgTradeNotional * costBps / 10000 + fixedCost);
+    return {
+      targetCoverage: targetCoverage,
+      currentCoverage: currentCoverage,
+      drift: drift,
+      thresholdPct: threshold,
+      needsRebalance: needsRebalance,
+      targetNotionalNow: targetNotionalNow,
+      deltaNotional: deltaNotional,
+      currentActionCostUsd: needsRebalance ? tradeCost : 0,
+      avgTradeNotionalUsd: avgTradeNotional,
+      rebalancesPerYear: rebalancesPerYear,
+      baseRebalancesPerYear: baseRebalances,
+      costBps: costBps,
+      fixedCostUsd: fixedCost,
+      annualCostUsd: annualCost
     };
   }
 
@@ -254,16 +316,31 @@
     var mm = cfg.mm === undefined ? MM : cfg.mm;
     var a = assumptions(cfg);
     var alloc = allocation(cfg);
+    var pos = makePosition(cfg);
+    var markComp = composition(pos, cfg.markRatio, cfg.markSolUsd);
+    var hedge = hedgePlan({
+      notionalUsd: alloc.notionalUsd,
+      marginUsd: alloc.marginUsd,
+      entryFartLegUsd: alloc.entryFartLegUsd,
+      currentFartLegUsd: markComp.fartUsd,
+      targetCoverage: alloc.hedgeRatio,
+      thresholdPct: cfg.hedgeRebalancePct,
+      costBps: cfg.hedgeCostBps,
+      fixedCostUsd: cfg.hedgeFixedCostUsd,
+      rebalancesPerYear: cfg.hedgeRebalancesPerYear
+    });
     var fees = cfg.poolUsd * a.feePerDay * a.inRangePct * 365;
     var il = -cfg.poolUsd * a.ilPerDay * a.inRangePct * 365;
     var rebalance = -a.recentresPerYear * (cfg.recentreCostUsd || 0);
+    var hedgeCost = -hedge.annualCostUsd;
     var slippage = -cfg.poolUsd * (cfg.slippagePerYearPct || 0);
     var funding = alloc.notionalUsd * (cfg.fundingApr || 0);
     var other = -(cfg.otherUsd || 0);
-    var net = fees + il + rebalance + slippage + funding + other;
+    var net = fees + il + rebalance + hedgeCost + slippage + funding + other;
     var inRangeDays = 365 * a.inRangePct;
     var rebalancePct = cfg.poolUsd > 0 ? -rebalance / cfg.poolUsd : 0;
-    var breakeven = a.ilPerDay + (rebalancePct + (cfg.slippagePerYearPct || 0)) / Math.max(inRangeDays, 1);
+    var hedgePct = cfg.poolUsd > 0 ? -hedgeCost / cfg.poolUsd : 0;
+    var breakeven = a.ilPerDay + (rebalancePct + hedgePct + (cfg.slippagePerYearPct || 0)) / Math.max(inRangeDays, 1);
     var liq = liqDistance(cfg.markFartUsd, cfg.entryFartUsd, alloc.notionalUsd, alloc.marginUsd, mm);
     var trigger = recenterState({
       ratio: cfg.markRatio,
@@ -288,6 +365,7 @@
     return {
       assumptions: a,
       allocation: alloc,
+      hedge: hedge,
       liq: liq,
       trigger: trigger,
       plan: plan,
@@ -296,6 +374,7 @@
         { key: "fees", label: "Pool fees", value: fees },
         { key: "il", label: "IL / LVR", value: il },
         { key: "rebalance", label: "Re-centres", value: rebalance },
+        { key: "hedge", label: "Hedge rebalance", value: hedgeCost },
         { key: "slippage", label: "Slippage / gas", value: slippage },
         { key: "funding", label: "Funding", value: funding },
         { key: "other", label: "Other", value: other }
@@ -303,6 +382,7 @@
       feesUsd: fees,
       ilUsd: il,
       rebalanceUsd: rebalance,
+      hedgeCostUsd: hedgeCost,
       slippageUsd: slippage,
       fundingUsd: funding,
       otherUsd: other,
@@ -468,6 +548,7 @@
     geometricWidth: geometricWidth,
     recenterState: recenterState,
     assumptions: assumptions,
+    hedgePlan: hedgePlan,
     marginPlan: marginPlan,
     projection: projection,
     scenario: scenario,

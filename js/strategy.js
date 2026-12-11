@@ -35,6 +35,8 @@
     lpSharePct: "c-lp-share",
     leverage: "c-leverage",
     hedgeRatioPct: "c-hedge",
+    hedgeRebalancePct: "c-hedge-threshold",
+    hedgeRebalancesPerYear: "c-hedge-rebalances",
     lowerWidthPct: "c-lower",
     upperWidthPct: "c-upper",
     outOfRangePct: "c-out",
@@ -54,16 +56,18 @@
     { id: "c-capital", key: "capitalUsd", label: "Paper capital", min: 5000, max: 100000, step: 500, group: "size", note: "Total paper capital: LP + Hyperliquid margin + reserve." },
     { id: "c-lp-share", key: "lpSharePct", label: "LP share of capital", min: 20, max: 90, step: "any", group: "size", note: "The rest funds the short margin first, then the reserve." },
     { id: "c-leverage", key: "leverage", label: "HL leverage", min: 1, max: 10, step: "any", group: "size", note: "Margin = short notional / leverage. Lower leverage is safer." },
-    { id: "c-hedge", key: "hedgeRatioPct", label: "Hedge ratio", min: 50, max: 200, step: "any", group: "size", note: "Short notional as a percent of the entry FART leg. 100% matches the leg; above that over-hedges." },
+    { id: "c-hedge", key: "hedgeRatioPct", label: "Hedge ratio", min: 50, max: 200, step: "any", group: "size", note: "Target short notional as a percent of the entry FART leg. 100% matches the leg; above that over-hedges." },
+    { id: "c-hedge-threshold", key: "hedgeRebalancePct", label: "Hedge rebalance threshold", min: 2, max: 50, step: 1, group: "size", note: "Rebalance the short when current coverage drifts this far from the entry target. 10% is the working assumption." },
+    { id: "c-hedge-rebalances", key: "hedgeRebalancesPerYear", label: "Hedge rebalances / yr", min: 0, max: 60, step: 1, group: "size", note: "Assumed rebalances per year at a 10% threshold. The model scales the count with the threshold." },
     { id: "c-lower", key: "lowerWidthPct", label: "Range below entry", min: 0.5, max: 10, step: 0.1, group: "range", note: "Lower bound as a percent below the paper entry ratio." },
     { id: "c-upper", key: "upperWidthPct", label: "Range above entry", min: 0.5, max: 20, step: 0.1, group: "range", note: "Upper bound as a percent above the paper entry ratio." },
     { id: "c-rule", key: "rule", label: "Re-centre rule", type: "select", group: "range", options: [{ value: "out", label: "Out of range + confirmation" }, { value: "price", label: "Price move from center" }], note: "The rule decides when the paper range would be moved. It does not send anything." },
     { id: "c-out", key: "outOfRangePct", label: "Out-of-range threshold", min: 0, max: 5, step: 0.1, group: "range", note: "How far outside the bound before the clock starts." },
     { id: "c-confirm", key: "confirmHours", label: "Confirmation time", min: 0, max: 24, step: 1, group: "range", note: "Hours outside before a re-centre is allowed." },
     { id: "c-price-trigger", key: "priceTriggerPct", label: "Price trigger", min: 1, max: 20, step: 0.5, group: "range", note: "Used only by the price-move rule: distance from the range center." },
-    { id: "c-hours-out", key: "hoursOut", label: "Paper hours outside", min: 0, max: 48, step: 1, group: "range", note: "A fake clock. Move it to see the confirmation rule fire." },
+    { id: "c-hours-out", key: "hoursOut", label: "Paper hours outside", min: 0, max: 48, step: 1, group: "range", note: "A paper clock. The model ignores it while the mark is in range; move it only when the mark is outside." },
     { id: "c-episode", key: "avgHoursOutPerEvent", label: "Avg hours out per event", min: 6, max: 168, step: 2, group: "range", note: "Assumption used to turn out-of-range time into re-centre count." },
-    { id: "c-fee", key: "feePerDayPct", label: "Fee yield at paper width", min: 0.1, max: 3, step: 0.05, group: "costs", note: "Mock fee yield while in range. The model scales it with range width." },
+    { id: "c-fee", key: "feePerDayPct", label: "Fee yield at calibration", min: 0.1, max: 3, step: 0.05, group: "costs", note: "Mock fee yield at the paper -2%/+8% calibration width. The model scales it with the selected range width." },
     { id: "c-funding", key: "fundingAprPct", label: "Funding APR", min: -30, max: 50, step: 1, group: "costs", note: "Positive means the short is paid. Negative means the short pays." },
     { id: "c-slip", key: "slippagePct", label: "Slippage and gas", min: 0, max: 10, step: 0.01, group: "costs", note: "Percent of LP value per year. Mock assumption." },
     { id: "c-other", key: "otherUsd", label: "Other annual cost", min: 0, max: 2000, step: 50, group: "costs", note: "Transfers, gas, subscriptions. Flat USD per year." },
@@ -73,10 +77,10 @@
   ];
 
   var GROUPS = [
-    { id: "size", index: "01", title: "Size and hedge", meta: "Capital / LP / short", footer: "" },
-    { id: "range", index: "02", title: "Range and re-centre", meta: "When to move", footer: '<div class="control-readout" id="trigger-readout">Projected trigger: <b id="trigger-state">In range</b> <span id="trigger-note"></span></div>' },
-    { id: "costs", index: "03", title: "Cost assumptions", meta: "Fees / funding / slippage", footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>.</div>' },
-    { id: "safety", index: "04", title: "Margin safety", meta: "Top-up / auto-deleverage", footer: "" }
+    { id: "size", index: "01", title: "Size and hedge", meta: "Capital / LP / short", open: true, footer: '<div class="control-readout" id="hedge-readout">Coverage now <b id="hedge-cover"></b>, entry basis <b id="hedge-target"></b>, drift <b id="hedge-drift"></b>. <b id="hedge-action"></b></div>' },
+    { id: "range", index: "02", title: "Range and re-centre", meta: "When to move", open: true, footer: '<div class="control-readout" id="trigger-readout">Projected trigger: <b id="trigger-state">In range</b> <span id="trigger-note"></span></div>' },
+    { id: "costs", index: "03", title: "Cost assumptions", meta: "Fees / funding / slippage", open: false, footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>.</div>' },
+    { id: "safety", index: "04", title: "Margin safety", meta: "Top-up / auto-deleverage", open: false, footer: "" }
   ];
 
   function controlHtml(def) {
@@ -108,10 +112,10 @@
 
   function groupHtml(group) {
     var defs = DEFS.filter(function (d) { return d.group === group.id; });
-    return '<section class="section" aria-labelledby="group-' + group.id + '">' +
-      '<div class="sec-head"><span class="sec-index">' + group.index + '</span><h2 id="group-' + group.id + '">' + group.title + '</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + group.meta + "</span></div>" +
+    return '<details class="section control-group"' + (group.open ? " open" : "") + ">" +
+      '<summary class="sec-head"><span class="sec-index">' + group.index + '</span><h2 id="group-' + group.id + '">' + group.title + '</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + group.meta + "</span></summary>" +
       '<div class="panel"><div class="control-grid">' + defs.map(controlHtml).join("") + "</div>" + group.footer + "</div>" +
-      "</section>";
+      "</details>";
   }
 
   function read() {
@@ -120,6 +124,8 @@
       lpSharePct: num("c-lp-share"),
       leverage: num("c-leverage"),
       hedgeRatioPct: num("c-hedge"),
+      hedgeRebalancePct: num("c-hedge-threshold"),
+      hedgeRebalancesPerYear: num("c-hedge-rebalances"),
       lowerWidthPct: num("c-lower"),
       upperWidthPct: num("c-upper"),
       rule: byId("c-rule").value,
@@ -176,6 +182,8 @@
     setText("c-lp-share-out", ctr.lpSharePct.toFixed(1) + "% / " + usd(cfg.poolUsd));
     setText("c-leverage-out", ctr.leverage.toFixed(2) + "x");
     setText("c-hedge-out", ctr.hedgeRatioPct.toFixed(1) + "%");
+    setText("c-hedge-threshold-out", ctr.hedgeRebalancePct.toFixed(0) + "%");
+    setText("c-hedge-rebalances-out", ctr.hedgeRebalancesPerYear.toFixed(0) + " / yr");
     setText("c-lower-out", "-" + ctr.lowerWidthPct.toFixed(1) + "%");
     setText("c-upper-out", "+" + ctr.upperWidthPct.toFixed(1) + "%");
     setText("c-out-out", ctr.outOfRangePct.toFixed(1) + "%");
@@ -197,6 +205,8 @@
   function updateHero(cfg, p) {
     setText("out-net-pct", (p.netPct * 100).toFixed(1));
     setText("out-net-usd", usd(p.netUsd, { sign: true }));
+    setClass("out-net-usd", p.netUsd >= 0 ? "green" : "red");
+    setClass("out-net-2", p.netUsd >= 0 ? "green" : "red");
     setText("out-breakeven", pct(p.breakevenFeePerDay, { decimals: 2 }) + "/day");
     setText("out-liq-pct", (p.liq.moveFromNow * 100).toFixed(1));
     setText("out-liq-price", price(p.liq.price));
@@ -211,11 +221,27 @@
     setText("out-stress-50", usd(stress50.pnl, { sign: true }) + (stress50.liquidated ? " (LIQ)" : ""));
     setText("out-stress-20", usd(stress20.pnl, { sign: true }));
 
+    setText("out-capital", usd(cfg.capitalUsd));
     setText("out-lp", usd(cfg.poolUsd));
     setText("out-hl-margin", usd(p.allocation.marginUsd));
     setText("out-reserve", usd(p.allocation.reserveUsd));
     setText("out-budget", p.allocation.overBudget ? "OVER BUDGET" : "covered");
     setClass("out-budget", p.allocation.overBudget ? "red" : "green");
+  }
+
+  function updateHedge(p) {
+    setText("hedge-cover", pct(p.hedge.currentCoverage));
+    setText("hedge-target", pct(p.hedge.targetCoverage));
+    setText("hedge-drift", pct(p.hedge.drift, { sign: true }));
+    var action = p.hedge.needsRebalance
+      ? "Rebalance now: " + (p.hedge.deltaNotional >= 0 ? "buy " : "sell ") + usd(Math.abs(p.hedge.deltaNotional)) + " of short, cost " + usd(p.hedge.currentActionCostUsd, { decimals: 2 }) + "."
+      : "Inside the threshold.";
+    var cut = paperState.config.autoDeleveredFromNotional;
+    if (cut) {
+      action += " Auto-delevered from " + usd(cut) + " (" + pct(paperState.config.autoDeleveredFromCoverage) + " cover).";
+    }
+    setText("hedge-action", action);
+    if (byId("hedge-action")) byId("hedge-action").style.color = p.hedge.needsRebalance ? "var(--amber)" : "var(--green)";
   }
 
   function updateTrigger(p) {
@@ -253,12 +279,14 @@
     setText("out-fees", usd(p.feesUsd, { sign: true }));
     setText("out-il", usd(p.ilUsd, { sign: true }));
     setText("out-rebal", usd(p.rebalanceUsd, { sign: true }));
+    setText("out-hedge", usd(p.hedgeCostUsd, { sign: true }));
+    setText("out-hedge-events", p.hedge.rebalancesPerYear.toFixed(1) + "/yr");
     setText("out-funding", usd(p.fundingUsd, { sign: true }));
     setText("out-inrange", pct(p.assumptions.inRangePct, { decimals: 0 }));
     setText("out-recentres", p.recentresPerYear.toFixed(1) + "/yr");
     setText("out-breakeven-2", pct(p.breakevenFeePerDay, { decimals: 2 }) + "/day");
     setText("out-net-2", usd(p.netUsd, { sign: true }));
-    setText("projection-note", "Fees and IL accrue only while in range. Re-centres are " + p.recentresPerYear.toFixed(1) + " per year from " + pct(p.assumptions.outOfRangePct, { decimals: 0 }) + " out-of-range time and " + p.assumptions.avgHoursOutPerEvent + "h per episode. Funding is earned on " + usd(p.allocation.notionalUsd) + " of short.");
+    setText("projection-note", "Fees and IL accrue only while in range. Re-centres are " + p.recentresPerYear.toFixed(1) + " per year from " + pct(p.assumptions.effectiveOutOfRangePct, { decimals: 0 }) + " effective out-of-range time and " + p.assumptions.episodeHours.toFixed(0) + "h per episode. Hedge rebalances are " + p.hedge.rebalancesPerYear.toFixed(1) + " per year at a " + pct(p.hedge.thresholdPct, { decimals: 0 }) + " threshold. Funding is earned on " + usd(p.allocation.notionalUsd) + " of short.");
   }
 
   function updateCharts(cfg, p) {
@@ -300,11 +328,11 @@
       return '<div class="stress-row">' +
         "<span>FART +" + Math.round(move * 100) + "%</span>" +
         '<b class="' + (s.pnl >= 0 ? "green" : "red") + '">' + usd(s.pnl, { sign: true }) + "</b>" +
-        "<span>" + pct(s.pct, { decimals: 0 }) + "</span>" +
+        "<span>" + pct(s.pnl / cfg.capitalUsd, { decimals: 0 }) + "</span>" +
         "<span>" + (s.liquidated ? UI.tag("LIQ", "crit") : UI.tag("SOLVENT", "good")) + "</span>" +
       "</div>";
     }).join("");
-    setHtml("stress-cells", '<div class="stress-head"><span>Move</span><span>P&L</span><span>Of capital</span><span>State</span></div>' + rows);
+    setHtml("stress-cells", '<div class="stress-head"><span>Move</span><span>P&L</span><span>Of paper capital</span><span>State</span></div>' + rows);
   }
 
   function updateSafety(p) {
@@ -345,6 +373,7 @@
     var p = YDModel.projection(cfg);
     updateControlOutputs(ctr, cfg, p);
     updateHero(cfg, p);
+    updateHedge(p);
     updateTrigger(p);
     updateWaterfall(p);
     updateCharts(cfg, p);
@@ -360,6 +389,7 @@
     var lowPrice = low * paperState.marks.solUsd;
     var highPrice = high * paperState.marks.solUsd;
     var local = !!store.getPaperOverride();
+    var cut = paperState.config.autoDeleveredFromNotional;
     var edge = s.toLowPct < 0
       ? (-s.toLowPct * 100).toFixed(1) + "% below low"
       : s.toHighPct < 0
@@ -371,7 +401,8 @@
         '<span class="paper-badge">PAPER</span>' +
         '<span class="paper-badge paper-badge--price">MOCK PRICE</span>' +
         (local ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
-        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / mark " + esc(paperState.marks.asOf) + "</span>" +
+        (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
+        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / mark FART " + price(paperState.marks.fartUsd) + " / SOL " + price(paperState.marks.solUsd, 2) + " / " + esc(paperState.marks.asOf) + "</span>" +
       "</div>" +
       '<div class="paper-grid">' +
         '<div class="paper-cell paper-cell--wide">' +
@@ -380,7 +411,7 @@
           '<div class="range-track compact" role="img" aria-label="Current ratio ' + ratio(paperState.marks.ratio) + " is " + edge + '. Range low ' + ratio(low) + ", range high " + ratio(high) + '.">' +
             '<span class="range-zone"></span>' +
             '<span class="marker marker-entry" style="left:' + entryLeft.toFixed(2) + '%" aria-hidden="true"></span>' +
-            '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now</span></span>' +
+            '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now ' + price(paperState.marks.fartUsd) + "</span></span>" +
           "</div>" +
           '<div class="range-foot"><span class="foot-entry">Ratio ' + ratio(paperState.marks.ratio) + '</span><span><b class="' + (s.inRange ? "warn" : "red") + '">' + edge + "</b></span></div>" +
           '<div class="paper-kv-row">' +
@@ -395,6 +426,9 @@
           '<div class="kv"><span>Margin</span><b>' + usd(s.short.marginUsd) + " / " + (s.short.marginRatio * 100).toFixed(1) + "%</b></div>" +
           '<div class="kv"><span>Liquidation</span><b class="red">' + price(s.short.liqPrice) + "</b></div>" +
           '<div class="kv"><span>Distance now</span><b class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</b></div>" +
+          '<div class="kv"><span>Hedge cover now</span><b>' + (s.hedgeRatio * 100).toFixed(0) + "%</b></div>" +
+          '<div class="kv"><span>Cover at entry</span><b>' + (s.entryHedgeRatio * 100).toFixed(0) + "%</b></div>" +
+          (cut ? '<div class="kv"><span>Cut from</span><b>' + usd(cut) + " / " + (paperState.config.autoDeleveredFromCoverage * 100).toFixed(0) + "% cover</b></div>" : "") +
           '<div class="kv"><span>Unrealised</span><b class="' + (s.short.unrealisedPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
         "</div>" +
         '<div class="paper-cell">' +
@@ -405,10 +439,11 @@
           '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true }) + "</b></div>" +
           '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true }) + "</b></div>" +
           '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true }) + " / " + s.recentres + " events</b></div>" +
+          '<div class="kv"><span>Reserve / idle</span><b>' + usd(s.reserveUsd) + "</b></div>" +
         "</div>" +
       "</div>" +
-      (s.short.survivesObservedMove ? "" : '<div class="alert-box bad">This applied paper short does not survive a repeat of the +22.5% one-hour move. The strategy controls above show the margin needed.</div>') +
-      '<div class="panel-foot">Marked from the fixed mock snapshot at ' + esc(paperState.marks.asOf) + ". No order, wallet or exchange call. <b>Apply to paper position</b> restarts this paper position at today's mock marks with your control values.</div>");
+      (s.short.survivesObservedMove ? "" : '<div class="alert-box bad">This applied paper short does not survive a repeat of the mock +22.5% one-hour shock. The strategy controls above show the margin needed.</div>') +
+      '<div class="panel-foot">Marked from the fixed mock snapshot at ' + esc(paperState.marks.asOf) + ". No order, wallet or exchange call. <b>Apply selected config</b> restarts this paper position at today's mock marks with the selected control values.</div>");
   }
 
   function presetStatus(text, kind) {
@@ -478,7 +513,21 @@
   }
 
   function applyToPaper() {
+    var selected = byId("preset-select").value;
     var ctr = read();
+    var label = "the current controls";
+    if (selected !== "__paper") {
+      var preset = store.load(selected);
+      if (!preset) {
+        presetStatus("That preset is no longer in browser storage.", "bad");
+        refreshPresetOptions("__paper");
+        return;
+      }
+      ctr = Object.assign({}, ctr, preset);
+      label = "preset " + selected;
+      setControls(ctr);
+    }
+
     // The applied position opens at today's mark, so its range is built around
     // that mark, not around the old paper entry.
     var applyState = JSON.parse(JSON.stringify(paperState));
@@ -491,11 +540,19 @@
       presetStatus("The split is over budget by " + usd(-p.allocation.reserveUsd) + ". Cut the LP share or raise capital before applying.", "bad");
       return;
     }
+
+    var applyNotional = p.allocation.notionalUsd;
+    var delevered = false;
+    if (ctr.autoDelever && p.allocation.marginRatio < p.plan.targetMarginRatio) {
+      applyNotional = p.plan.deleverNotionalUsd;
+      delevered = true;
+    }
+
     var openedAt = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
     var next = YDPaper.openFromConfig(paperState, {
       capitalUsd: ctr.capitalUsd,
       poolUsd: cfg.poolUsd,
-      shortNotionalUsd: p.allocation.notionalUsd,
+      shortNotionalUsd: applyNotional,
       marginUsd: p.allocation.marginUsd,
       rangeLow: cfg.rangeLow,
       rangeHigh: cfg.rangeHigh,
@@ -506,14 +563,34 @@
       otherUsd: cfg.otherUsd,
       recentreCostUsd: cfg.recentreCostUsd,
       avgHoursOutPerEvent: cfg.avgHoursOutPerEvent,
-      targetMarginRatio: cfg.targetMarginRatio
+      hedgeRebalancePct: cfg.hedgeRebalancePct,
+      hedgeRebalancesPerYear: cfg.hedgeRebalancesPerYear,
+      hedgeCostBps: cfg.hedgeCostBps,
+      hedgeFixedCostUsd: cfg.hedgeFixedCostUsd,
+      targetMarginRatio: cfg.targetMarginRatio,
+      rule: cfg.rule,
+      outOfRangePct: cfg.outOfRangePct,
+      confirmHours: cfg.confirmHours,
+      priceTriggerPct: cfg.priceTriggerPct,
+      hoursOut: cfg.hoursOut,
+      autoDelever: cfg.autoDelever,
+      autoDeleveredFromNotional: delevered ? p.allocation.notionalUsd : null,
+      autoDeleveredFromCoverage: delevered ? p.allocation.hedgeRatio : null
     }, openedAt);
     var stored = store.setPaperOverride(next);
     paperState = next;
     renderPaper();
-    presetStatus(stored
-      ? "Applied locally. The paper position restarted at today's mock marks with these controls."
-      : "Applied in this tab only. Browser storage refused the write, so the overview will not see it.", stored ? "good" : "bad");
+    // Re-sync the lab to the applied state so the hero cannot show the
+    // pre-deleverage position while the paper panel shows the cut one.
+    setControls(YDPaper.controls(paperState));
+
+    var detail = "Applied " + label + " locally. Paper capital " + usd(ctr.capitalUsd) + ".";
+    if (delevered) {
+      detail += " Auto-deleverage cut the short to " + usd(applyNotional) + " to reach " + (p.plan.targetMarginRatio * 100).toFixed(0) + "% margin.";
+    }
+    detail += " The paper position restarted at today's mock marks.";
+    if (!stored) detail += " Browser storage refused the write, so the overview will not see it.";
+    presetStatus(detail, stored ? "good" : "bad");
   }
 
   function resetPaper() {
@@ -527,7 +604,7 @@
   UI.init("strategy", {
     meta: ["Strategy lab", UI.asOf],
     footer: {
-      left: "Static phase 1 prototype. Paper position, mock marks, no wallet.",
+      left: "Static prototype. Paper position, mock marks, no wallet.",
       right: "FART/SOL / local controls"
     }
   });
@@ -549,10 +626,10 @@
     '<section class="hero" aria-label="Live projection, liquidation distance and stress">' +
       '<div class="hero-net">' +
         '<div class="label">Projected net APR / controls</div>' +
-        '<div class="net-figure"><span id="out-net-pct">34.5</span><span class="pct">%</span><span class="per">/yr</span></div>' +
-        '<div class="net-line"><strong id="out-net-usd" class="green">+$5,175</strong><span class="muted">net per year on the paper capital above</span></div>' +
-        '<p class="net-desc">After fees, IL/LVR, re-centres, slippage, funding and other costs. Fee, funding and time-in-range inputs are mock assumptions.</p>' +
-        '<div class="net-break"><span>Breakeven</span><b id="out-breakeven">0.82%/day</b><span class="muted">on this range and fee basis</span></div>' +
+        '<div class="net-figure"><span id="out-net-pct">34.3</span><span class="pct">%</span><span class="per">/yr</span></div>' +
+        '<div class="net-line"><strong id="out-net-usd" class="green">+$5,138</strong><span class="muted">net per year on the paper capital above</span></div>' +
+        '<p class="net-desc">After fees, IL/LVR, re-centres, hedge rebalances, slippage, funding and other costs. Fee, funding and time-in-range inputs are mock assumptions.</p>' +
+        '<div class="net-break"><span>Fee breakeven</span><b id="out-breakeven">0.82%/day</b><span class="muted">before funding</span></div>' +
       "</div>" +
       '<div class="hero-basis">' +
         '<div class="hero-cell">' +
@@ -560,7 +637,7 @@
           '<div class="hero-big red">+<span id="out-liq-pct">29.7</span><span class="unit">%</span></div>' +
           '<div class="hero-caption">FART at <b id="out-liq-price">$0.1712</b> liquidates the short</div>' +
           '<div class="kv"><span>Margin now</span><b id="out-margin-now">33.3%</b></div>' +
-          '<div class="kv"><span>After +22.5% hour</span><b id="out-buffer">+4.7%</b></div>' +
+          '<div class="kv"><span>After mock +22.5% hour</span><b id="out-buffer">+4.7%</b></div>' +
           '<div class="kv"><span>Trigger</span><b id="out-trigger-state">In range</b></div>' +
         "</div>" +
         '<div class="hero-cell">' +
@@ -573,7 +650,7 @@
         "</div>" +
         '<div class="hero-cell">' +
           '<div class="label">Capital split</div>' +
-          '<div class="hero-big">' + usd(defaults.capitalUsd) + "</div>" +
+          '<div class="hero-big" id="out-capital">' + usd(defaults.capitalUsd) + "</div>" +
           '<div class="hero-caption">LP then margin, reserve last</div>' +
           '<div class="kv"><span>LP</span><b id="out-lp">n/a</b></div>' +
           '<div class="kv"><span>HL margin</span><b id="out-hl-margin">n/a</b></div>' +
@@ -600,10 +677,12 @@
             '<div><span>Fees / yr</span><b id="out-fees" class="green">n/a</b></div>' +
             '<div><span>IL / LVR</span><b id="out-il" class="red">n/a</b></div>' +
             '<div><span>Re-centres</span><b id="out-rebal" class="red">n/a</b></div>' +
+            '<div><span>Hedge rebalance</span><b id="out-hedge" class="red">n/a</b></div>' +
             '<div><span>Funding</span><b id="out-funding">n/a</b></div>' +
+            '<div><span>Hedge events / yr</span><b id="out-hedge-events">n/a</b></div>' +
             '<div><span>Time in range</span><b id="out-inrange">n/a</b></div>' +
             '<div><span>Re-centres / yr</span><b id="out-recentres">n/a</b></div>' +
-            '<div><span>Breakeven</span><b id="out-breakeven-2">n/a</b></div>' +
+            '<div><span>Fee breakeven</span><b id="out-breakeven-2">n/a</b></div>' +
             '<div><span>Net / yr</span><b id="out-net-2" class="green">n/a</b></div>' +
           "</div>" +
           '<div class="panel-note">The waterfall is the product. A gross fee number without IL, re-centres and funding is not shown alone anywhere.</div>' +
@@ -624,7 +703,7 @@
         '<div class="panel chart-panel">' +
           '<div class="chart-head"><h3>Risk vs return</h3><span class="sec-meta">Range width sweep</span></div>' +
           '<div class="chart-wrap" id="risk-chart"></div>' +
-          '<div class="chart-note">Each point is a symmetric range width from 1% to 20%. Narrower ranges earn more per day in range but spend more time out and pay more IL. The marker is your current controls.</div>' +
+          '<div class="chart-note">The x-axis is out-of-range time; the y-axis is projected net APR. Each point is a symmetric range width from 1% to 20%. Narrower ranges earn more per day in range but spend more time out and pay more IL. The marker is your current controls.</div>' +
         "</div>" +
       "</div>" +
     "</section>" +
@@ -635,10 +714,10 @@
         '<div class="safety-grid">' +
           '<div class="safety-cell"><span class="label">Liq distance</span><span class="safety-value red" id="safety-liq">n/a</span><span class="safety-sub" id="safety-liq-sub"></span></div>' +
           '<div class="safety-cell"><span class="label">Top up to target</span><span class="safety-value" id="safety-topup">n/a</span><span class="safety-sub" id="safety-topup-sub"></span></div>' +
-          '<div class="safety-cell"><span class="label">Survive +22.5% hour</span><span class="safety-value amber" id="safety-observed">n/a</span><span class="safety-sub" id="safety-observed-sub"></span></div>' +
+          '<div class="safety-cell"><span class="label">Margin needed for +22.5%</span><span class="safety-value amber" id="safety-observed">n/a</span><span class="safety-sub" id="safety-observed-sub"></span></div>' +
           '<div class="safety-cell"><span class="label">Auto-deleverage</span><span class="safety-value" id="safety-delever">off</span><span class="safety-sub" id="safety-delever-sub"></span></div>' +
         "</div>" +
-        '<div class="alert-box" id="safety-alert">Move a control to price the margin risk.</div>' +
+        '<div class="alert-box" id="safety-alert" role="status">Move a control to price the margin risk.</div>' +
         '<div class="panel-note">Moving the LP range does not move the short liquidation price. The short is marked against its entry, so a re-centre during a FART spike can leave the hedge closer to liquidation than the range chart suggests. That is the failure this panel exists to show.</div>' +
       "</div>" +
     "</section>" +
@@ -657,11 +736,11 @@
           '<button class="btn btn-danger" id="preset-delete" type="button">Delete</button>' +
           '<div class="preset-field"><label class="label" for="preset-name">Save as</label><input class="text-input" id="preset-name" type="text" maxlength="40" placeholder="e.g. wider range, 2x leverage"></div>' +
           '<button class="btn" id="preset-save" type="button">Save</button>' +
-          '<button class="btn btn-primary" id="preset-apply" type="button">Apply to paper position</button>' +
+          '<button class="btn btn-primary" id="preset-apply" type="button">Apply selected config</button>' +
           '<button class="btn" id="preset-reset" type="button">Reset paper</button>' +
         "</div>" +
-        '<div class="preset-status" id="preset-status" role="status" aria-live="polite"></div>' +
-        '<div class="panel-foot">Presets and the applied paper state live in this browser only. There is no server, no account and no order. <b>Apply</b> restarts the paper position at today\'s mock mark with the control values.</div>' +
+        '<div class="preset-status" id="preset-status" role="status"></div>' +
+        '<div class="panel-foot">Presets and the applied paper state live in this browser only. There is no server, no account and no order. <b>Apply selected config</b> uses the saved preset, or the current controls when "Current paper config" is selected, and restarts the paper position at today\'s mock mark. Auto-deleverage is applied when it is on; the top-up is advisory.</div>' +
       "</div>" +
     "</section>" +
 
@@ -684,29 +763,12 @@
     "</details>" +
 
     '<details class="about">' +
-      '<summary>Re-centre log / mock events</summary>' +
-      '<div class="about-body">' +
-        '<table class="term-table risk-compact" aria-label="Mock re-centre events with date, ratio, trigger and cost.">' +
-          '<colgroup><col style="width:24%"><col style="width:24%"><col style="width:32%"><col style="width:20%"></colgroup>' +
-          '<thead><tr><th scope="col">Date</th><th scope="col" class="num">Ratio</th><th scope="col">Trigger</th><th scope="col" class="num">Cost</th></tr></thead>' +
-          "<tbody>" + (paperState.recentres || []).map(function (r) {
-            return "<tr><td data-label=\"Date\">" + r.date + "</td>" +
-              '<td class="num" data-label="Ratio">' + ratio(r.ratio) + "</td>" +
-              '<td data-label="Trigger">' + r.reason + "</td>" +
-              '<td class="num" data-label="Cost">' + usd(r.costUsd, { decimals: 1 }) + "</td></tr>";
-          }).join("") + "</tbody>" +
-        "</table>" +
-        '<p class="about-links">The log is a fixed mock. The cost per event is a control above.</p>' +
-      "</div>" +
-    "</details>" +
-
-    '<details class="about">' +
       '<summary>What is real, what is mock</summary>' +
       '<div class="about-body">' +
         '<div class="about-grid">' +
-          "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the annual waterfall, instant shocks, re-centre trigger logic, budget split and the paper mark-to-market. All deterministic and unit tested.</p></div>" +
-          "<div><h3>Mock inputs</h3><p>Prices, fee yield, funding, time in range, re-centre costs, the equity history and every tail probability. The fee and IL assumptions scale with range width from the paper calibration point.</p></div>" +
-          "<div><h3>Paper only</h3><p>No wallet, no keys, no orders, no live API. Apply writes a local paper state in this browser. Phase 1 replaces each mock input with a sourced read and timestamp.</p></div>" +
+          "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the annual waterfall, instant shocks, re-centre and hedge trigger logic, budget split and the paper mark-to-market. All deterministic and unit tested.</p></div>" +
+          "<div><h3>Mock inputs</h3><p>Prices, fee yield, funding, time in range, re-centre and hedge costs, the equity history and every tail probability. Fee and IL assumptions scale with range width from the paper -2%/+8% calibration point.</p></div>" +
+          "<div><h3>Paper only</h3><p>No wallet, no keys, no orders, no live API. Apply writes a local paper state in this browser. A live build replaces each mock input with a sourced read and timestamp.</p></div>" +
         "</div>" +
         '<p class="about-links"><a class="blue" href="index.html">Paper book</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a></p>' +
       "</div>" +

@@ -1,6 +1,6 @@
 /* Named strategy presets and the locally applied paper state.
    Pure with an injectable storage object, so Node can test it without a browser.
-   localStorage is the only persistence in phase 1. No server, no account. */
+   localStorage is the only persistence. No server, no account. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) module.exports = factory();
   else root.YDPresets = factory();
@@ -14,7 +14,8 @@
   var NUMERIC = [
     "capitalUsd", "poolUsd", "shortNotionalUsd", "marginUsd", "entryRatio",
     "entryFartUsd", "entrySolUsd", "rangeLow", "rangeHigh", "leverage",
-    "hedgeRatio", "hedgeRatioPct", "lpSharePct", "lowerWidthPct", "upperWidthPct",
+    "hedgeRatio", "hedgeRatioPct", "hedgeRebalancePct", "hedgeRebalancesPerYear",
+    "lpSharePct", "lowerWidthPct", "upperWidthPct",
     "outOfRangePct", "confirmHours", "priceTriggerPct", "hoursOut",
     "feePerDayBase", "feePerDayPct", "ilPerDayBase", "baseRangeLow",
     "baseRangeHigh", "baseInRangePct", "fundingApr", "fundingAprPct",
@@ -63,7 +64,8 @@
 
     function rawList() {
       var list = read(PRESET_KEY);
-      return Array.isArray(list) ? list : [];
+      if (!Array.isArray(list)) return [];
+      return list.filter(function (p) { return p && p.name && p.name !== "__paper"; });
     }
 
     function list() {
@@ -75,6 +77,7 @@
     function save(name, config) {
       name = String(name || "").trim();
       if (!name) return { ok: false, error: "Give the preset a name." };
+      if (name === "__paper") return { ok: false, error: "That name is reserved for the current paper config." };
       if (name.length > 40) return { ok: false, error: "Name is longer than 40 characters." };
       var clean = sanitizeConfig(config);
       if (!Object.keys(clean).length) return { ok: false, error: "Nothing to save." };

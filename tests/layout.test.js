@@ -122,6 +122,16 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     await send("Page.enable");
     await send("Runtime.enable");
 
+    async function goto(page) {
+      await send("Page.navigate", { url: pathToFileURL(path.join(root, page)).href });
+      for (let i = 0; i < 50; i++) {
+        await sleep(100);
+        const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
+        if (r.result.value === "complete") break;
+      }
+      await sleep(200);
+    }
+
     for (const width of widths) {
       await send("Emulation.setDeviceMetricsOverride", {
         width: width, height: 900, deviceScaleFactor: 1, mobile: false
@@ -172,6 +182,9 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "    safety: document.getElementById('safety-liq').textContent," +
       "    trigger: document.getElementById('trigger-state').textContent," +
       "    delever: document.getElementById('safety-delever').textContent," +
+      "    capital: document.getElementById('out-capital').textContent," +
+      "    recentres: document.getElementById('out-recentres').textContent," +
+      "    hedge: document.getElementById('hedge-action').textContent," +
       "    path: path ? path.getAttribute('d') : ''" +
       "  };" +
       "}" +
@@ -180,24 +193,39 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "setRange('c-leverage', '6'); out.push(snap());" +
       "var d = document.getElementById('c-autodelever'); d.checked = true; d.dispatchEvent(new Event('change', { bubbles: true })); out.push(snap());" +
       "document.getElementById('c-rule').value = 'price'; document.getElementById('c-rule').dispatchEvent(new Event('change', { bubbles: true }));" +
-      "setRange('c-price-trigger', '1.5'); out.push(snap());" +
+      "setRange('c-price-trigger', '1.5');" +
+      "setRange('c-out', '3');" +
+      "setRange('c-confirm', '24'); out.push(snap());" +
+      "setRange('c-capital', '20000'); out.push(snap());" +
+      "setRange('c-hedge-threshold', '50'); out.push(snap());" +
+      "setRange('c-hedge-threshold', '5'); out.push(snap());" +
+      "setRange('c-hedge-threshold', '10');" +
+      "document.getElementById('preset-name').value = '__paper';" +
+      "press('preset-save');" +
+      "var reservedStatus = document.getElementById('preset-status').textContent;" +
       "document.getElementById('preset-name').value = 'Browser test';" +
       "press('preset-save');" +
       "var options = Array.prototype.map.call(document.getElementById('preset-select').options, function (o) { return o.value; });" +
       "var saveStatus = document.getElementById('preset-status').textContent;" +
+      "setRange('c-capital', '15000');" +
+      "document.getElementById('preset-select').value = 'Browser test';" +
       "press('preset-apply');" +
       "var applyStatus = document.getElementById('preset-status').textContent;" +
       "var appliedHasOverride = /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent);" +
-      "press('preset-reset');" +
-      "var resetStatus = document.getElementById('preset-status').textContent;" +
-      "var afterResetHasOverride = /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent);" +
-      "return JSON.stringify({ snaps: out, options: options, saveStatus: saveStatus, applyStatus: applyStatus, appliedHasOverride: appliedHasOverride, resetStatus: resetStatus, afterResetHasOverride: afterResetHasOverride });" +
+      "var appliedNet = document.getElementById('out-net-pct').textContent;" +
+      "var appliedRecentres = document.getElementById('out-recentres').textContent;" +
+      "var appliedLiq = document.getElementById('out-liq-pct').textContent;" +
+      "var appliedLeverage = document.getElementById('c-leverage-out').textContent;" +
+      "var appliedDelever = /AUTO-DELEVERAGED/.test(document.getElementById('paper-position-body').textContent);" +
+      "var appliedHedgeNote = document.getElementById('hedge-action').textContent;" +
+      "return JSON.stringify({ snaps: out, options: options, reservedStatus: reservedStatus, saveStatus: saveStatus, applyStatus: applyStatus, appliedNet: appliedNet, appliedRecentres: appliedRecentres, appliedLiq: appliedLiq, appliedLeverage: appliedLeverage, appliedDelever: appliedDelever, appliedHedgeNote: appliedHedgeNote, appliedHasOverride: appliedHasOverride });" +
     "})()";
     const fr = await send("Runtime.evaluate", { expression: uiScript, returnByValue: true });
     const ui = JSON.parse(fr.result.value);
     const snaps = ui.snaps;
+    const storageWorks = ui.options.includes("Browser test");
 
-    ok("strategy controls recalculate the projection, charts and safety live", () => {
+    ok("strategy controls recalculate the projection, charts, hedge and safety live", () => {
       assert.ok(snaps.every(s => s.net !== "" && s.path !== ""), "a control update left an output empty");
       assert.notStrictEqual(snaps[0].net, snaps[1].net, "range width did not move the net APR");
       assert.notStrictEqual(snaps[0].path, snaps[1].path, "range width did not move the PnL chart");
@@ -205,17 +233,149 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.strictEqual(snaps[2].safety, "+" + snaps[2].liq + "%");
       assert.notStrictEqual(snaps[2].delever, snaps[3].delever, "auto-deleverage did not change the plan");
       assert.ok(/Ratio moved/.test(snaps[4].trigger), snaps[4].trigger);
+      assert.notStrictEqual(snaps[0].recentres, snaps[4].recentres, "the re-centre rule did not reach the projection");
+      assert.strictEqual(snaps[5].capital, "$20,000");
+      assert.notStrictEqual(snaps[4].capital, snaps[5].capital, "the capital headline stayed static");
+      assert.ok(/Inside the threshold/.test(snaps[6].hedge), snaps[6].hedge);
+      assert.ok(/Rebalance now/.test(snaps[7].hedge), snaps[7].hedge);
     });
 
     ok("strategy presets and apply work in the browser", () => {
-      if (ui.options.includes("Browser test")) {
+      if (storageWorks) {
+        assert.ok(/reserved/i.test(ui.reservedStatus), ui.reservedStatus);
         assert.ok(/Saved Browser test/.test(ui.saveStatus), ui.saveStatus);
+        assert.ok(/Applied preset Browser test/.test(ui.applyStatus), ui.applyStatus);
+        assert.ok(/20,000/.test(ui.applyStatus), ui.applyStatus);
+        assert.ok(/Auto-deleverage/.test(ui.applyStatus), ui.applyStatus);
+        assert.ok(ui.appliedHasOverride, "apply did not mark the local override");
       } else {
+        assert.ok(/storage|refused/i.test(ui.reservedStatus), ui.reservedStatus);
         assert.ok(/storage|refused/i.test(ui.saveStatus), ui.saveStatus);
+        assert.ok(/Applied the current controls/.test(ui.applyStatus), ui.applyStatus);
+        assert.ok(/15,000/.test(ui.applyStatus), ui.applyStatus);
+        assert.ok(/Auto-deleverage/.test(ui.applyStatus), ui.applyStatus);
       }
-      assert.ok(/Applied/.test(ui.applyStatus), ui.applyStatus);
-      assert.ok(/reset/i.test(ui.resetStatus), ui.resetStatus);
-      assert.ok(!ui.afterResetHasOverride, "reset left the local override badge in place");
+    });
+
+    ok("auto-deleverage re-syncs the lab hero to the applied position", () => {
+      assert.strictEqual(ui.appliedLiq, "33.3", "hero still shows the pre-deleverage liquidation distance");
+      assert.ok(/2.50x/.test(ui.appliedLeverage), "leverage control still shows the pre-deleverage leverage: " + ui.appliedLeverage);
+      assert.ok(ui.appliedDelever, "the applied panel has no AUTO-DELEVERAGED badge");
+      assert.ok(/Auto-delevered from/.test(ui.appliedHedgeNote), ui.appliedHedgeNote);
+    });
+
+    if (storageWorks) {
+      await goto("strategy.html");
+      const reloadR = await send("Runtime.evaluate", {
+        expression: "JSON.stringify({" +
+          "net: document.getElementById('out-net-pct').textContent," +
+          "recentres: document.getElementById('out-recentres').textContent," +
+          "rule: document.getElementById('c-rule').value," +
+          "out: document.getElementById('c-out').value," +
+          "confirm: document.getElementById('c-confirm').value," +
+          "price: document.getElementById('c-price-trigger').value," +
+          "override: /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent)," +
+          "delever: /AUTO-DELEVERAGED/.test(document.getElementById('paper-position-body').textContent)," +
+          "hedgeAction: document.getElementById('hedge-action').textContent" +
+        "})",
+        returnByValue: true
+      });
+      const reload = JSON.parse(reloadR.result.value);
+      ok("apply persists the trigger settings and reloads the same projection", () => {
+        assert.strictEqual(reload.net, ui.appliedNet, "lab APR changed after reload");
+        assert.strictEqual(reload.recentres, ui.appliedRecentres, "re-centre count changed after reload");
+        assert.strictEqual(reload.rule, "price");
+        assert.strictEqual(reload.out, "3");
+        assert.strictEqual(reload.confirm, "24");
+        assert.strictEqual(reload.price, "1.5");
+        assert.ok(reload.override, "the paper override badge disappeared after reload");
+        assert.ok(reload.delever, "the AUTO-DELEVERAGED badge disappeared after reload");
+        assert.ok(/Auto-delevered from/.test(reload.hedgeAction), reload.hedgeAction);
+      });
+
+      await goto("index.html");
+      const overviewR = await send("Runtime.evaluate", {
+        expression: "JSON.stringify({" +
+          "net: document.querySelector('.hero-net .net-figure') ? document.querySelector('.hero-net .net-figure').textContent : ''," +
+          "delever: /AUTO-DELEVERAGED/.test(document.body.textContent)" +
+        "})",
+        returnByValue: true
+      });
+      const overview = JSON.parse(overviewR.result.value);
+      ok("overview agrees with the applied lab projection", () => {
+        assert.ok(overview.net.includes(ui.appliedNet),
+          "overview says " + overview.net + ", lab said " + ui.appliedNet);
+        assert.ok(overview.delever, "overview lost the AUTO-DELEVERAGED badge");
+      });
+
+      await goto("strategy.html");
+      const resetR = await send("Runtime.evaluate", {
+        expression: "document.getElementById('preset-reset').click(); JSON.stringify({status: document.getElementById('preset-status').textContent, override: /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent)})",
+        returnByValue: true
+      });
+      const reset = JSON.parse(resetR.result.value);
+      ok("reset clears the local paper override", () => {
+        assert.ok(/reset/i.test(reset.status), reset.status);
+        assert.ok(!reset.override, "reset left the local override badge in place");
+      });
+    } else {
+      const resetR = await send("Runtime.evaluate", {
+        expression: "document.getElementById('preset-reset').click(); JSON.stringify({status: document.getElementById('preset-status').textContent, override: /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent)})",
+        returnByValue: true
+      });
+      const reset = JSON.parse(resetR.result.value);
+      ok("reset clears the in-tab paper state", () => {
+        assert.ok(/reset/i.test(reset.status), reset.status);
+        assert.ok(!reset.override);
+      });
+    }
+
+    // Phone-width touch targets and the home-screen current price.
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 390, height: 900, deviceScaleFactor: 1, mobile: false
+    });
+    await send("Page.navigate", { url: pathToFileURL(path.join(root, "strategy.html")).href });
+    for (let i = 0; i < 50; i++) {
+      await sleep(100);
+      const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
+      if (r.result.value === "complete") break;
+    }
+    await sleep(200);
+    const sizeScript = "(() => {" +
+      "document.querySelectorAll('details.control-group').forEach(function (d) { d.open = true; });" +
+      "return JSON.stringify({" +
+      "nav: document.querySelector('.mast-nav a').getBoundingClientRect().height," +
+      "btn: document.getElementById('preset-save').getBoundingClientRect().height," +
+      "range: document.getElementById('c-capital').getBoundingClientRect().height," +
+      "check: document.getElementById('c-autodelever').getBoundingClientRect().height," +
+      "select: document.getElementById('c-rule').getBoundingClientRect().height" +
+    "});" +
+    "})()";
+    const sr = await send("Runtime.evaluate", { expression: sizeScript, returnByValue: true });
+    const sizes = JSON.parse(sr.result.value);
+    ok("phone controls meet 44px touch targets", () => {
+      assert.ok(sizes.nav >= 44, "nav link is " + sizes.nav + "px");
+      assert.ok(sizes.btn >= 44, "button is " + sizes.btn + "px");
+      assert.ok(sizes.range >= 44, "slider is " + sizes.range + "px");
+      assert.ok(sizes.select >= 44, "select is " + sizes.select + "px");
+      assert.ok(sizes.check >= 20, "checkbox is " + sizes.check + "px");
+    });
+
+    await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
+    for (let i = 0; i < 50; i++) {
+      await sleep(100);
+      const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
+      if (r.result.value === "complete") break;
+    }
+    await sleep(150);
+    const markR = await send("Runtime.evaluate", {
+      expression: "document.querySelector('.paper-head-note') ? document.querySelector('.paper-head-note').textContent : ''",
+      returnByValue: true
+    });
+    ok("overview shows the current FART and SOL mock marks", () => {
+      assert.ok(/FART/.test(markR.result.value), markR.result.value);
+      assert.ok(/SOL/.test(markR.result.value), markR.result.value);
+      assert.ok(/\$0\.1320/.test(markR.result.value), markR.result.value);
     });
 
     ws.close();

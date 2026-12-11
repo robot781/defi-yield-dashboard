@@ -14,6 +14,7 @@
   var s = YDPaper.snapshot(state);
   var proj = YDPaper.projection(state);
   var activeOverride = !!override;
+  var cut = state.config.autoDeleveredFromNotional;
 
   var usd = function (n, o) { return UI.fmtUsd(n, o); };
   var pct = function (n, o) { return UI.fmtPct(n, o); };
@@ -33,7 +34,7 @@
   UI.init("overview", {
     meta: ["Paper book", UI.asOf],
     footer: {
-      left: "Static phase 1 prototype. Paper position, mock marks, no wallet.",
+      left: "Static prototype. Paper position, mock marks, no wallet.",
       right: "One strategy / local paper state"
     }
   });
@@ -62,8 +63,8 @@
         '<div class="label">Projected net APR / paper config</div>' +
         '<div class="net-figure">' + (proj.netPct * 100).toFixed(1) + '<span class="pct">%</span><span class="per">/yr</span></div>' +
         '<div class="net-line"><strong class="' + (proj.netUsd >= 0 ? "green" : "red") + '">' + usd(proj.netUsd, { sign: true }) + '</strong><span class="muted">net per year on ' + usd(s.config.capitalUsd) + " paper capital</span></div>" +
-        '<p class="net-desc">After fees, IL/LVR, re-centres, slippage, funding and other costs. The fee, funding and time-in-range inputs are mock assumptions.</p>' +
-        '<div class="net-break"><span>Breakeven</span><b>' + pct(proj.breakevenFeePerDay, { decimals: 2 }) + '/day</b><span class="muted">on this range</span></div>' +
+        '<p class="net-desc">After fees, IL/LVR, re-centres, hedge rebalances, slippage, funding and other costs. The fee, funding and time-in-range inputs are mock assumptions.</p>' +
+        '<div class="net-break"><span>Fee breakeven</span><b>' + pct(proj.breakevenFeePerDay, { decimals: 2 }) + '/day</b><span class="muted">before funding</span></div>' +
       "</div>" +
       '<div class="hero-basis">' +
         '<div class="hero-cell">' +
@@ -79,16 +80,17 @@
           '<div class="hero-big ' + (s.short.liqDistanceFromNow < 0.4 ? "red" : "") + '">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + '<span class="unit">%</span></div>' +
           '<div class="hero-caption">FART at ' + price(s.short.liqPrice) + " liquidates the short</div>" +
           '<div class="kv"><span>Margin</span><b>' + (s.short.marginRatio * 100).toFixed(1) + "%</b></div>" +
-          '<div class="kv"><span>Observed +22.5% hour</span><b class="' + (s.short.survivesObservedMove ? "amber" : "red") + '">' + (s.short.survivesObservedMove ? "survives" : "liquidates") + "</b></div>" +
+          '<div class="kv"><span>Mock +22.5% hour</span><b class="' + (s.short.survivesObservedMove ? "amber" : "red") + '">' + (s.short.survivesObservedMove ? "survives" : "liquidates") + "</b></div>" +
           '<div class="kv"><span>Buffer after it</span><b>' + pct(s.short.bufferAfterObservedMove) + " of notional</b></div>" +
         "</div>" +
         '<div class="hero-cell">' +
           '<div class="label">Range and hedge</div>' +
-          '<div class="hero-big">' + (s.hedgeRatio * 100).toFixed(0) + '<span class="unit">% covered</span></div>' +
-          '<div class="hero-caption">Short notional vs the current FART leg</div>' +
+          '<div class="hero-big">' + (s.hedgeRatio * 100).toFixed(0) + '<span class="unit">% cover now</span></div>' +
+          '<div class="hero-caption">Short notional vs the current FART leg; cover at entry ' + (s.entryHedgeRatio * 100).toFixed(0) + "%</div>" +
+          '<div class="kv"><span>Cover at entry</span><b>' + (s.entryHedgeRatio * 100).toFixed(0) + "%</b></div>" +
           '<div class="kv"><span>To range low</span><b class="warn">' + (s.toLowPct * 100).toFixed(1) + "%</b></div>" +
           '<div class="kv"><span>To range high</span><b>+' + (s.toHighPct * 100).toFixed(1) + "%</b></div>" +
-          '<div class="kv"><span>Net short FART</span><b>' + usd(s.netFartUsd) + "</b></div>" +
+          '<div class="kv"><span>Residual short (USD)</span><b>' + usd(s.netFartUsd) + "</b></div>" +
         "</div>" +
       "</div>" +
     "</section>" +
@@ -104,13 +106,13 @@
             "<tbody>" +
               "<tr>" +
                 '<td class="pool-cell"><div class="pool-name">' + state.strategy.name + '</div><div class="pool-meta">' + state.strategy.venue + '</div><div class="pool-note">Paper since ' + started + (activeOverride ? " / local override" : "") + "</div></td>" +
-                '<td data-label="Structure">Semi-neutral</td>' +
-                '<td class="num" data-label="Paper equity">' + usd(s.equityUsd) + "</td>" +
-                '<td class="num" data-label="Net PnL"><span class="' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true }) + '</span><small>' + pct(s.netPct, { sign: true }) + "</small></td>" +
-                '<td class="num" data-label="Net APR"><span class="' + (proj.netPct >= 0 ? "green" : "red") + '">' + pct(proj.netPct, { sign: true }) + "</span><small>projected</small></td>" +
-                '<td class="num" data-label="Liq distance"><span class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</span><small>" + price(s.short.liqPrice) + "</small></td>" +
-                '<td data-label="Range">' + UI.tag(inRange ? "IN RANGE" : "OUT", inRange ? (nearEdge ? "warn" : "good") : "crit") + "<small>" + edgeText() + "</small></td>" +
-                '<td class="num" data-label="Hedge">' + (s.hedgeRatio * 100).toFixed(0) + "%</td>" +
+                '<td data-label="Structure" aria-label="Structure: semi-neutral">Semi-neutral</td>' +
+                '<td class="num" data-label="Paper equity" aria-label="Paper equity: ' + usd(s.equityUsd) + '">' + usd(s.equityUsd) + "</td>" +
+                '<td class="num" data-label="Net PnL" aria-label="Net PnL: ' + usd(s.netPnlUsd, { sign: true }) + ", " + pct(s.netPct, { sign: true }) + '"><span class="' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true }) + '</span><small>' + pct(s.netPct, { sign: true }) + "</small></td>" +
+                '<td class="num" data-label="Net APR" aria-label="Projected net APR: ' + pct(proj.netPct, { sign: true }) + '"><span class="' + (proj.netPct >= 0 ? "green" : "red") + '">' + pct(proj.netPct, { sign: true }) + "</span><small>projected</small></td>" +
+                '<td class="num" data-label="Liq distance" aria-label="Liquidation distance: +' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%, liquidation price " + price(s.short.liqPrice) + '"><span class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</span><small>" + price(s.short.liqPrice) + "</small></td>" +
+                '<td data-label="Range" aria-label="Range: ' + (inRange ? "in range" : "out of range") + ", " + edgeText() + '">' + UI.tag(inRange ? "IN RANGE" : "OUT", inRange ? (nearEdge ? "warn" : "good") : "crit") + "<small>" + edgeText() + "</small></td>" +
+                '<td class="num" data-label="Hedge" aria-label="Hedge cover now ' + (s.hedgeRatio * 100).toFixed(0) + "%, cover at entry " + (s.entryHedgeRatio * 100).toFixed(0) + '%"><span>' + (s.hedgeRatio * 100).toFixed(0) + '%</span><small>' + (s.entryHedgeRatio * 100).toFixed(0) + "% at entry</small></td>" +
                 '<td class="row-open"><a class="blue" href="strategy.html">Open</a></td>' +
               "</tr>" +
             "</tbody>" +
@@ -127,7 +129,8 @@
           '<span class="paper-badge">PAPER</span>' +
           '<span class="paper-badge paper-badge--price">MOCK PRICE</span>' +
           (activeOverride ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
-          '<span class="paper-head-note">' + state.strategy.name + " / opened " + started + " / price mark " + state.marks.asOf + "</span>" +
+          (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
+          '<span class="paper-head-note">' + state.strategy.name + " / opened " + started + " / mark FART " + price(state.marks.fartUsd) + " / SOL " + price(state.marks.solUsd, 2) + " / " + state.marks.asOf + "</span>" +
         "</div>" +
         '<div class="paper-grid">' +
           '<div class="paper-cell paper-cell--wide">' +
@@ -136,7 +139,7 @@
             '<div class="range-track compact" role="img" aria-label="Current ratio ' + ratio(state.marks.ratio) + " is " + (s.toLowPct * 100).toFixed(1) + " percent above the low. Range low " + ratio(s.config.rangeLow) + ", range high " + ratio(s.config.rangeHigh) + '.">' +
               '<span class="range-zone"></span>' +
               '<span class="marker marker-entry" style="left:' + entryLeft.toFixed(2) + '%" aria-hidden="true"></span>' +
-              '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now</span></span>' +
+              '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now ' + price(state.marks.fartUsd) + "</span></span>" +
             "</div>" +
             '<div class="range-foot"><span class="foot-entry">Ratio ' + ratio(state.marks.ratio) + '</span><span><b class="warn">' + (s.toLowPct * 100).toFixed(1) + '%</b> to low</span><span><b>+' + (s.toHighPct * 100).toFixed(1) + "%</b> to high</span></div>" +
             '<div class="paper-kv-row">' +
@@ -152,6 +155,7 @@
             '<div class="kv"><span>Liquidation</span><b class="red">' + price(s.short.liqPrice) + "</b></div>" +
             '<div class="kv"><span>Distance now</span><b class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</b></div>" +
             '<div class="kv"><span>Unrealised</span><b class="' + (s.short.unrealisedPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
+            (cut ? '<div class="kv"><span>Cut from</span><b>' + usd(cut) + " / " + (state.config.autoDeleveredFromCoverage * 100).toFixed(0) + "% cover</b></div>" : "") +
           "</div>" +
           '<div class="paper-cell">' +
             '<div class="label">Paper PnL</div>' +
@@ -161,6 +165,7 @@
             '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true }) + "</b></div>" +
             '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true }) + "</b></div>" +
             '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true }) + " / " + s.recentres + " events</b></div>" +
+            '<div class="kv"><span>Reserve / idle</span><b>' + usd(s.reserveUsd) + "</b></div>" +
           "</div>" +
         "</div>" +
         '<div class="panel-foot">Marked from a fixed mock snapshot. No order was sent, no wallet is connected, and fees and funding are accrued assumptions, not exchange statements. <a class="blue" href="strategy.html">Open the strategy lab &rarr;</a></div>' +
@@ -181,7 +186,7 @@
         '<div class="about-grid">' +
           "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the cost waterfall, instant shocks and the paper mark-to-market. Deterministic, unit tested, no model call.</p></div>" +
           "<div><h3>Mock inputs</h3><p>Prices, fee yield, funding, time in range, re-centre costs, the equity history and every tail probability. Each one is labelled on screen. The fixed mark is 2026-12-11 14:20 UTC.</p></div>" +
-          "<div><h3>Paper only</h3><p>No wallet, no keys, no orders, no live API. The scanner is parked while this one position gets honest. Phase 1 wires Orca and Hyperliquid reads, then the paper ledger writes itself.</p></div>" +
+          "<div><h3>Paper only</h3><p>No wallet, no keys, no orders, no live API. The scanner is parked while this one position gets honest. A live build wires Orca and Hyperliquid reads, then the paper ledger writes itself.</p></div>" +
         "</div>" +
         '<p class="about-links"><a class="blue" href="strategy.html">Strategy lab</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a> / <a class="blue" href="ROADMAP.md">ROADMAP</a></p>' +
       "</div>" +

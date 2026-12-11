@@ -18,7 +18,8 @@ function fakeStorage() {
 
 const config = {
   capitalUsd: 15000, poolUsd: 10000, lowerWidthPct: 2, upperWidthPct: 8,
-  hedgeRatio: 1.266, leverage: 3, rule: "out", confirmHours: 6,
+  hedgeRatio: 1.266, hedgeRatioPct: 126.6, hedgeRebalancePct: 10,
+  hedgeRebalancesPerYear: 12, leverage: 3, rule: "out", confirmHours: 6,
   autoDelever: false, junk: "drop me"
 };
 
@@ -32,6 +33,8 @@ ok("save, list and load a named preset", () => {
   assert.strictEqual(loaded.capitalUsd, 15000);
   assert.strictEqual(loaded.rule, "out");
   assert.strictEqual(loaded.autoDelever, false);
+  assert.strictEqual(loaded.hedgeRebalancePct, 10);
+  assert.strictEqual(loaded.hedgeRebalancesPerYear, 12);
 });
 
 ok("sanitize keeps numbers and known switches, drops unknown keys", () => {
@@ -55,6 +58,20 @@ ok("empty and overlong names are rejected", () => {
   const store = P.create(fakeStorage());
   assert.ok(!store.save("   ", config).ok);
   assert.ok(!store.save("x".repeat(41), config).ok);
+});
+
+ok("the __paper name is reserved and filtered from old storage", () => {
+  const storage = fakeStorage();
+  storage.setItem("yd.presets.v1", JSON.stringify([
+    { name: "__paper", savedAt: "2026-01-01", config },
+    { name: "Real", savedAt: "2026-01-02", config }
+  ]));
+  const store = P.create(storage);
+  assert.deepStrictEqual(store.list().map(p => p.name), ["Real"]);
+  assert.strictEqual(store.load("__paper"), null);
+  const res = store.save("__paper", config);
+  assert.ok(!res.ok);
+  assert.ok(/reserved/i.test(res.error));
 });
 
 ok("preset limit is enforced", () => {
