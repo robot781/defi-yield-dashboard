@@ -113,4 +113,206 @@ ok("current composition is FART-heavy after the ratio fell", () => {
   assert.ok(c.fartPct > 0.9, "FART share now should exceed 90%");
 });
 
+// --- engine additions: liquidation, allocation, triggers, projections ---------
+
+const paper = require("../data/paper-position.json");
+
+function baseCfg(overrides) {
+  const c = paper.config;
+  const p = M.makePosition(c);
+  const e = M.composition(p, c.entryRatio, c.entrySolUsd);
+  return Object.assign({
+    capitalUsd: c.capitalUsd, poolUsd: c.poolUsd,
+    entryRatio: c.entryRatio, entrySolUsd: c.entrySolUsd, entryFartUsd: c.entryFartUsd,
+    rangeLow: c.rangeLow, rangeHigh: c.rangeHigh,
+    markFartUsd: paper.marks.fartUsd, markSolUsd: paper.marks.solUsd, markRatio: paper.marks.ratio,
+    hedgeRatio: c.shortNotionalUsd / e.fartUsd,
+    leverage: c.shortNotionalUsd / c.marginUsd, mm: c.mm,
+    feePerDayBase: c.feePerDayBase, ilPerDayBase: c.ilPerDayBase,
+    baseRangeLow: c.baseRangeLow, baseRangeHigh: c.baseRangeHigh,
+    baseInRangePct: c.baseInRangePct, avgHoursOutPerEvent: c.avgHoursOutPerEvent,
+    slippagePerYearPct: c.slippagePerYearPct, otherUsd: c.otherUsd,
+    fundingApr: c.fundingApr, recentreCostUsd: c.recentreCostUsd,
+    rule: "out", outOfRangePct: 0, hoursOut: 0, confirmHours: 6, priceTriggerPct: 0.05,
+    targetMarginRatio: c.targetMarginRatio, observedMaxHourMove: c.observedMaxHourMove,
+    autoDelever: false
+  }, overrides);
+}
+
+ok("liquidation price helper matches the paper config (+26.98% from entry)", () => {
+  const price = M.liquidationPrice(P.entryFartUsd, P.shortNotional, P.margin, P.mm);
+  near(price, 0.171192, 0.000001);
+  near(price / P.entryFartUsd - 1, 0.26984, 0.00001);
+});
+
+ok("distance to liquidation from today's mock mark is +29.69%", () => {
+  const d = M.liqDistance(mock.market.fartUsd, P.entryFartUsd, P.shortNotional, P.margin, P.mm);
+  near(d.moveFromNow, 0.296909, 0.00001);
+});
+
+ok("a +22.5% hour needs a 28.6% margin ratio, so max leverage is 3.49x", () => {
+  near(M.requiredMarginRatio(0.225, P.mm), 0.28625, 1e-9);
+  near(M.maxLeverageForMove(0.225, P.mm), 3.49345, 0.00001);
+  assert.ok(M.maxLeverageForMove(0.225, P.mm) < 4, "a 4x short does not survive the observed hour");
+});
+
+ok("allocation reproduces the paper config: $10k LP, $10k short, $3,333 margin", () => {
+  const a = M.allocation(baseCfg());
+  near(a.entryFartLegUsd, 7897.39, 0.5);
+  near(a.entryFartPct, 0.79, 0.005);
+  near(a.notionalUsd, 10000, 1e-6);
+  near(a.marginUsd, 3333.33, 0.01);
+  near(a.reserveUsd, 1666.67, 0.01);
+  near(a.marginRatio, 1 / 3, 1e-6);
+  near(a.liqMove, 0.26984, 0.00001);
+  assert.ok(!a.overBudget);
+});
+
+ok("allocation flags an over-budget split instead of hiding it", () => {
+  const a = M.allocation(baseCfg({ capitalUsd: 12000, leverage: 2 }));
+  near(a.marginUsd, 5000, 1e-6);
+  near(a.reserveUsd, -3000, 1e-6);
+  assert.ok(a.overBudget, "reserve below zero must be flagged");
+});
+
+ok("re-centre rule: in range does not trigger", () => {
+  const r = M.recenterState({
+    ratio: 0.0021, rangeLow: 0.00208, rangeHigh: 0.0023,
+    rule: "out", outOfRangePct: 0, hoursOut: 12, confirmHours: 6
+  });
+  assert.ok(r.inRange);
+  assert.ok(!r.triggered);
+  assert.strictEqual(r.reason, "In range");
+});
+
+ok("re-centre rule: out 0.5% for 7h triggers, 3h only pends", () => {
+  const low = 0.00208;
+  const ratio = low * 0.995;
+  const fired = M.recenterState({
+    ratio, rangeLow: low, rangeHigh: 0.0023,
+    rule: "out", outOfRangePct: 0.0025, hoursOut: 7, confirmHours: 6
+  });
+  assert.ok(fired.triggered);
+  assert.strictEqual(fired.side, "low");
+  near(fired.outPct, 0.005, 1e-9);
+  const pending = M.recenterState({
+    ratio, rangeLow: low, rangeHigh: 0.0023,
+    rule: "out", outOfRangePct: 0.0025, hoursOut: 3, confirmHours: 6
+  });
+  assert.ok(!pending.triggered);
+  assert.ok(pending.pending);
+});
+
+ok("re-centre rule: price trigger fires on a 6% move from center", () => {
+  const low = 0.00208;
+  const high = 0.0023;
+  const center = Math.sqrt(low * high);
+  const r = M.recenterState({
+    ratio: center * 1.06, rangeLow: low, rangeHigh: high,
+    rule: "price", priceTriggerPct: 0.05
+  });
+  assert.ok(r.triggered, "6% from center should pass a 5% trigger");
+});
+
+ok("narrower range doubles fee and IL per day and cuts time in range", () => {
+  const base = baseCfg();
+  const half = baseCfg({
+    rangeLow: base.entryRatio * 0.99,
+    rangeHigh: base.entryRatio * 1.04
+  });
+  const a0 = M.assumptions(base);
+  const a1 = M.assumptions(half);
+  near(a0.feePerDay, 0.01, 1e-9);
+  near(a1.feePerDay / a0.feePerDay, 2, 0.02);
+  near(a1.ilPerDay / a0.ilPerDay, 2, 0.02);
+  assert.ok(a1.inRangePct < a0.inRangePct, "narrow range should spend less time in range");
+  assert.ok(a1.recentresPerYear > a0.recentresPerYear, "narrow range should re-centre more");
+});
+
+ok("wider range lowers risk and fee intensity", () => {
+  const base = baseCfg();
+  const wide = baseCfg({
+    rangeLow: base.entryRatio * 0.9,
+    rangeHigh: base.entryRatio * 1.2
+  });
+  const a0 = M.assumptions(base);
+  const a1 = M.assumptions(wide);
+  assert.ok(a1.inRangePct > a0.inRangePct);
+  assert.ok(a1.feePerDay < a0.feePerDay);
+  assert.ok(a1.recentresPerYear < a0.recentresPerYear);
+});
+
+ok("re-centre count derives from out-of-range time and episode length", () => {
+  const a = M.assumptions(baseCfg());
+  near(a.outOfRangePct, 0.35, 1e-9);
+  near(a.recentresPerYear, 365 * 24 * 0.35 / 64, 1e-6);
+});
+
+ok("margin plan prices the top-up to 40% and shows reserve cover", () => {
+  const p = M.projection(baseCfg());
+  near(p.plan.topUpUsd, 666.67, 0.01);
+  assert.ok(p.plan.topUpCovered, "the $1,667 reserve covers a $667 top-up");
+  near(p.plan.requiredMarginRatioForMove, 0.28625, 1e-9);
+  assert.ok(p.plan.survivesObservedMove, "33% margin survives the +22.5% hour");
+});
+
+ok("projection at the paper config nets $5,175/yr after the honest re-centre cost", () => {
+  const p = M.projection(baseCfg());
+  near(p.feesUsd, 23725, 1);
+  near(p.ilUsd, -17684.61, 1);
+  near(p.fundingUsd, 1100, 0.01);
+  near(p.rebalanceUsd, -1188.08, 0.1);
+  near(p.netUsd, 5175.31, 1);
+  near(p.netPct, 0.34502, 0.0001);
+  near(p.recentresPerYear, 47.906, 0.001);
+  near(p.breakevenFeePerDay, 0.008156, 0.00001);
+});
+
+ok("projection responds to the fee slider and to range width", () => {
+  const base = M.projection(baseCfg());
+  const richer = M.projection(baseCfg({ feePerDayBase: 0.015 }));
+  assert.ok(richer.netUsd > base.netUsd, "more fees must raise net");
+  const tight = M.projection(baseCfg({
+    rangeLow: baseCfg().entryRatio * 0.99,
+    rangeHigh: baseCfg().entryRatio * 1.04
+  }));
+  assert.ok(tight.assumptions.feePerDay > base.assumptions.feePerDay, "narrow range earns more per day in range");
+  assert.ok(tight.assumptions.ilPerDay > base.assumptions.ilPerDay, "and loses more per day to IL");
+  assert.ok(tight.assumptions.inRangePct < base.assumptions.inRangePct, "and spends less time in range");
+});
+
+ok("PnL series is flat at the current price, in range at the edges, liquidated on a spike", () => {
+  const cfg = baseCfg();
+  const pos = M.makePosition(cfg);
+  const series = M.pnlSeries(pos, {
+    baseFartUsd: cfg.markFartUsd, baseSolUsd: cfg.markSolUsd,
+    entryFartUsd: cfg.entryFartUsd, shortNotional: 10000, margin: P.margin, mm: P.mm
+  }, cfg.markFartUsd * 0.5, cfg.markFartUsd * 2.5, 80);
+  const flat = series.filter(s => Math.abs(s.price - cfg.markFartUsd) / cfg.markFartUsd < 0.01)[0];
+  assert.ok(flat, "series should contain the current price");
+  near(flat.pnl, 0, 20, "near the current mark PnL is close to zero");
+  assert.ok(series.some(s => s.liquidated), "a 2.5x price spike must liquidate the short");
+  const edgePrice = cfg.rangeLow * cfg.markSolUsd;
+  const edge = series.filter(s => Math.abs(s.price - edgePrice) / edgePrice < 0.03)[0];
+  assert.ok(edge, "series should cover the range low");
+});
+
+ok("leverage sweep: liquidation distance falls as leverage rises", () => {
+  const sweep = M.leverageSweep(baseCfg(), [2, 3, 5, 10]);
+  assert.strictEqual(sweep.length, 4);
+  for (let i = 1; i < sweep.length; i++) {
+    assert.ok(sweep[i].liqMove < sweep[i - 1].liqMove, "higher leverage must liquidate sooner");
+  }
+  near(sweep[3].marginRatio, 0.1, 1e-9);
+});
+
+ok("width sweep: wider range lowers out-of-range risk", () => {
+  const sweep = M.widthSweep(baseCfg(), [0.025, 0.05, 0.1, 0.2]);
+  assert.strictEqual(sweep.length, 4);
+  for (let i = 1; i < sweep.length; i++) {
+    assert.ok(sweep[i].riskPct < sweep[i - 1].riskPct, "wider range must lower out-of-range time");
+    assert.ok(isFinite(sweep[i].netPct), "net APR must be finite");
+  }
+});
+
 console.log("\n" + n + " tests passed");

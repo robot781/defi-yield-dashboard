@@ -9,6 +9,8 @@
 
   var MM = 0.05; // Hyperliquid FARTCOIN maintenance margin, 10x tier (5% of notional)
 
+  function clamp(n, lo, hi) { return Math.max(lo, Math.min(hi, n)); }
+
   // Concentrated liquidity: token amounts for liquidity L at ratio p in range [pa, pb].
   function clmmAmounts(p, pa, pb, L) {
     L = L === undefined ? 1 : L;
@@ -72,10 +74,245 @@
     };
   }
 
+  // Price at which a short opened at entryFartUsd is liquidated.
+  function liquidationPrice(entryFartUsd, notionalUsd, marginUsd, mm) {
+    return entryFartUsd * (1 + marginUsd / notionalUsd) / (1 + (mm === undefined ? MM : mm));
+  }
+
+  // Distance to liquidation from today's mark and from the short entry.
+  function liqDistance(currentFartUsd, entryFartUsd, notionalUsd, marginUsd, mm) {
+    var price = liquidationPrice(entryFartUsd, notionalUsd, marginUsd, mm);
+    return {
+      price: price,
+      marginRatio: marginUsd / notionalUsd,
+      moveFromEntry: price / entryFartUsd - 1,
+      moveFromNow: currentFartUsd > 0 ? price / currentFartUsd - 1 : null
+    };
+  }
+
   // Equity buffer (fraction of notional) left after a FART move. <= 0 means liquidated.
   function hedgeBuffer(marginRatio, fartMove, mm) {
     mm = mm === undefined ? MM : mm;
     return marginRatio - fartMove - mm * (1 + fartMove);
+  }
+
+  // Margin ratio that survives a move of fartMove. The inverse is max leverage.
+  function requiredMarginRatio(fartMove, mm) {
+    mm = mm === undefined ? MM : mm;
+    return fartMove + mm * (1 + fartMove);
+  }
+
+  function maxLeverageForMove(fartMove, mm) {
+    var r = requiredMarginRatio(fartMove, mm);
+    return r > 0 ? 1 / r : Infinity;
+  }
+
+  // Capital split and short sizing. hedgeRatio is short notional / entry FART leg.
+  // leverage is short notional / margin. The reserve absorbs top-ups and idle cash.
+  function allocation(cfg) {
+    var mm = cfg.mm === undefined ? MM : cfg.mm;
+    var pos = makePosition(cfg);
+    var entryComp = composition(pos, cfg.entryRatio, cfg.entrySolUsd);
+    var notional = entryComp.fartUsd * cfg.hedgeRatio;
+    var margin = notional / cfg.leverage;
+    var reserve = cfg.capitalUsd - cfg.poolUsd - margin;
+    var marginRatio = margin / notional;
+    var liqMove = (1 + marginRatio) / (1 + mm) - 1;
+    var liqPrice = cfg.entryFartUsd * (1 + liqMove);
+    return {
+      entryFartLegUsd: entryComp.fartUsd,
+      entrySolLegUsd: entryComp.solUsd,
+      entryFartPct: entryComp.fartPct,
+      notionalUsd: notional,
+      marginUsd: margin,
+      reserveUsd: reserve,
+      marginRatio: marginRatio,
+      leverage: cfg.leverage,
+      hedgeRatio: cfg.hedgeRatio,
+      liqMove: liqMove,
+      liqPrice: liqPrice,
+      liqDistanceFromNow: cfg.markFartUsd ? liqPrice / cfg.markFartUsd - 1 : null,
+      lpShare: cfg.poolUsd / cfg.capitalUsd,
+      overBudget: reserve < 0
+    };
+  }
+
+  // Geometric width of a range, used to scale fee and IL assumptions.
+  function geometricWidth(low, high) {
+    return Math.sqrt(high / low) - 1;
+  }
+
+  // When does the range get re-centred? Two rules, both live in the UI.
+  function recenterState(cfg) {
+    var ratio = cfg.ratio;
+    var low = cfg.rangeLow;
+    var high = cfg.rangeHigh;
+    var center = Math.sqrt(low * high);
+    var inRange = ratio > low && ratio < high;
+    var side = inRange ? "in" : ratio <= low ? "low" : "high";
+    var outPct = 0;
+    if (side === "low") outPct = (low - ratio) / low;
+    if (side === "high") outPct = (ratio - high) / high;
+    var priceMove = ratio / center - 1;
+    var rule = cfg.rule === "price" ? "price" : "out";
+    var triggerPct = cfg.priceTriggerPct || 0;
+    var outThreshold = cfg.outOfRangePct || 0;
+    var hoursOut = cfg.hoursOut || 0;
+    var confirmHours = cfg.confirmHours || 0;
+    var triggered;
+    var pending;
+    var reason;
+    if (rule === "price") {
+      triggered = Math.abs(priceMove) >= triggerPct;
+      pending = !triggered;
+      reason = triggered
+        ? "Ratio moved " + (priceMove * 100).toFixed(1) + "% from center"
+        : "Price trigger " + (triggerPct * 100).toFixed(1) + "% not reached";
+    } else {
+      triggered = outPct >= outThreshold && hoursOut >= confirmHours && side !== "in";
+      pending = !triggered && side !== "in" && outPct >= outThreshold;
+      reason = triggered
+        ? "Out of range " + (outPct * 100).toFixed(2) + "% for " + hoursOut + "h"
+        : side === "in"
+          ? "In range"
+          : pending
+            ? "Out " + (outPct * 100).toFixed(2) + "%, waiting for " + confirmHours + "h"
+            : "Out " + (outPct * 100).toFixed(2) + "%, below trigger";
+    }
+    return {
+      inRange: inRange,
+      side: side,
+      center: center,
+      outPct: outPct,
+      priceMove: priceMove,
+      toLowPct: ratio / low - 1,
+      toHighPct: high / ratio - 1,
+      triggered: triggered,
+      pending: pending,
+      reason: reason,
+      rule: rule,
+      thresholdPct: outThreshold,
+      confirmHours: confirmHours
+    };
+  }
+
+  // Fee and IL assumptions respond to the range width.
+  // Narrower range: more fees per dollar, more IL per day, less time in range.
+  // Wider range: the reverse. The paper range is the calibration point.
+  function assumptions(cfg) {
+    var baseWidth = geometricWidth(cfg.baseRangeLow, cfg.baseRangeHigh);
+    var width = geometricWidth(cfg.rangeLow, cfg.rangeHigh);
+    var widthMultiple = width > 0 ? baseWidth / width : 1;
+    var inRangePct = clamp(1 - (1 - cfg.baseInRangePct) * widthMultiple, 0.03, 0.97);
+    var outOfRangePct = 1 - inRangePct;
+    var avgHoursOut = cfg.avgHoursOutPerEvent || 64;
+    var confirmHours = cfg.confirmHours || 0;
+    var recentresPerYear = cfg.recentresPerYear !== undefined
+      ? cfg.recentresPerYear
+      : 365 * 24 * outOfRangePct / Math.max(avgHoursOut, confirmHours, 1);
+    return {
+      baseWidth: baseWidth,
+      width: width,
+      widthMultiple: widthMultiple,
+      feePerDay: cfg.feePerDayBase * widthMultiple,
+      ilPerDay: cfg.ilPerDayBase * widthMultiple,
+      inRangePct: inRangePct,
+      outOfRangePct: outOfRangePct,
+      recentresPerYear: recentresPerYear,
+      avgHoursOutPerEvent: avgHoursOut,
+      confirmHours: confirmHours
+    };
+  }
+
+  // Can the reserve top the short up to the target margin ratio?
+  function marginPlan(cfg) {
+    var mm = cfg.mm === undefined ? MM : cfg.mm;
+    var marginRatio = cfg.marginUsd / cfg.notionalUsd;
+    var target = cfg.targetMarginRatio;
+    var topUp = Math.max(0, target * cfg.notionalUsd - cfg.marginUsd);
+    var reserve = cfg.reserveUsd;
+    var move = cfg.observedMaxHourMove === undefined ? 0.225 : cfg.observedMaxHourMove;
+    var required = requiredMarginRatio(move, mm);
+    var deleverNotional = marginRatio < target ? cfg.marginUsd / target : cfg.notionalUsd;
+    return {
+      currentMarginRatio: marginRatio,
+      targetMarginRatio: target,
+      requiredMarginRatioForMove: required,
+      maxLeverageForMove: maxLeverageForMove(move, mm),
+      survivesObservedMove: marginRatio >= required,
+      topUpUsd: topUp,
+      reserveUsd: reserve,
+      topUpCovered: reserve >= topUp,
+      autoDelever: !!cfg.autoDelever,
+      deleverNotionalUsd: deleverNotional,
+      deleverDeltaUsd: cfg.notionalUsd - deleverNotional
+    };
+  }
+
+  // Full forward projection from the live controls. All inputs explicit.
+  function projection(cfg) {
+    var mm = cfg.mm === undefined ? MM : cfg.mm;
+    var a = assumptions(cfg);
+    var alloc = allocation(cfg);
+    var fees = cfg.poolUsd * a.feePerDay * a.inRangePct * 365;
+    var il = -cfg.poolUsd * a.ilPerDay * a.inRangePct * 365;
+    var rebalance = -a.recentresPerYear * (cfg.recentreCostUsd || 0);
+    var slippage = -cfg.poolUsd * (cfg.slippagePerYearPct || 0);
+    var funding = alloc.notionalUsd * (cfg.fundingApr || 0);
+    var other = -(cfg.otherUsd || 0);
+    var net = fees + il + rebalance + slippage + funding + other;
+    var inRangeDays = 365 * a.inRangePct;
+    var rebalancePct = cfg.poolUsd > 0 ? -rebalance / cfg.poolUsd : 0;
+    var breakeven = a.ilPerDay + (rebalancePct + (cfg.slippagePerYearPct || 0)) / Math.max(inRangeDays, 1);
+    var liq = liqDistance(cfg.markFartUsd, cfg.entryFartUsd, alloc.notionalUsd, alloc.marginUsd, mm);
+    var trigger = recenterState({
+      ratio: cfg.markRatio,
+      rangeLow: cfg.rangeLow,
+      rangeHigh: cfg.rangeHigh,
+      rule: cfg.rule,
+      outOfRangePct: cfg.outOfRangePct,
+      hoursOut: cfg.hoursOut,
+      confirmHours: cfg.confirmHours,
+      priceTriggerPct: cfg.priceTriggerPct
+    });
+    var plan = marginPlan({
+      notionalUsd: alloc.notionalUsd,
+      marginUsd: alloc.marginUsd,
+      reserveUsd: alloc.reserveUsd,
+      targetMarginRatio: cfg.targetMarginRatio,
+      observedMaxHourMove: cfg.observedMaxHourMove,
+      mm: mm,
+      autoDelever: cfg.autoDelever
+    });
+    var buffer = hedgeBuffer(alloc.marginRatio, cfg.observedMaxHourMove || 0.225, mm);
+    return {
+      assumptions: a,
+      allocation: alloc,
+      liq: liq,
+      trigger: trigger,
+      plan: plan,
+      bufferAfterObservedMove: buffer,
+      steps: [
+        { key: "fees", label: "Pool fees", value: fees },
+        { key: "il", label: "IL / LVR", value: il },
+        { key: "rebalance", label: "Re-centres", value: rebalance },
+        { key: "slippage", label: "Slippage / gas", value: slippage },
+        { key: "funding", label: "Funding", value: funding },
+        { key: "other", label: "Other", value: other }
+      ],
+      feesUsd: fees,
+      ilUsd: il,
+      rebalanceUsd: rebalance,
+      slippageUsd: slippage,
+      fundingUsd: funding,
+      otherUsd: other,
+      netUsd: net,
+      netPct: net / cfg.capitalUsd,
+      grossFeePct: a.feePerDay * 365,
+      grossFeeAnnualPct: a.feePerDay * inRangeDays,
+      breakevenFeePerDay: breakeven,
+      recentresPerYear: a.recentresPerYear
+    };
   }
 
   // Instant shock from the CURRENT price. Fees and funding excluded,
@@ -114,7 +351,62 @@
     };
   }
 
-  // Annual waterfall. Fees and LVR accrue only while in range.
+  // PnL series against the FART price, SOL held at its current mark.
+  function pnlSeries(pos, cfg, priceMin, priceMax, steps) {
+    steps = steps || 64;
+    var out = [];
+    for (var i = 0; i <= steps; i++) {
+      var price = priceMin + (priceMax - priceMin) * i / steps;
+      var s = scenario(pos, {
+        baseFartUsd: cfg.baseFartUsd,
+        baseSolUsd: cfg.baseSolUsd,
+        entryFartUsd: cfg.entryFartUsd,
+        fartMove: price / cfg.baseFartUsd - 1,
+        solMove: 0,
+        shortNotional: cfg.shortNotional,
+        margin: cfg.margin,
+        mm: cfg.mm
+      });
+      out.push({ price: price, pnl: s.pnl, pct: s.pct, liquidated: s.liquidated, inRange: s.inRange });
+    }
+    return out;
+  }
+
+  // Sweep leverage: expected return is flat, liquidation distance is not.
+  function leverageSweep(baseCfg, leverages) {
+    return leverages.map(function (lev) {
+      var cfg = Object.assign({}, baseCfg, { leverage: lev });
+      var p = projection(cfg);
+      return {
+        leverage: lev,
+        marginRatio: p.allocation.marginRatio,
+        liqMove: p.allocation.liqMove,
+        liqFromNow: p.liq.liqDistanceFromNow,
+        netPct: p.netPct,
+        reserveUsd: p.allocation.reserveUsd
+      };
+    });
+  }
+
+  // Sweep range width around the entry ratio. Risk on x, net APR on y.
+  function widthSweep(baseCfg, widths) {
+    return widths.map(function (w) {
+      var low = baseCfg.entryRatio * (1 - w);
+      var high = baseCfg.entryRatio * (1 + w);
+      var cfg = Object.assign({}, baseCfg, { rangeLow: low, rangeHigh: high });
+      var p = projection(cfg);
+      return {
+        width: w,
+        riskPct: p.assumptions.outOfRangePct,
+        netPct: p.netPct,
+        feesUsd: p.feesUsd,
+        ilUsd: p.ilUsd,
+        recentresPerYear: p.recentresPerYear
+      };
+    });
+  }
+
+  // Annual waterfall. Kept for the calibrated paper-config check.
   function waterfall(cfg) {
     var inRangeDays = 365 * cfg.inRangePct;
     var fees = cfg.poolUsd * cfg.feePerDay * inRangeDays;
@@ -160,14 +452,28 @@
 
   return {
     MM: MM,
+    clamp: clamp,
     clmmAmounts: clmmAmounts,
     clmmValueSol: clmmValueSol,
     makePosition: makePosition,
     poolValueUsd: poolValueUsd,
     composition: composition,
     liquidation: liquidation,
+    liquidationPrice: liquidationPrice,
+    liqDistance: liqDistance,
     hedgeBuffer: hedgeBuffer,
+    requiredMarginRatio: requiredMarginRatio,
+    maxLeverageForMove: maxLeverageForMove,
+    allocation: allocation,
+    geometricWidth: geometricWidth,
+    recenterState: recenterState,
+    assumptions: assumptions,
+    marginPlan: marginPlan,
+    projection: projection,
     scenario: scenario,
+    pnlSeries: pnlSeries,
+    leverageSweep: leverageSweep,
+    widthSweep: widthSweep,
     waterfall: waterfall,
     netAtFee: netAtFee,
     concentration: concentration

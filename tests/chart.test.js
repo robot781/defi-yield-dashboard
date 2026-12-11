@@ -1,0 +1,86 @@
+/* Chart geometry checks. The browser tests confirm the charts render; these
+   tests confirm the numbers going into the SVG are finite and scaled.
+   Run: node tests/chart.test.js */
+const assert = require("assert");
+const C = require("../js/chart.js");
+
+let n = 0;
+function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
+function near(a, b, eps) { assert.ok(Math.abs(a - b) <= eps, "expected " + b + " got " + a); }
+
+ok("scale maps both domain ends onto the range", () => {
+  const s = C.scale(10, 20, 100, 200);
+  near(s(10), 100, 1e-9);
+  near(s(20), 200, 1e-9);
+  near(s(15), 150, 1e-9);
+});
+
+ok("scale survives a zero-width domain", () => {
+  const s = C.scale(5, 5, 0, 100);
+  assert.ok(isFinite(s(5)));
+});
+
+ok("linePath starts with M and joins with L", () => {
+  const p = C.linePath([{ x: 1, y: 2 }, { x: 3, y: 4 }, { x: 5, y: 0 }], v => v, v => v);
+  assert.strictEqual(p, "M1.00 2.00 L3.00 4.00 L5.00 0.00");
+});
+
+const points = [
+  { price: 0.08, pnl: -900, liquidated: false, inRange: false },
+  { price: 0.12, pnl: 0, liquidated: false, inRange: true },
+  { price: 0.18, pnl: -700, liquidated: true, inRange: false },
+  { price: 0.22, pnl: -700, liquidated: true, inRange: false }
+];
+
+ok("PnL chart has an SVG, a range band, a liquidation marker and no NaN", () => {
+  const svg = C.pnlChart({
+    points,
+    band: { low: 0.1, high: 0.15 },
+    markers: [
+      { price: 0.12, label: "NOW", kind: "current" },
+      { price: 0.17, label: "LIQ", kind: "liq" }
+    ]
+  });
+  assert.ok(svg.indexOf("<svg") === 0);
+  assert.ok(/LP RANGE/.test(svg));
+  assert.ok(/NOW/.test(svg));
+  assert.ok(/LIQ/.test(svg));
+  assert.ok(!/NaN|undefined/.test(svg));
+});
+
+ok("PnL chart splits the line where liquidation starts", () => {
+  const svg = C.pnlChart({ points, band: null, markers: [] });
+  const paths = svg.match(/<path /g) || [];
+  assert.strictEqual(paths.length, 2, "expected one normal path and one liquidation path");
+  assert.ok(svg.includes("#dc3c3d"), "liquidation segment should be red");
+});
+
+ok("empty chart data returns a labelled placeholder, not a broken SVG", () => {
+  const svg = C.pnlChart({ points: [] });
+  assert.ok(/No chart data/.test(svg));
+  assert.ok(!/NaN/.test(svg));
+});
+
+ok("risk chart plots the current marker and finite axes", () => {
+  const svg = C.riskChart({
+    points: [
+      { riskPct: 0.1, netPct: 0.2 },
+      { riskPct: 0.3, netPct: 0.33 },
+      { riskPct: 0.6, netPct: 0.25 }
+    ],
+    current: { riskPct: 0.35, netPct: 0.345 }
+  });
+  assert.ok(svg.indexOf("<svg") === 0);
+  assert.ok(/CURRENT/.test(svg));
+  assert.ok(/OUT-OF-RANGE TIME/.test(svg));
+  assert.ok(!/NaN|undefined/.test(svg));
+});
+
+ok("axis formatters keep signs and units", () => {
+  assert.strictEqual(C.usdAxis(-1234), "-$1.2k");
+  assert.strictEqual(C.usdAxis(0), "$0");
+  assert.strictEqual(C.pctAxis(0.345), "35%");
+  assert.strictEqual(C.priceAxis(0.132), "$0.132");
+});
+
+console.log("\n" + n + " chart checks passed");

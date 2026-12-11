@@ -1,0 +1,128 @@
+/* Named strategy presets and the locally applied paper state.
+   Pure with an injectable storage object, so Node can test it without a browser.
+   localStorage is the only persistence in phase 1. No server, no account. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) module.exports = factory();
+  else root.YDPresets = factory();
+})(typeof self !== "undefined" ? self : this, function () {
+  "use strict";
+
+  var PRESET_KEY = "yd.presets.v1";
+  var PAPER_KEY = "yd.paperState.v1";
+  var MAX_PRESETS = 12;
+
+  var NUMERIC = [
+    "capitalUsd", "poolUsd", "shortNotionalUsd", "marginUsd", "entryRatio",
+    "entryFartUsd", "entrySolUsd", "rangeLow", "rangeHigh", "leverage",
+    "hedgeRatio", "lowerWidthPct", "upperWidthPct", "outOfRangePct",
+    "confirmHours", "priceTriggerPct", "hoursOut", "feePerDayBase",
+    "ilPerDayBase", "baseRangeLow", "baseRangeHigh", "baseInRangePct",
+    "fundingApr", "slippagePerYearPct", "otherUsd", "recentreCostUsd",
+    "avgHoursOutPerEvent", "targetMarginRatio", "mm", "observedMaxHourMove"
+  ];
+
+  function sanitizeConfig(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object") return out;
+    NUMERIC.forEach(function (k) {
+      var v = raw[k];
+      if (typeof v === "number" && isFinite(v)) out[k] = v;
+    });
+    if (raw.rule === "price" || raw.rule === "out") out.rule = raw.rule;
+    if (typeof raw.autoDelever === "boolean") out.autoDelever = raw.autoDelever;
+    return out;
+  }
+
+  function create(storage) {
+    function read(key) {
+      try {
+        var raw = storage.getItem(key);
+        return raw ? JSON.parse(raw) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function write(key, value) {
+      try {
+        storage.setItem(key, JSON.stringify(value));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    function removeKey(key) {
+      try {
+        storage.removeItem(key);
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function rawList() {
+      var list = read(PRESET_KEY);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function list() {
+      return rawList().map(function (p) {
+        return { name: p.name, savedAt: p.savedAt, config: sanitizeConfig(p.config) };
+      });
+    }
+
+    function save(name, config) {
+      name = String(name || "").trim();
+      if (!name) return { ok: false, error: "Give the preset a name." };
+      if (name.length > 40) return { ok: false, error: "Name is longer than 40 characters." };
+      var clean = sanitizeConfig(config);
+      if (!Object.keys(clean).length) return { ok: false, error: "Nothing to save." };
+      var list = rawList();
+      var entry = { name: name, savedAt: new Date().toISOString(), config: clean };
+      var at = -1;
+      list.forEach(function (p, i) { if (p.name === name) at = i; });
+      if (at >= 0) list[at] = entry;
+      else {
+        if (list.length >= MAX_PRESETS) return { ok: false, error: "Preset limit reached (" + MAX_PRESETS + "). Delete one first." };
+        list.push(entry);
+      }
+      return write(PRESET_KEY, list)
+        ? { ok: true, preset: entry }
+        : { ok: false, error: "Browser storage refused the write." };
+    }
+
+    function load(name) {
+      var found = rawList().filter(function (p) { return p.name === name; })[0];
+      return found ? sanitizeConfig(found.config) : null;
+    }
+
+    function remove(name) {
+      var list = rawList().filter(function (p) { return p.name !== name; });
+      return write(PRESET_KEY, list);
+    }
+
+    function getPaperOverride() {
+      return read(PAPER_KEY);
+    }
+
+    function setPaperOverride(state) {
+      return write(PAPER_KEY, state);
+    }
+
+    function clearPaperOverride() {
+      return removeKey(PAPER_KEY);
+    }
+
+    return {
+      list: list,
+      save: save,
+      load: load,
+      remove: remove,
+      getPaperOverride: getPaperOverride,
+      setPaperOverride: setPaperOverride,
+      clearPaperOverride: clearPaperOverride,
+      keys: { presets: PRESET_KEY, paper: PAPER_KEY }
+    };
+  }
+
+  return { create: create, sanitizeConfig: sanitizeConfig, NUMERIC: NUMERIC };
+});
