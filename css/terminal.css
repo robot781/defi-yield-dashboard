@@ -2236,3 +2236,26 @@
       .step, .step:nth-child(2n) { border-right: 0; border-bottom: 1px solid var(--border); }
       .step:last-child { border-bottom: 0; }
     }
+
+    /* Overview and scanner support */
+    .term-table-wrap { overflow-x: auto; }
+    .visually-hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+      border: 0;
+    }
+    .panel-foot {
+      padding: 10px 16px 12px;
+      border-top: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 9.5px;
+      line-height: 1.5;
+    }
+    .panel-foot b { color: var(--text); }
+    .panel > .step-grid { border: 0; }

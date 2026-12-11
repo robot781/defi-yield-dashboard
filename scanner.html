@@ -3,67 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Opportunity scanner · Yield Desk</title>
+  <title>Scanner · Yield Desk</title>
   <meta name="description" content="Scanner preview: volume/TVL, fee APR, hedge availability and net yield after IL. Mock rows, phase 2 layout.">
-  <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
-  <a class="skip-link" href="#main">Skip to content</a>
-  <header id="site-header" class="site-header"></header>
-  <main id="main" class="wrap">
-    <section class="page-head">
-      <div>
-        <div class="eyebrow">Scanner · phase 2 preview</div>
-        <h1>Find the next pool before it dies.</h1>
-        <p class="lede">The March 2026 finder ranked pools by volume over liquidity. This scanner adds fee APR, perp hedge availability, funding and IL, then applies the same gate as the strategy: expected fees must beat 2× expected LVR. Every row below is mock.</p>
-      </div>
-      <div class="head-meta">
-        <span class="chip chip--info">Phase 2 preview</span>
-        <span class="chip chip--plain">All rows mock</span>
-      </div>
-    </section>
-
-    <section class="section" id="scanner-kpis" aria-label="Scanner summary"></section>
-
-    <section class="section" aria-label="Mock pool opportunities">
-      <div class="section-head">
-        <div>
-          <div class="eyebrow">Candidate pools</div>
-          <h2>Screen, score, gate</h2>
-        </div>
-        <span class="hint">Filters work on the mock rows</span>
-      </div>
-      <div class="filters" id="filters">
-        <div class="field">
-          <label for="f-ratio">Min volume / TVL</label>
-          <select class="select" id="f-ratio">
-            <option value="0">Any</option>
-            <option value="0.5">0.5×</option>
-            <option value="1.0">1.0×</option>
-            <option value="2.0">2.0×</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="f-dn">Delta-neutral setup</label>
-          <select class="select" id="f-dn">
-            <option value="any">Any</option>
-            <option value="Semi">Semi</option>
-            <option value="Full">Full</option>
-          </select>
-        </div>
-        <label class="check"><input type="checkbox" id="f-hedge"> Hedge available only</label>
-        <span class="filter-count" id="filter-count"></span>
-      </div>
-      <div class="card card--flush" id="scanner-table-card"></div>
-      <div class="scroll-hint" style="display:block">Mock rows. Net APR is a placeholder calculation, not a forecast.</div>
-    </section>
-
-    <section class="section" id="method" aria-label="How the scanner scores"></section>
-    <section class="section" id="decay" aria-label="Dying memecoin research preview"></section>
-    <section class="section" id="phases" aria-label="Phases"></section>
-
-    <div data-footer></div>
-  </main>
+  <div id="site-top"></div>
+  <main class="wrap" id="scanner-root"></main>
+  <div class="wrap" data-footer></div>
 
   <script src="js/mock-data.js"></script>
   <script src="js/ui.js"></script>

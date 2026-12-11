@@ -59,16 +59,20 @@ read-only and are not part of this repo.
 - The annual waterfall and fee-level sensitivity.
 
 `js/mock-data.js` holds every input, clearly separated from the math.
-`js/charts.js` renders the range meter, liquidation meter and waterfall from those
-values. No chart library.
+`js/ui.js` builds the shared tape, masthead, navigation, footer and formatters on
+every page. `css/terminal.css` is the single stylesheet; the rate meters, range
+track and waterfall are plain HTML and CSS, with no chart library.
 
 ## Tests
 
 ```bash
 node tests/model.test.js
+node tests/pages.test.js
+node tests/render.test.js   # headless Chrome DOM smoke; skips if Chrome is absent
+node tests/layout.test.js   # 1440/390 overflow + scanner filter behaviour
 ```
 
-11 gate tests. They check the identities the dashboard depends on:
+`model.test.js` has 11 gate tests. They check the identities the dashboard depends on:
 
 - The -2%/+8% range starts at 79% FART / 21% SOL, matching the live setup.
 - The pool value at entry equals the deposited $10,000.
@@ -83,7 +87,7 @@ because there is no model call; phase 1 adds evals for the data-to-page pipeline
 
 ## Honesty rules in the UI
 
-- A `MOCK DATA` chip sits in the header on every page.
+- A `MOCK DATA` tag sits in the header tape and the footer on every page.
 - Mock inputs are named in the "How this page is built" note on the strategy page.
 - The net APR is the hero. Gross fees are always paired with the drag that reduces
   them.
@@ -96,13 +100,13 @@ because there is no model call; phase 1 adds evals for the data-to-page pipeline
 
 ```
 index.html, strategy.html, scanner.html
-css/styles.css
+css/terminal.css   single stylesheet, variant B risk-terminal design
 js/model.js        deterministic math
 js/mock-data.js    all mock inputs
-js/ui.js           shared chrome, formatters, tooltip
-js/charts.js       range meter, liquidation meter, waterfall
+js/ui.js           shared tape, masthead, nav, footer, formatters
 js/overview.js, js/strategy.js, js/scanner.js
-tests/model.test.js
+tests/model.test.js, tests/pages.test.js, tests/render.test.js
+variants/A, variants/B, variants/C   design references, B is the deployed look
 ROADMAP.md
 ```
 
