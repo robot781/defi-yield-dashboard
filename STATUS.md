@@ -1,30 +1,30 @@
 # STATUS
 
 Repo: defi-yield-dashboard. Worktree: C:\Users\Jakub\.claude-worktrees\defi-yield-dashboard-1662362128\b5e56961
-Current branch: robot781/variant-b-integration-b5e56961 (task 2). Task 1 branch: robot781/first-ui-prototype-b5e56961. No push.
-Worktree is the session; do not edit the shared checkout.
+Branch: robot781/variant-b-integration-b5e56961 (task 2). No push.
 
-## What exists
-- Task 1: static prototype, ROADMAP.md, README.md, js/model.js (tested), js/mock-data.js, variants A/B/C.
-- Tests: node tests/model.test.js (11 pass), node tests/pages.test.js (task-1 version; not updated for task 2).
-- Variant B is Jakub's chosen design reference: variants/B/strategy.html.
+## Done (94af539, 2386857)
+- All three pages render on variant B's terminal shell.
+- css/terminal.css is the only stylesheet; old styles.css + charts.js deleted.
+- ui.js injects tape, masthead, nav, footer into #site-top / [data-footer].
+- Overview: identity, hero (net, capital, position, risk), book, position, contract, phases.
+- Scanner: identity, hero, working filters, term table, steps, decay, phases.
 
-## Task 2 so far (WIP commit 521d67b)
-- css/terminal.css: B's full stylesheet plus appended shell/nav/book/filter/term-table/step/phase styles. Do not re-extract B's <style> over it.
-- js/ui.js: rewritten to inject B tape + masthead (with nav) into #site-top and footer into [data-footer]. UI.chip removed.
-- strategy.html + js/strategy.js: rebuilt in B's markup, driven by YDModel/YDMock. Not yet rendered or page-checked after the rewrite.
-- index.html and scanner.html are NOT ported. They still load css/styles.css and call the old UI API, so both are currently broken.
-- js/charts.js and css/styles.css are unused by strategy.html but still present and referenced by index/scanner.
+## Tests (green)
+node tests/model.test.js 11 | pages.test.js 12
+node tests/render.test.js 9 | layout.test.js 13 (1440/860/640/390 + filters)
+Chromium checks skip cleanly when Chrome is absent.
 
-## What's left
-1. Port index.html and scanner.html to css/terminal.css and UI.init; rewrite overview.js and scanner.js in B's language (book list, filters, term tables, steps, phases).
-2. Update tests/pages.test.js for the new hooks; add a Chrome --dump-dom render smoke for all three pages.
-3. Delete css/styles.css and js/charts.js; update README structure.
-4. Render at 1440 and 390, check no overflow, run cold critic against variants/B/strategy.html.
-5. Commit small, no push.
+## Mock
+Every number. Scanner rows, funding, net APR and tail probabilities are placeholders.
+Live check 0.34/0.41/0.82%/day and WAIT come from the Nov 2026 study, labelled mock.
+Funding basis and stablecoin lending are empty book rows.
+
+## Next
+Cold visual critic against variants/B/strategy.html, then phase 1 sourced inputs.
 
 ## Gotchas
-- UI.init(active, {alerts, meta, footer}) expects #site-top and [data-footer].
-- Page scripts load model.js, mock-data.js, ui.js, then the page script. strategy.js does not load charts.js.
-- Keep variants A/B/C; B is the reference, not a deployed page.
-- Live-check values 0.34%/0.41%/0.82% and WAIT are hardcoded from the Nov 2026 study; label mock.
+UI.init(active, {meta, alerts, footer}) needs #site-top and [data-footer].
+Roots: #overview-root, #strategy-root, #scanner-root. No page loads charts.js.
+Keep variants A/B/C; B is the reference, not a deployed page.
+No push from this branch.
