@@ -65,7 +65,7 @@
         '<td data-label="Hedge"><span class="chip ' + (hedgeable(r) ? "chip--good" : "chip--crit") + '">' + (hedgeable(r) ? r.hedge + " perp" : "None") + "</span></td>" +
         '<td class="num ' + (r.fundingApr >= 0 ? "up" : "down") + '" data-label="Funding">' + (r.fundingApr >= 0 ? "+" : "−") + Math.abs(r.fundingApr * 100).toFixed(0) + "%/yr</td>" +
         '<td data-label="Delta-neutral">' + r.dn + "</td>" +
-        '<td class="num ' + (r.netApr === null ? "muted" : r.netApr >= 0 ? "up" : "down") + '" data-label="Net APR">' + (r.netApr === null ? "—" : (r.netApr >= 0 ? "+" : "") + (r.netApr * 100).toFixed(0) + "%") + "</td>" +
+        '<td class="num ' + (r.netApr === null ? "muted" : r.netApr >= 0 ? "up" : "down") + '" data-label="Net APR">' + (r.netApr === null ? "n/a" : (r.netApr >= 0 ? "+" : "") + (r.netApr * 100).toFixed(0) + "%") + "</td>" +
         '<td class="flag-cell" data-label="Flag">' + flagChip(r) + "</td>" +
       "</tr>";
     }).join("") : '<tr><td colspan="10" style="padding:24px;text-align:center;color:var(--muted)">No mock pool matches these filters.</td></tr>';
