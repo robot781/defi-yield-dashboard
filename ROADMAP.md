@@ -1,0 +1,191 @@
+# Roadmap
+
+Working name: Yield Desk. A DeFi yield dashboard where every strategy shows the
+headline number and the honest net number, and every risk has a price.
+
+The first strategy is Jakub's own FART/SOL position: an Orca concentrated pool
+hedged with a Hyperliquid FART short. It ran live for about five months, survived
+one liquidation, and has a backtest and a range study behind it. That makes it the
+right first subject: the numbers can be checked against something real.
+
+## The four rules every phase follows
+
+1. **The net number is the product.** Gross fee APR is never shown alone. Every
+   strategy has a waterfall from headline to net, with each line traceable.
+2. **A risk without a dollar impact is not shown.** Tail events get an impact, an
+   assumed probability, and an expected annual cost. Probabilities are labelled as
+   assumptions until they are measured.
+3. **Mock is labelled, always.** A synthetic value carries a visible mock tag. In
+   phase 1 each mock input is replaced by a sourced value or removed. No number
+   quietly changes status.
+4. **The deterministic part is code.** Pool math, liquidation, fees, funding and
+   scenario grids live in tested functions, not in prose or a model's head. The
+   language model writes the model; the model constrains the answer.
+
+## Phase 0: UI and layout (December 2026, this repo)
+
+Static HTML/CSS/JS prototype with realistic mock data. No backend, no build step.
+
+Pages:
+- `index.html`: portfolio overview, one modelled strategy, placeholders for more.
+- `strategy.html`: FART/SOL detail. Net APR waterfall, range vs price, hedge and
+  liquidation distance, scenario grid, priced tail risks, re-centre log.
+- `scanner.html`: phase 2 layout preview with mock rows and working filters.
+
+Done when Jakub has reviewed the layout in a browser and picked what to keep.
+Success is a clear list of layout changes, not a shipped data product.
+
+## Phase 1: FART/SOL, fully modelled (next)
+
+The goal is one strategy where every number on the page can be defended.
+
+### Inputs, with the contract for each
+
+| Input | Source | Cadence |
+|---|---|---|
+| Pool TVL, 24h volume, fee tier, fee APR | Orca Whirlpool API and on-chain tick arrays | 1 min snapshot |
+| Our liquidity share by tick range | Orca tick arrays, own position NFT | on range change |
+| FART and SOL marks | Hyperliquid `metaAndAssetCtxs` | 10 s |
+| Funding rate and funding history | Hyperliquid `fundingHistory` | hourly |
+| Short size, margin, unrealised PnL | Hyperliquid `clearinghouseState` | 10 s |
+| Ratio volatility, backtest candles | Binance USD-M perps, 5m and 1h | daily refresh |
+| Hourly pool volume | GeckoTerminal, 179-day window | daily |
+| Re-centre log | our own paper/live ledger | on event |
+
+No keys, no wallet, no seed phrase in this repo. Read-only public endpoints only.
+
+### Engine
+
+- CLMM value and composition for the live tick range.
+- Fee share from our liquidity depth against other LPs, not the DEX headline APR.
+- LVR (loss versus rebalancing) from ratio volatility and range width.
+- Re-centre policy: the Nov 2026 study recommends -5%/+5%, 6-hour confirmation on
+  both sides. The prototype currently models the live -2%/+8% setup. Make the
+  policy a parameter and show both.
+- Gate: enter only when expected fees >= 2x expected LVR. Log every GO/WAIT.
+- Liquidation: maintenance 5% of notional at the 10x tier, margin ratio rule
+  >= 40%, top-up plan. Reproduce the 2025-11-26 +22.5% one-hour move.
+- Waterfall lines: fees, IL/LVR, rebalance, slippage, funding, transfers. The
+  hedge PnL is a memo line, not yield.
+
+### Deliverables
+
+- `services/pool-data/`: Orca and Hyperliquid adapters with typed outputs.
+- `services/strategy-model/`: the deterministic engine, with the same identities
+  as `POOL/backtest_strategy.py` and `POOL/optimizer/sim.py`.
+- `services/paper-ledger/`: every re-centre, fee accrual, funding payment and
+  margin change, append-only.
+- UI wired to the services. Mock tags removed only where a source is live.
+- Alert path: margin ratio below 40%, price within 10% of liquidation, range exit.
+
+### Acceptance and measurable outcomes
+
+- Reproduce the POOL backtest P&L identity on the same window within 0.01%.
+- Reproduce the observed +22.5% hour and show the liquidation buffer for any
+  margin ratio, including the 25% case that dies.
+- Zero displayed numbers without a source tag and timestamp.
+- Gate decisions match the study's rule on every hourly bar of the test window.
+- Alert from API event to delivered message in under 60 seconds.
+- The dashboard's net APR for a closed 30-day window matches the ledger within
+  2 percentage points, with the difference explained line by line.
+
+## Phase 2: Opportunity scanner
+
+The original March 2026 notebook ranked Hyperliquid tokens by 24h volume against
+DEX liquidity and flagged FART/SOL because volume was high relative to locked
+liquidity. Phase 2 turns that screen into a scored, hedge-aware scanner.
+
+### Pipeline
+
+1. **Universe.** Orca, Raydium and Meteora pools with liquidity above $50k and
+   volume above $10k, found through DexScreener and GeckoTerminal. Keep the
+   original filters visible.
+2. **Fee estimate.** Fee tier times our expected share of pool liquidity. Never
+   the advertised full-range APR.
+3. **IL estimate.** LVR from ratio volatility and the proposed range.
+4. **Hedge check.** Does a perp exist on Hyperliquid or a major CEX? What is the
+   funding sign and level? Can we short the full notional?
+5. **Structure.** Semi delta-neutral (short the pool value, net short the ratio)
+   versus full delta-neutral (short both legs, re-hedged in a band). Show which
+   one the row assumes.
+6. **Gate.** Net edge after LVR and costs, plus fees >= 2x LVR and margin >= 40%.
+   WAIT is a first-class result.
+
+### Deliverables
+
+- Scanner service with a stable contract, its own tests and a daily eval.
+- Scanner UI with filters that map to the pipeline, not to decoration.
+- A 30-day paper record for every candidate that passed the gate.
+
+### Measurable outcomes
+
+- Precision of the "hedgeable" flag above 95% against manual checks.
+- 30-day realized net APR within 3 percentage points of the estimate for top-20
+  rows, with misses attributed to fees, LVR or funding.
+- At least one full fee/LVR cycle captured in the paper record before any real
+  capital is discussed.
+
+## Phase 3: Dying memecoin research
+
+A memecoin pool can show a great headline yield on the day the token starts
+dying. This phase is research only. No trading, no shorts. The output is a
+warning attached to a pool, not a signal to act.
+
+### Signals
+
+- Holder count growth and decay, 7d and 30d.
+- Unique traders and trade count, 7d and 30d.
+- Volume trend against its own 30-day and 90-day baseline.
+- Volatility regime change, realized versus implied if available.
+- Age, unlock or emissions schedule where public.
+- Liquidity depth and how fast it is thinning.
+
+### Deliverables
+
+- A research notebook and a data service for the signals above.
+- Warning flags rendered on scanner rows and strategy pages.
+- A written study of past memecoin collapses with lead times and false positives.
+
+### Measurable outcomes
+
+- For a set of known collapses, at least 70% flagged before volume fell 50%
+  from its 30-day median.
+- False-positive rate stated openly, with the cost of being wrong.
+- No trading action anywhere in the phase.
+
+## Phase 4: More strategies
+
+Each new strategy enters through the same contract: headline, net waterfall,
+scenario grid, priced tail risks, paper record. No exceptions.
+
+Candidates, in rough order:
+- Funding basis: long spot, short perp, collect funding, price the basis and the
+  exchange risk.
+- Cross-venue basis: same asset, different venues, with withdrawal and custody
+  risk priced.
+- Stablecoin lending: real net yield after borrow cost and protocol risk.
+- Full delta-neutral LP: short both pool legs, re-hedged in a band, compared with
+  the current semi-neutral structure.
+
+## Architecture and working rules
+
+- One concern per directory under `services/`. Each service has its own README,
+  tests and evals. Contracts live in `contracts/` and are imported by both sides.
+- The UI is a separate static app. It never reaches into a service's internals.
+- Gate tests are deterministic and run on every commit. Evals are slower, measure
+  quality, and have a pass threshold.
+- No secrets, no wallet addresses, no personal data in the repo or the UI.
+- Every strategy page carries a "what is modelled vs mock" note.
+
+## Open decisions for Jakub
+
+1. **Real fee history.** The model's IL/LVR is calibrated to the study, not
+   measured. Exporting the Orca fee history would pin the biggest unknown.
+2. **Range policy.** Keep the live -2%/+8% or adopt the study's -5%/+5% with a
+   6-hour rule? The page currently models -2%/+8% and shows the study as a note.
+3. **Margin policy.** Move to the 40% margin rule now, or keep 33% and top up?
+   The page prices the trade-off: $667 buys about 6.5 points of distance.
+4. **Capital size.** The prototype uses $15,000 total. If the real size changes,
+   every dollar line scales, but the tail probabilities do not.
+5. **Public repo.** This will be shown to employers. Decide what account data,
+   if any, appears in screenshots or the README.
