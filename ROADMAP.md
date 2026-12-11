@@ -27,10 +27,12 @@ right first subject: the numbers can be checked against something real.
 Static HTML/CSS/JS prototype with realistic mock data. No backend, no build step.
 
 Pages:
-- `index.html`: portfolio overview, one modelled strategy, placeholders for more.
-- `strategy.html`: FART/SOL detail. Net APR waterfall, range vs price, hedge and
-  liquidation distance, scenario grid, priced tail risks, re-centre log.
-- `scanner.html`: phase 2 layout preview with mock rows and working filters.
+- `index.html`: paper book. Strategy table, applied paper position, equity curve.
+- `strategy.html`: interactive strategy lab. Every model knob is a control,
+  with live net APR, liquidation distance, P&L vs price, risk vs return,
+  presets and a local paper apply.
+- `scanner.html`: parked work-in-progress page. Phase 2 returns only when it can
+  price the gate from sourced data.
 
 Done when Jakub has reviewed the layout in a browser and picked what to keep.
 Success is a clear list of layout changes, not a shipped data product.
@@ -60,8 +62,9 @@ No keys, no wallet, no seed phrase in this repo. Read-only public endpoints only
 - Fee share from our liquidity depth against other LPs, not the DEX headline APR.
 - LVR (loss versus rebalancing) from ratio volatility and range width.
 - Re-centre policy: the Nov 2026 study recommends -5%/+5%, 6-hour confirmation on
-  both sides. The prototype currently models the live -2%/+8% setup. Make the
-  policy a parameter and show both.
+  both sides. The lab now exposes range width, threshold, confirmation time and
+  a price trigger, so the live -2%/+8% setup and the study's -5%/+5% can be
+  compared directly. The default preset still reproduces the live setup.
 - Gate: enter only when expected fees >= 2x expected LVR. Log every GO/WAIT.
 - Liquidation: maintenance 5% of notional at the 10x tier, margin ratio rule
   >= 40%, top-up plan. Reproduce the 2025-11-26 +22.5% one-hour move.
@@ -182,9 +185,11 @@ Candidates, in rough order:
 1. **Real fee history.** The model's IL/LVR is calibrated to the study, not
    measured. Exporting the Orca fee history would pin the biggest unknown.
 2. **Range policy.** Keep the live -2%/+8% or adopt the study's -5%/+5% with a
-   6-hour rule? The page currently models -2%/+8% and shows the study as a note.
+   6-hour rule? The lab runs both: set the widths and the confirmation time, then
+   compare net APR, time in range and re-centre count.
 3. **Margin policy.** Move to the 40% margin rule now, or keep 33% and top up?
-   The page prices the trade-off: $667 buys about 6.5 points of distance.
+   The lab prices the trade-off: the target-margin control shows the top-up and
+   the margin ratio needed to survive the observed +22.5% hour.
 4. **Capital size.** The prototype uses $15,000 total. If the real size changes,
    every dollar line scales, but the tail probabilities do not.
 5. **Public repo.** This will be shown to employers. Decide what account data,

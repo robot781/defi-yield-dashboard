@@ -1,113 +1,126 @@
 # Yield Desk (prototype)
 
-A dashboard for DeFi yield strategies where the net number is the product. Every
-strategy shows the headline yield, then the waterfall that turns it into what you
-actually keep after fees, IL, funding, rebalance and slippage. Every tail risk
-gets a dollar impact and an explicit probability.
+A paper yield manager for DeFi strategies. One strategy today: the FART/SOL
+concentrated LP on Orca, hedged with a Hyperliquid FART short.
 
-This repository is phase 0: a static HTML/CSS/JS prototype with mock data. No
-backend, no build step, no live calls. The layout is the deliverable; the data is
-labelled mock everywhere it appears.
+Every number is either deterministic math or a labelled mock. The page never
+pretends to be live: the header says PAPER / MOCK PRICE, every position panel
+carries the same label, and the equity history says MOCK HISTORY.
 
 ## Open it
 
-```bash
-# from the repo root
-start index.html          # Windows
-# or just double-click index.html
-```
+No build step, no server, no wallet.
 
-No server is required. The pages load local CSS and classic scripts, so they work
-from `file://`.
+```bash
+start index.html          # Windows
+# or double-click index.html
+```
 
 Pages:
 
-| File | What it shows |
+| File | What it is |
 |---|---|
-| `index.html` | Portfolio overview. One modelled strategy, space for many. |
-| `strategy.html` | FART/SOL hedged LP: net APR waterfall, range vs price, liquidation distance, scenario grid, priced tail risks, re-centre log. |
-| `scanner.html` | Phase 2 layout preview. Volume/TVL, fee level, hedge availability, semi vs full delta-neutral, net APR. Mock rows with working filters. |
+| `index.html` | Paper book. Strategy table, the applied paper position, equity curve. |
+| `strategy.html` | Strategy lab. Sliders and switches for every model knob, live net APR, liquidation distance, P&L and risk charts, presets and apply. |
+| `scanner.html` | Parked. Work in progress while the first position gets honest. |
 
-`ROADMAP.md` has the phase plan and the acceptance tests for each phase.
+## What is paper, what is mock
 
-## The first strategy
+`data/paper-position.json` is the paper state: config, marks, accruals and a
+61-day mock equity history. It is the canonical file.
 
-FART/SOL concentrated LP on Orca, hedged with a FART short on Hyperliquid.
+`js/paper-state.js` is a generated mirror of that JSON. A page opened from
+`file://` cannot fetch a local JSON file, so the mirror is loaded as a classic
+script. `node tools/build-paper-state.js` regenerates both files from one source
+object, and `tests/paper.test.js` fails if they drift.
 
-- $10,000 pool, -2%/+8% range around the FART/SOL ratio, 79% FART / 21% SOL at
-  entry.
-- $10,000 short notional, $3,333 margin (33.3% margin ratio), 5% maintenance.
-- Liquidation at FART +27.0% from entry, which is +29.7% from today's mock price.
-- The observed +22.5% one-hour move on 2025-11-26 leaves a 4.7% buffer at 33%
-  margin; at 25% margin it liquidates.
-- Mock net APR: 38.3% base, 78.3% including the last six months' realised hedge
-  direction. The gap between those two is the point: the short is insurance, not
-  yield.
+Real, deterministic math:
 
-The numbers come from Jakub's live setup notes (`POOL/CONVERSATION_2026-10-09.md`)
-and the Nov 2026 range study (`POOL/optimizer/README.md`). Those source folders are
-read-only and are not part of this repo.
+- CLMM token amounts, pool value and composition.
+- Liquidation price and distance from margin, notional and maintenance margin.
+- The required margin ratio for a given price move.
+- Budget split from capital, LP share, hedge ratio and leverage.
+- Re-centre trigger rules.
+- Fee and IL assumptions scaled by range width from the paper calibration.
+- The annual projection, margin plan and width/leverage sweeps.
+- Paper mark-to-market.
+
+Mock, labelled on screen:
+
+- FART and SOL prices, the fixed mark timestamp and the 61-day equity history.
+- Fee yield, funding, time in range, re-centre cost and other costs.
+- Tail risk impacts and probabilities.
+- The paper accruals (fees earned, funding, re-centre cost).
+
+No keys, no wallet, no orders, no live API. Nothing in this repo can trade.
 
 ## The model
 
-`js/model.js` is dependency-free and runs in the browser and in Node. It contains:
+`js/model.js` is dependency-free and runs in the browser and in Node.
 
-- CLMM token amounts and pool value for a concentrated range.
-- Position composition from an entry state.
-- Liquidation with margin ratio and maintenance margin, not a naive "3x" rule.
-- Instant scenario shocks from the current price.
-- The annual waterfall and fee-level sensitivity.
+`js/paper.js` marks the paper state and opens a new paper position from the
+controls. `js/chart.js` builds the three SVG charts. `js/presets.js` handles
+named presets and the local paper override in `localStorage`.
 
-`js/mock-data.js` holds every input, clearly separated from the math.
-`js/ui.js` builds the shared tape, masthead, navigation, footer and formatters on
-every page. `css/terminal.css` is the single stylesheet; the rate meters, range
-track and waterfall are plain HTML and CSS, with no chart library.
+The paper state and the strategy controls share one mapping
+(`YDPaper.projectionConfig`), so the overview and the lab cannot disagree.
+
+## One honest number change
+
+The old prototype charged $620/yr for range re-centres. Its own mock log showed
+20 re-centres in 153 days at about $23.60 each, which is roughly 48 re-centres
+and $1,188 per year. The projection now uses the log. The default paper config
+therefore nets **34.5% / $5,175 per year**, not the old 38.3% / $5,743. The
+difference is the missing re-centre cost, now priced.
 
 ## Tests
 
 ```bash
-node tests/model.test.js
-node tests/pages.test.js
-node tests/render.test.js   # headless Chrome DOM smoke; skips if Chrome is absent
-node tests/layout.test.js   # 1440/390 overflow + scanner filter behaviour
+node tests/model.test.js      # 28 gate tests
+node tests/paper.test.js      # 13 paper engine checks, including the JSON mirror
+node tests/presets.test.js    # 8 preset and storage checks
+node tests/chart.test.js      # 10 SVG geometry checks
+node tests/pages.test.js      # 14 static page and honesty checks
+node tests/render.test.js     # 11 headless Chrome DOM checks, skips without Chrome
+node tests/layout.test.js     # 14 browser checks at 1440/860/640/390 and controls
 ```
 
-`model.test.js` has 11 gate tests. They check the identities the dashboard depends on:
+The model tests cover the identities the dashboard depends on, plus liquidation
+helpers, allocation, re-centre triggers, range-scaled assumptions, projection,
+margin plan, scenario paths and sweeps. The browser tests move a real slider,
+check that the projection and chart path change, save a preset and apply it to
+the paper position.
 
-- The -2%/+8% range starts at 79% FART / 21% SOL, matching the live setup.
-- The pool value at entry equals the deposited $10,000.
-- Liquidation at 33.3% margin and 5% maintenance is +26.98% from entry.
-- The observed +22.5% hour survives at 33% margin but liquidates at 25%.
-- A zero-move scenario is exactly flat.
-- The waterfall reaches $5,743 net (38.3% on $15k) and a 0.79%/day breakeven.
-- Fee sensitivity is monotonic and negative below breakeven.
+## How the strategy page is meant to be used
 
-The tests are deterministic, local and fast. There is no eval suite in phase 0
-because there is no model call; phase 1 adds evals for the data-to-page pipeline.
-
-## Honesty rules in the UI
-
-- A `MOCK DATA` tag sits in the header tape and the footer on every page.
-- Mock inputs are named in the "How this page is built" note on the strategy page.
-- The net APR is the hero. Gross fees are always paired with the drag that reduces
-  them.
-- Tail probabilities are labelled assumptions, never measurements.
-- The scenario grid shows the liquidation cap and does not hide the worst cell.
-- The page says what is not modelled: taxes, on-ramp cost, idle collateral yield,
-  and the short's directional luck in the base case.
+- Every control recalculates on input. There is no submit button.
+- The top row is the projection; the applied paper position is a separate panel.
+- The safety panel prices the failure that hurt before: a FART spike while the
+  short is close to liquidation. Moving the LP range does not move the short
+  liquidation price.
+- The charts show instant P&L against FART price and the risk/return trade-off
+  of range width.
+- Presets live in this browser only. Apply restarts the paper position at the
+  current mock mark with the control values, and writes the state locally.
+  Reset restores `data/paper-position.json`.
 
 ## Structure
 
 ```
 index.html, strategy.html, scanner.html
-css/terminal.css   single stylesheet, variant B risk-terminal design
-js/model.js        deterministic math
-js/mock-data.js    all mock inputs
-js/ui.js           shared tape, masthead, nav, footer, formatters
+css/terminal.css          single stylesheet, variant B terminal look
+js/model.js               deterministic math
+js/paper.js               paper engine and control mapping
+js/chart.js               SVG charts
+js/presets.js             localStorage presets and paper override
+js/paper-state.js         generated mirror of data/paper-position.json
+js/ui.js                  shared masthead, nav, footer, formatters
 js/overview.js, js/strategy.js, js/scanner.js
-tests/model.test.js, tests/pages.test.js, tests/render.test.js
+data/paper-position.json  canonical paper state
+tools/build-paper-state.js
+tests/
+ROADMAP.md, STATUS.md
 variants/A, variants/B, variants/C   design references, B is the deployed look
-ROADMAP.md
 ```
 
 Phase 1 moves the data adapters and the engine into `services/`, one concern per
@@ -117,6 +130,5 @@ separate app.
 ## Rules
 
 - No secrets, keys, wallet seeds or real wallet addresses in this repo or the UI.
-- Small commits.
-- Do not push from this repository unless Jakub asks.
 - Mock values stay labelled until a live source replaces them.
+- Small commits. Do not push unless Jakub asks.
