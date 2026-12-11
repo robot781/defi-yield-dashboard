@@ -196,7 +196,7 @@
       "<span class='t-small'>Pool " + UI.fmtUsd(s.poolPnl, { sign: true }) + " · Short " + UI.fmtUsd(s.shortPnl, { sign: true }) +
       (s.liquidated ? " · LIQUIDATED (loss capped at margin)" : " · Buffer " + (s.buffer * 100).toFixed(1) + "% of notional") + "</span>";
     var pctText = Math.abs(s.pct) < 0.005 ? "≈0% of deployed" : UI.fmtPct(s.pct, { sign: true, decimals: 0 }) + " of deployed";
-    return '<td class="' + (s.liquidated ? "cell-liq" : s.pnl >= 0 ? "cell-pos" : "cell-neg") + '" style="background:' + color + '" tabindex="0" data-tip="' + tip.replace(/"/g, "&quot;") + '">' +
+    return '<td class="' + (s.liquidated ? "cell-liq" : s.pnl >= 0 ? "cell-pos" : "cell-neg") + '" style="background:' + color + '" tabindex="0" data-sol="SOL ' + pctMove(c.sm) + '" data-tip="' + tip.replace(/"/g, "&quot;") + '">' +
       "<span class=\"cell-v\">" + (s.liquidated ? '<span class="liq-badge">LIQ</span>' : "") + UI.fmtUsd(s.pnl, { sign: true }) + "</span>" +
       '<span class="cell-p">' + pctText + "</span>" +
     "</td>";
@@ -207,7 +207,7 @@
   var scenHtml =
     '<article class="card">' +
       '<div class="card-head">' +
-        '<div><h2>If FART moves, what you lose</h2><div class="card-sub">Instant shock from today\'s mock price, before fees and funding. Rows are FART moves, columns are SOL moves. Once liquidated, the short\'s loss stops at the margin.</div></div>' +
+        '<div><h2>If FART moves, what you lose</h2><div class="card-sub">Instant shock from today\'s mock price, before fees and funding. Each row is a FART move; each cell is a SOL case. Once liquidated, the short\'s loss stops at the margin.</div></div>' +
         '<span class="chip chip--plain">Static stress test</span>' +
       "</div>" +
       '<div class="scenario-scroll">' +
@@ -222,7 +222,6 @@
           }).join("") +
           "</tbody></table>" +
       "</div>" +
-      '<div class="scroll-hint">Scroll sideways for the SOL columns.</div>' +
       '<div class="heat-legend">' +
         '<span class="heat-key"><span class="heat-swatch neg"></span>Loss</span>' +
         '<span class="heat-key"><span class="heat-swatch pos"></span>Gain</span>' +

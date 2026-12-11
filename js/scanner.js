@@ -115,18 +115,18 @@
         "<div><h2>Dying memecoin research</h2><div class=\"card-sub\">Phase 3. Holder count, volume decay and volatility regime as warnings. Research only, no trading, no shorts.</div></div>" +
         '<span class="chip chip--planned">Phase 3</span>' +
       "</div>" +
-      '<div class="table-wrap"><table class="data-table">' +
+      '<div class="table-wrap"><table class="data-table reflow">' +
         '<caption class="visually-hidden">Mock dying memecoin research metrics.</caption>' +
         '<thead><tr><th scope="col">Coin</th><th scope="col" class="num">Holders 30d</th><th scope="col" class="num">Volume 30d</th><th scope="col" class="num">Vol regime</th><th scope="col" class="num">Age</th><th scope="col">Flag</th></tr></thead><tbody>' +
         YDMock.dyingCoins.map(function (c) {
           var kind = c.flag === "Decaying" ? "crit" : c.flag === "Cooling" ? "warn" : "good";
           return "<tr>" +
-            '<td class="rowhead">' + c.symbol + "</td>" +
-            '<td class="num ' + (c.holders30d >= 0 ? "up" : "down") + '">' + (c.holders30d >= 0 ? "+" : "−") + Math.abs(c.holders30d * 100).toFixed(0) + "%</td>" +
-            '<td class="num ' + (c.volume30d >= 0 ? "up" : "down") + '">' + (c.volume30d >= 0 ? "+" : "−") + Math.abs(c.volume30d * 100).toFixed(0) + "%</td>" +
-            '<td class="num">' + c.volRegime.toFixed(1) + "×</td>" +
-            '<td class="num">' + c.ageMonths + " mo</td>" +
-            "<td>" + UI.chip(kind, c.flag) + "</td>" +
+            '<td class="rowhead" data-label="Coin">' + c.symbol + "</td>" +
+            '<td class="num ' + (c.holders30d >= 0 ? "up" : "down") + '" data-label="Holders 30d">' + (c.holders30d >= 0 ? "+" : "−") + Math.abs(c.holders30d * 100).toFixed(0) + "%</td>" +
+            '<td class="num ' + (c.volume30d >= 0 ? "up" : "down") + '" data-label="Volume 30d">' + (c.volume30d >= 0 ? "+" : "−") + Math.abs(c.volume30d * 100).toFixed(0) + "%</td>" +
+            '<td class="num" data-label="Vol regime">' + c.volRegime.toFixed(1) + "×</td>" +
+            '<td class="num" data-label="Age">' + c.ageMonths + " mo</td>" +
+            "<td data-label=\"Flag\">" + UI.chip(kind, c.flag) + "</td>" +
           "</tr>";
         }).join("") +
       "</tbody></table></div>" +
