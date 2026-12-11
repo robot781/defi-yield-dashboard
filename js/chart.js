@@ -49,8 +49,17 @@
   function usdAxis(v) {
     var a = Math.abs(v);
     var sign = v < 0 ? "-" : v > 0 ? "+" : "";
-    if (a >= 1000) return sign + "$" + (a / 1000).toFixed(a >= 10000 ? 0 : 1) + "k";
+    if (a >= 100000) return sign + "$" + (a / 1000).toFixed(0) + "k";
+    if (a >= 1000) return sign + "$" + (a / 1000).toFixed(1) + "k";
     return sign + "$" + a.toFixed(0);
+  }
+
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+  function shortDate(iso) {
+    var parts = String(iso || "").split("-");
+    if (parts.length !== 3) return String(iso || "");
+    return MONTHS[Number(parts[1]) - 1] + " " + Number(parts[2]);
   }
 
   function pctAxis(v) {
@@ -193,12 +202,55 @@
     return out.join("");
   }
 
+  // Paper equity over time. Date labels, start and current marks, no smoothing.
+  function equityChart(opts) {
+    var points = opts.points || [];
+    var width = opts.width || 720;
+    var height = opts.height || 190;
+    var pad = { l: 70, r: 16, t: 18, b: 28 };
+    if (points.length < 2) {
+      return frame(width, height, opts.label || "Paper equity curve") +
+        '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" fill="' + C.muted + '" font-size="11">Not enough history</text></svg>';
+    }
+    var vals = points.map(function (p) { return p.equityUsd; });
+    var lo = Math.min.apply(null, vals);
+    var hi = Math.max.apply(null, vals);
+    var padY = Math.max((hi - lo) * 0.12, 40);
+    lo -= padY;
+    hi += padY;
+    var xs = scale(0, points.length - 1, pad.l, width - pad.r);
+    var ys = scale(lo, hi, height - pad.b, pad.t);
+    var out = [frame(width, height, opts.label || "Paper equity curve from the mock history.")];
+
+    for (var i = 0; i <= 3; i++) {
+      var yv = lo + (hi - lo) * i / 3;
+      var yy = ys(yv);
+      out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="8.5">' + usdAxis(yv) + "</text>");
+    }
+    for (var j = 0; j <= 4; j++) {
+      var idx = Math.round((points.length - 1) * j / 4);
+      var d = shortDate(points[idx].date);
+      out.push('<text x="' + xs(idx).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + (j === 0 ? "start" : j === 4 ? "end" : "middle") + '" fill="' + C.muted + '" font-size="8.5">' + esc(d) + "</text>");
+    }
+
+    var pts = points.map(function (p, idx) { return { x: idx, y: p.equityUsd }; });
+    out.push('<path d="' + linePath(pts, xs, ys) + '" fill="none" stroke="' + C.blue + '" stroke-width="2"/>');
+
+    var last = points[points.length - 1];
+    out.push('<circle cx="' + xs(points.length - 1).toFixed(1) + '" cy="' + ys(last.equityUsd).toFixed(1) + '" r="3" fill="' + (last.equityUsd >= points[0].equityUsd ? C.green : C.red) + '"/>');
+    out.push('<text x="' + (width - pad.r) + '" y="' + (pad.t + 9) + '" text-anchor="end" fill="' + C.muted + '" font-size="8" letter-spacing=".06em">PAPER / MOCK HISTORY</text>');
+    out.push("</svg>");
+    return out.join("");
+  }
+
   return {
     COLORS: C,
     scale: scale,
     linePath: linePath,
     pnlChart: pnlChart,
     riskChart: riskChart,
+    equityChart: equityChart,
     usdAxis: usdAxis,
     pctAxis: pctAxis,
     priceAxis: priceAxis

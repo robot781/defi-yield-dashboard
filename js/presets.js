@@ -14,11 +14,13 @@
   var NUMERIC = [
     "capitalUsd", "poolUsd", "shortNotionalUsd", "marginUsd", "entryRatio",
     "entryFartUsd", "entrySolUsd", "rangeLow", "rangeHigh", "leverage",
-    "hedgeRatio", "lowerWidthPct", "upperWidthPct", "outOfRangePct",
-    "confirmHours", "priceTriggerPct", "hoursOut", "feePerDayBase",
-    "ilPerDayBase", "baseRangeLow", "baseRangeHigh", "baseInRangePct",
-    "fundingApr", "slippagePerYearPct", "otherUsd", "recentreCostUsd",
-    "avgHoursOutPerEvent", "targetMarginRatio", "mm", "observedMaxHourMove"
+    "hedgeRatio", "hedgeRatioPct", "lpSharePct", "lowerWidthPct", "upperWidthPct",
+    "outOfRangePct", "confirmHours", "priceTriggerPct", "hoursOut",
+    "feePerDayBase", "feePerDayPct", "ilPerDayBase", "baseRangeLow",
+    "baseRangeHigh", "baseInRangePct", "fundingApr", "fundingAprPct",
+    "slippagePerYearPct", "slippagePct", "otherUsd", "recentreCostUsd",
+    "avgHoursOutPerEvent", "targetMarginRatio", "targetMarginPct", "mm",
+    "observedMaxHourMove"
   ];
 
   function sanitizeConfig(raw) {

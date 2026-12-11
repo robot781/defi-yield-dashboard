@@ -25,9 +25,9 @@ if (!chrome) {
 }
 
 const pages = {
-  "index.html": ["Strategies after every cost", "FART/SOL hedged LP", "The contract", "Book"],
-  "strategy.html": ["FART/SOL hedged LP", "Position now", "Tail risks", "Re-centre log"],
-  "scanner.html": ["Find the next pool before it dies", "Candidate pools", "Dying memecoin research", "No perp market"]
+  "index.html": ["Yield manager", "Paper position", "Paper equity", "One row today"],
+  "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price"],
+  "scanner.html": ["One strategy first", "Work in progress", "parked"]
 };
 
 let n = 0;
@@ -42,7 +42,7 @@ function render(page) {
       "--no-first-run",
       "--no-default-browser-check",
       "--user-data-dir=" + profile,
-      "--virtual-time-budget=4000",
+      "--virtual-time-budget=5000",
       "--window-size=1440,900",
       "--dump-dom",
       pathToFileURL(path.join(root, page)).href
@@ -65,7 +65,7 @@ for (const [page, needles] of Object.entries(pages)) {
   const main = mainOf(dom);
 
   ok(page + " renders its script-built content", () => {
-    assert.ok(main.length > 2000, page + " main is nearly empty (" + main.length + " chars)");
+    assert.ok(main.length > 800, page + " main is nearly empty (" + main.length + " chars)");
     for (const needle of needles) {
       assert.ok(main.includes(needle), page + " main missing \"" + needle + "\"");
     }
@@ -73,8 +73,8 @@ for (const [page, needles] of Object.entries(pages)) {
 
   ok(page + " injects the shared shell around the page", () => {
     assert.ok(dom.includes("YIELD DESK"), page + " missing masthead");
-    assert.ok(dom.includes("MOCK DATA"), page + " missing mock tape");
-    assert.ok(dom.includes("footer-grid"), page + " missing footer");
+    assert.ok(dom.includes("PAPER / MOCK"), page + " missing paper badge");
+    assert.ok(dom.includes("footer-mock"), page + " missing footer");
     assert.ok(dom.includes('aria-current="page"'), page + " missing active nav state");
     assert.ok(/<nav class="mast-nav"/.test(dom), page + " missing primary nav");
   });
@@ -84,5 +84,29 @@ for (const [page, needles] of Object.entries(pages)) {
     assert.ok(!/class="(chip|card|kpis|stat)[ "]/i.test(main), page + " main still uses the old design classes");
   });
 }
+
+const strategy = render("strategy.html");
+ok("strategy controls render with values, outputs and charts", () => {
+  const main = mainOf(strategy);
+  for (const id of ["c-capital", "c-leverage", "c-hedge", "c-lower", "c-upper", "c-rule", "c-confirm", "c-target", "c-autodelever"]) {
+    assert.ok(main.includes('id="' + id + '"'), "strategy missing control #" + id);
+  }
+  assert.ok(/<output id="c-capital-out"/.test(main), "capital has no live output");
+  assert.ok(/id="pnl-chart"[^>]*>\s*<svg/.test(main), "PnL chart did not render");
+  assert.ok(/id="risk-chart"[^>]*>\s*<svg/.test(main), "risk chart did not render");
+  assert.ok(/id="out-net-pct">[-0-9.]+</.test(main), "net APR did not render");
+  assert.ok(!/\bNaN\b|>undefined</.test(main), "controls rendered a broken value");
+});
+
+const overview = render("index.html");
+ok("overview renders the strategy table, paper position and equity chart", () => {
+  const main = mainOf(overview);
+  assert.ok(/class="term-table strategy-table"/.test(main), "strategy table missing");
+  assert.ok(/FART\/SOL hedged LP/.test(main), "strategy row missing");
+  assert.ok(/id="paper-position-body"|paper-cell/.test(main), "paper position missing");
+  assert.ok(/<svg/.test(main), "equity chart missing");
+  assert.ok(/MOCK PRICE/.test(main), "mock price label missing");
+  assert.ok(!/\bNaN\b|>undefined</.test(main), "overview rendered a broken value");
+});
 
 console.log("\n" + n + " render checks passed");

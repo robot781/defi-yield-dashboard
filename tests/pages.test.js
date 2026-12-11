@@ -10,8 +10,12 @@ const pages = {
   "strategy.html": { script: "js/strategy.js", root: "strategy-root", active: "strategy" },
   "scanner.html": { script: "js/scanner.js", root: "scanner-root", active: "scanner" }
 };
-const scripts = ["js/ui.js", "js/model.js", "js/mock-data.js", "js/overview.js", "js/strategy.js", "js/scanner.js"];
-const docs = ["README.md", "ROADMAP.md"];
+const scripts = [
+  "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/paper.js",
+  "js/presets.js", "js/paper-state.js", "js/overview.js", "js/strategy.js",
+  "js/scanner.js"
+];
+const docs = ["README.md", "ROADMAP.md", "STATUS.md"];
 
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
@@ -80,38 +84,65 @@ ok("no em dashes, no obvious secrets, no real wallet patterns", () => {
   }
 });
 
-ok("the mock label is present in the shared header and footer", () => {
+ok("the mock and paper labels are present in the shared header and footer", () => {
   const ui = read("js/ui.js");
-  assert.ok(/MOCK DATA/.test(ui));
-  assert.ok(/tape-mock/.test(ui));
+  assert.ok(/PAPER \/ MOCK/.test(ui));
+  assert.ok(/paper-badge/.test(ui));
   assert.ok(/footer-mock/.test(ui));
+  assert.ok(/MOCK PRICE/.test(ui));
 });
 
-ok("the strategy page still carries every risk section", () => {
-  const s = read("js/strategy.js");
-  for (const needle of ["Position now", "Hedge", "Annual return", "Fee regime", "Scenario grid", "Tail risks", "Re-centre log"]) {
-    assert.ok(s.includes(needle), "strategy.js missing " + needle);
-  }
-});
-
-ok("the overview exposes the book and the shared strategy contract", () => {
+ok("the overview is a yield manager with a strategy table and paper position", () => {
   const s = read("js/overview.js");
-  for (const needle of ["book-row", "book-head", "The contract", "Phases", "strategy.html", "scanner.html"]) {
+  for (const needle of ["Yield manager", "strategy-table", "Paper position", "Paper equity", "What is real"]) {
     assert.ok(s.includes(needle), "overview.js missing " + needle);
   }
+  assert.ok(!/Phases/.test(s), "overview still carries the old phase block");
+  assert.ok(!/The contract/.test(s), "overview still carries the old contract block");
 });
 
-ok("the scanner keeps its filters, table and research sections", () => {
+ok("the strategy page exposes live controls, charts and presets", () => {
+  const s = read("js/strategy.js");
+  for (const needle of [
+    "Projected net APR", "Liquidation safety", "Presets and apply", "Tail risks",
+    "Re-centre log", "P&L vs FART price", "Risk vs return", "Apply to paper position",
+    "c-hedge", "c-leverage", "c-lower", "c-upper", "c-confirm", "c-target"
+  ]) {
+    assert.ok(s.includes(needle), "strategy.js missing " + needle);
+  }
+  assert.ok(!/id="submit"/.test(s), "strategy page must recalculate without a submit button");
+});
+
+ok("the scanner is stripped to a work-in-progress state", () => {
   const s = read("js/scanner.js");
-  for (const needle of ['id="f-ratio"', 'id="f-dn"', 'id="f-hedge"', "term-table", "step-grid", "Dying memecoin research", "phases"]) {
+  for (const needle of ["One strategy first", "WIP", "parked"]) {
     assert.ok(s.includes(needle), "scanner.js missing " + needle);
   }
+  assert.ok(!/scannerRows|f-ratio|f-dn|f-hedge/.test(s), "scanner still carries the mock table or filters");
 });
 
-ok("all three pages load the deterministic model where needed", () => {
+ok("the pages load the deterministic model and paper state where needed", () => {
   assert.ok(html["index.html"].includes("js/model.js"));
+  assert.ok(html["index.html"].includes("js/paper-state.js"));
   assert.ok(html["strategy.html"].includes("js/model.js"));
+  assert.ok(html["strategy.html"].includes("js/paper-state.js"));
   assert.ok(!html["scanner.html"].includes("js/model.js"), "scanner does not use the model");
+  assert.ok(!html["scanner.html"].includes("js/paper-state.js"), "scanner does not use the paper state");
+});
+
+ok("the paper state file parses and carries the paper labels", () => {
+  const state = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
+  assert.strictEqual(state.schemaVersion, 1);
+  assert.strictEqual(state.label, "PAPER");
+  assert.strictEqual(state.priceSource, "MOCK");
+  assert.ok(Array.isArray(state.history) && state.history.length > 2);
+});
+
+ok("the deterministic modules do not touch the DOM or the network", () => {
+  for (const f of ["js/model.js", "js/chart.js", "js/paper.js", "js/presets.js"]) {
+    const s = read(f);
+    assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(s), f + " reaches outside pure code");
+  }
 });
 
 ok("the test suite has no external network dependency", () => {

@@ -65,6 +65,38 @@ ok("liquidation and hedge cover are marked from the short entry", () => {
   assert.ok(s.short.survivesObservedMove);
 });
 
+ok("control defaults come from the paper config", () => {
+  const c = P.controls(state);
+  near(c.capitalUsd, 15000, 1e-9);
+  near(c.lpSharePct, 66.6667, 0.001);
+  near(c.leverage, 3.000003, 0.00001);
+  near(c.hedgeRatioPct, 126.624, 0.001);
+  near(c.lowerWidthPct, 2, 1e-9);
+  near(c.upperWidthPct, 8, 1e-9);
+  near(c.feePerDayPct, 1, 1e-9);
+  near(c.fundingAprPct, 11, 1e-9);
+  near(c.targetMarginPct, 40, 1e-9);
+});
+
+ok("projection wrapper reproduces the paper defaults from the controls", () => {
+  const p = P.projection(state);
+  near(p.allocation.notionalUsd, 10000, 1e-6);
+  near(p.allocation.marginUsd, 3333.33, 0.01);
+  near(p.allocation.reserveUsd, 1666.67, 0.01);
+  near(p.netUsd, 5175.31, 1);
+  near(p.netPct, 0.34502, 0.0001);
+  near(p.liq.price, 0.171192, 0.000001);
+});
+
+ok("overrides move the projection without mutating the paper config", () => {
+  const before = JSON.stringify(state);
+  const p = P.projection(state, { leverage: 2, lpSharePct: 50 });
+  near(p.allocation.notionalUsd, 7500, 1e-6);
+  near(p.allocation.marginUsd, 3750, 1e-6);
+  near(p.allocation.reserveUsd, 3750, 1e-6);
+  assert.strictEqual(JSON.stringify(state), before);
+});
+
 ok("opening a config at today's marks starts exactly at capital", () => {
   const cfg = {
     capitalUsd: 12000, poolUsd: 8000, shortNotionalUsd: 8000, marginUsd: 4000,
@@ -83,6 +115,7 @@ ok("opening a config at today's marks starts exactly at capital", () => {
   assert.strictEqual(opened.accruals.feesEarnedUsd, 0);
   assert.strictEqual(opened.history.length, 1);
   assert.strictEqual(opened.recentres.length, 0);
+  near(opened.config.reserveUsd, 0, 1e-9);
 });
 
 ok("a stored override replaces the file only when it is structurally valid", () => {

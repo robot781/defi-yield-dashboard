@@ -76,6 +76,26 @@ ok("risk chart plots the current marker and finite axes", () => {
   assert.ok(!/NaN|undefined/.test(svg));
 });
 
+ok("equity chart plots dates and the current point", () => {
+  const svg = C.equityChart({
+    points: [
+      { date: "2026-10-12", equityUsd: 15000 },
+      { date: "2026-11-01", equityUsd: 15120 },
+      { date: "2026-12-11", equityUsd: 15467.94 }
+    ]
+  });
+  assert.ok(svg.indexOf("<svg") === 0);
+  assert.ok(/Oct 12/.test(svg));
+  assert.ok(/Dec 11/.test(svg));
+  assert.ok(/PAPER \/ MOCK HISTORY/.test(svg));
+  assert.ok(!/NaN|undefined/.test(svg));
+});
+
+ok("equity chart with one point returns a labelled placeholder", () => {
+  const svg = C.equityChart({ points: [{ date: "2026-12-11", equityUsd: 15000 }] });
+  assert.ok(/Not enough history/.test(svg));
+});
+
 ok("axis formatters keep signs and units", () => {
   assert.strictEqual(C.usdAxis(-1234), "-$1.2k");
   assert.strictEqual(C.usdAxis(0), "$0");

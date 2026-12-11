@@ -74,6 +74,82 @@
     };
   }
 
+  // Defaults for the strategy controls, derived from the paper config.
+  function controls(state) {
+    var c = state.config;
+    var pos = M.makePosition(c);
+    var comp = M.composition(pos, c.entryRatio, c.entrySolUsd);
+    return {
+      capitalUsd: c.capitalUsd,
+      lpSharePct: c.poolUsd / c.capitalUsd * 100,
+      leverage: c.shortNotionalUsd / c.marginUsd,
+      hedgeRatioPct: c.shortNotionalUsd / comp.fartUsd * 100,
+      lowerWidthPct: (1 - c.rangeLow / c.entryRatio) * 100,
+      upperWidthPct: (c.rangeHigh / c.entryRatio - 1) * 100,
+      rule: "out",
+      outOfRangePct: 0,
+      confirmHours: 6,
+      priceTriggerPct: 5,
+      hoursOut: 0,
+      feePerDayPct: c.feePerDayBase * 100,
+      fundingAprPct: c.fundingApr * 100,
+      slippagePct: c.slippagePerYearPct * 100,
+      otherUsd: c.otherUsd,
+      recentreCostUsd: c.recentreCostUsd,
+      avgHoursOutPerEvent: c.avgHoursOutPerEvent,
+      targetMarginPct: c.targetMarginRatio * 100,
+      autoDelever: false
+    };
+  }
+
+  // Map the UI controls onto the projection input. One place, so the page and
+  // the tests cannot drift apart.
+  function projectionConfig(state, overrides) {
+    var c = state.config;
+    var ctr = Object.assign({}, controls(state), overrides || {});
+    var capital = ctr.capitalUsd;
+    var lp = capital * ctr.lpSharePct / 100;
+    var rangeLow = c.entryRatio * (1 - ctr.lowerWidthPct / 100);
+    var rangeHigh = c.entryRatio * (1 + ctr.upperWidthPct / 100);
+    return {
+      capitalUsd: capital,
+      poolUsd: lp,
+      entryRatio: c.entryRatio,
+      entrySolUsd: c.entrySolUsd,
+      entryFartUsd: c.entryFartUsd,
+      rangeLow: rangeLow,
+      rangeHigh: rangeHigh,
+      hedgeRatio: ctr.hedgeRatioPct / 100,
+      leverage: ctr.leverage,
+      mm: c.mm,
+      feePerDayBase: ctr.feePerDayPct / 100,
+      ilPerDayBase: c.ilPerDayBase,
+      baseRangeLow: c.baseRangeLow,
+      baseRangeHigh: c.baseRangeHigh,
+      baseInRangePct: c.baseInRangePct,
+      avgHoursOutPerEvent: ctr.avgHoursOutPerEvent,
+      slippagePerYearPct: ctr.slippagePct / 100,
+      otherUsd: ctr.otherUsd,
+      fundingApr: ctr.fundingAprPct / 100,
+      recentreCostUsd: ctr.recentreCostUsd,
+      rule: ctr.rule,
+      outOfRangePct: ctr.outOfRangePct / 100,
+      hoursOut: ctr.hoursOut,
+      confirmHours: ctr.confirmHours,
+      priceTriggerPct: ctr.priceTriggerPct / 100,
+      targetMarginRatio: ctr.targetMarginPct / 100,
+      observedMaxHourMove: c.observedMaxHourMove,
+      autoDelever: !!ctr.autoDelever,
+      markFartUsd: state.marks.fartUsd,
+      markSolUsd: state.marks.solUsd,
+      markRatio: state.marks.ratio
+    };
+  }
+
+  function projection(state, overrides) {
+    return M.projection(projectionConfig(state, overrides));
+  }
+
   // Build a fresh paper position from a control config, opened at today's marks.
   function openFromConfig(baseState, cfg, openedAt) {
     var s = clone(baseState);
@@ -85,6 +161,7 @@
       poolUsd: cfg.poolUsd,
       shortNotionalUsd: cfg.shortNotionalUsd,
       marginUsd: cfg.marginUsd,
+      reserveUsd: cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd,
       entryRatio: marks.ratio,
       entryFartUsd: marks.fartUsd,
       entrySolUsd: marks.solUsd,
@@ -138,6 +215,9 @@
   return {
     snapshot: snapshot,
     reserveUsd: reserveUsd,
+    controls: controls,
+    projectionConfig: projectionConfig,
+    projection: projection,
     openFromConfig: openFromConfig,
     applyOverride: applyOverride,
     validateState: validateState

@@ -100,6 +100,7 @@ const MEASURE = "(() => {" +
   "}).slice(0, 12);" +
   "var clipped = Array.prototype.slice.call(document.querySelectorAll('body *')).filter(function (el) {" +
     "if (el.children.length || !(el.textContent || '').trim()) return false;" +
+    "if (el.namespaceURI === 'http://www.w3.org/2000/svg') return false;" +
     "if (el.classList.contains('visually-hidden')) return false;" +
     "var s = getComputedStyle(el);" +
     "if (s.display === 'none' || s.overflowX === 'auto' || s.overflowX === 'scroll') return false;" +
@@ -146,49 +147,75 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       }
     }
 
-    // Scanner filters behave on the mock rows.
+    // Strategy controls, charts and presets behave in a real browser.
     await send("Emulation.setDeviceMetricsOverride", {
       width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
     });
-    await send("Page.navigate", { url: pathToFileURL(path.join(root, "scanner.html")).href });
+    await send("Page.navigate", { url: pathToFileURL(path.join(root, "strategy.html")).href });
     let state2 = "";
     for (let i = 0; i < 50 && state2 !== "complete"; i++) {
       await sleep(100);
       const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
       state2 = r.result.value;
     }
-    await sleep(150);
-    const filterScript = "(() => {" +
-      "function set(id, value, check) { var el = document.getElementById(id); if (check) el.checked = value; else el.value = value; el.dispatchEvent(new Event('change', { bubbles: true })); }" +
-      "function snap(name) { var cell = document.getElementById('scanner-rows'); return {" +
-        "step: name," +
-        "count: document.getElementById('filter-count').textContent," +
-        "rows: cell.querySelectorAll('tr').length," +
-        "pools: Array.prototype.map.call(cell.querySelectorAll('.pool-name'), function (e) { return e.textContent; })," +
-        "empty: /No mock pool matches/.test(cell.textContent)" +
-      "}; }" +
-      "var out = [snap('initial')];" +
-      "set('f-hedge', true, true); out.push(snap('hedge'));" +
-      "set('f-ratio', '1.0'); out.push(snap('hedge+ratio1'));" +
-      "set('f-hedge', false, true); set('f-ratio', '0'); set('f-dn', 'Full'); out.push(snap('full'));" +
-      "set('f-ratio', '2.0'); out.push(snap('ratio2'));" +
-      "return JSON.stringify(out);" +
+    await sleep(200);
+    const uiScript = "(() => {" +
+      "function setRange(id, value) { var el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }" +
+      "function press(id) { document.getElementById(id).click(); }" +
+      "function snap() {" +
+      "  var svg = document.querySelector('#pnl-chart svg');" +
+      "  var path = svg ? svg.querySelector('path') : null;" +
+      "  return {" +
+      "    net: document.getElementById('out-net-pct').textContent," +
+      "    fees: document.getElementById('out-fees').textContent," +
+      "    liq: document.getElementById('out-liq-pct').textContent," +
+      "    safety: document.getElementById('safety-liq').textContent," +
+      "    trigger: document.getElementById('trigger-state').textContent," +
+      "    delever: document.getElementById('safety-delever').textContent," +
+      "    path: path ? path.getAttribute('d') : ''" +
+      "  };" +
+      "}" +
+      "var out = [snap()];" +
+      "setRange('c-lower', '6'); out.push(snap());" +
+      "setRange('c-leverage', '6'); out.push(snap());" +
+      "var d = document.getElementById('c-autodelever'); d.checked = true; d.dispatchEvent(new Event('change', { bubbles: true })); out.push(snap());" +
+      "document.getElementById('c-rule').value = 'price'; document.getElementById('c-rule').dispatchEvent(new Event('change', { bubbles: true }));" +
+      "setRange('c-price-trigger', '1.5'); out.push(snap());" +
+      "document.getElementById('preset-name').value = 'Browser test';" +
+      "press('preset-save');" +
+      "var options = Array.prototype.map.call(document.getElementById('preset-select').options, function (o) { return o.value; });" +
+      "var saveStatus = document.getElementById('preset-status').textContent;" +
+      "press('preset-apply');" +
+      "var applyStatus = document.getElementById('preset-status').textContent;" +
+      "var appliedHasOverride = /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent);" +
+      "press('preset-reset');" +
+      "var resetStatus = document.getElementById('preset-status').textContent;" +
+      "var afterResetHasOverride = /LOCAL OVERRIDE/.test(document.getElementById('paper-position-body').textContent);" +
+      "return JSON.stringify({ snaps: out, options: options, saveStatus: saveStatus, applyStatus: applyStatus, appliedHasOverride: appliedHasOverride, resetStatus: resetStatus, afterResetHasOverride: afterResetHasOverride });" +
     "})()";
-    const fr = await send("Runtime.evaluate", { expression: filterScript, returnByValue: true });
-    const steps = JSON.parse(fr.result.value);
-    const byStep = {};
-    steps.forEach(s => { byStep[s.step] = s; });
+    const fr = await send("Runtime.evaluate", { expression: uiScript, returnByValue: true });
+    const ui = JSON.parse(fr.result.value);
+    const snaps = ui.snaps;
 
-    ok("scanner filters act on the mock rows", () => {
-      assert.strictEqual(byStep.initial.count, "6 of 6 shown");
-      assert.deepStrictEqual(byStep.initial.pools, ["FART/SOL", "WIF/SOL", "BONK/SOL", "POPCAT/SOL", "MICHI/SOL", "GIGA/SOL"]);
-      assert.strictEqual(byStep.hedge.count, "5 of 6 shown");
-      assert.ok(!byStep.hedge.pools.includes("MICHI/SOL"), "hedge-only still shows MICHI/SOL");
-      assert.strictEqual(byStep["hedge+ratio1"].count, "1 of 6 shown");
-      assert.deepStrictEqual(byStep["hedge+ratio1"].pools, ["POPCAT/SOL"]);
-      assert.deepStrictEqual(byStep.full.pools, ["WIF/SOL", "POPCAT/SOL"]);
-      assert.strictEqual(byStep.ratio2.count, "0 of 6 shown");
-      assert.ok(byStep.ratio2.empty, "empty state did not render");
+    ok("strategy controls recalculate the projection, charts and safety live", () => {
+      assert.ok(snaps.every(s => s.net !== "" && s.path !== ""), "a control update left an output empty");
+      assert.notStrictEqual(snaps[0].net, snaps[1].net, "range width did not move the net APR");
+      assert.notStrictEqual(snaps[0].path, snaps[1].path, "range width did not move the PnL chart");
+      assert.notStrictEqual(snaps[1].liq, snaps[2].liq, "leverage did not move the liquidation distance");
+      assert.strictEqual(snaps[2].safety, "+" + snaps[2].liq + "%");
+      assert.notStrictEqual(snaps[2].delever, snaps[3].delever, "auto-deleverage did not change the plan");
+      assert.ok(/Ratio moved/.test(snaps[4].trigger), snaps[4].trigger);
+    });
+
+    ok("strategy presets and apply work in the browser", () => {
+      if (ui.options.includes("Browser test")) {
+        assert.ok(/Saved Browser test/.test(ui.saveStatus), ui.saveStatus);
+      } else {
+        assert.ok(/storage|refused/i.test(ui.saveStatus), ui.saveStatus);
+      }
+      assert.ok(/Applied/.test(ui.applyStatus), ui.applyStatus);
+      assert.ok(/reset/i.test(ui.resetStatus), ui.resetStatus);
+      assert.ok(!ui.afterResetHasOverride, "reset left the local override badge in place");
     });
 
     ws.close();
