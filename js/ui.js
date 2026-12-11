@@ -72,7 +72,7 @@
     if (!els.length) return;
     var html =
       '<div class="footer">' +
-        "<span>Prototype. Every figure is mock, modelled from Jakub's live FART/SOL setup and the Nov 2026 range study. Not financial advice.</span>" +
+        "<span>Prototype. Prices, fee levels, probabilities and the re-centre log are mock. Mechanics come from Jakub's live FART/SOL setup and the Nov 2026 range study. Not financial advice.</span>" +
         '<span><a href="ROADMAP.md">Roadmap</a> · <a href="README.md">Readme</a> · <a href="https://github.com/robot781" rel="noopener">GitHub</a></span>' +
       "</div>";
     els.forEach(function (el) { el.innerHTML = html; });

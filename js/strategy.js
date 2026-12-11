@@ -39,11 +39,11 @@
     '<article class="card card--hero">' +
       '<div class="eyebrow">Net APR · annualised</div>' +
       '<div class="hero-figure">' + (wf.netBasePct * 100).toFixed(1) + '<span class="unit">%/yr</span></div>' +
-      '<p class="hero-caption">After pool fees, IL/LVR, rebalance costs, slippage, funding and transfers. <strong>Hedge PnL is assumed zero</strong>: the short is insurance, not yield. Including the last 6 months\' directional win it is <strong>' + (wf.netRealisedPct * 100).toFixed(1) + "%</strong>.</p>" +
+      '<p class="hero-caption">After pool fees, IL/LVR, rebalance costs, slippage, funding and transfers. <strong>Hedge PnL is assumed zero</strong>: the short is insurance, not yield. Annualised, including the last 6 months\' directional win: <strong>' + (wf.netRealisedPct * 100).toFixed(1) + "%</strong>.</p>" +
       '<div class="grid cols-3" style="margin-top:20px;gap:10px">' +
         miniStat("Gross fee APR", UI.fmtPct(wf.grossFeeAnnualPct, { decimals: 0 }), "before IL · 365%/yr in range") +
         miniStat("Breakeven fee", UI.fmtPct(wf.breakevenFeePerDay, { decimals: 2 }) + "/day", "below this the LP loses") +
-        miniStat("Realised incl. hedge", (wf.netRealisedPct * 100).toFixed(1) + "%", "direction, not repeatable") +
+        miniStat("Annualised incl. hedge", (wf.netRealisedPct * 100).toFixed(1) + "%", "direction, not repeatable") +
       "</div>" +
     "</article>" +
     '<article class="card">' +
@@ -129,12 +129,12 @@
     var steps = wf.steps.slice();
     var net = wf.netBase;
     if (realised) {
-      steps.push({ key: "hedge", label: "Hedge PnL (last 6m)", value: P.hedgePnlMemo });
+      steps.push({ key: "hedge", label: "Hedge PnL (directional)", value: P.hedgePnlMemo });
       net = wf.netRealised;
     }
     Charts.waterfall(wfEl, { steps: steps, net: net, netPct: net / P.capitalUsd, netLabel: realised ? "Net, incl. hedge" : "Net, base case" });
     wfFoot.innerHTML = realised
-      ? "Includes <strong>+$6,000</strong> of realised hedge PnL. In the study the FART/SOL ratio fell, so the short paid; that is a directional bet, not repeatable yield. Base case excludes it."
+      ? "Includes <strong>+$6,000/yr</strong> of hedge PnL: the last 6 months' realised direction, annualised. In the study the FART/SOL ratio fell, so the short paid. That is a directional bet, not repeatable yield. Base case excludes it."
       : "IL/LVR is calibrated so the LP edge matches the Nov 2026 study (<strong>$406 per 30 days</strong> at 1%/day). It is a model input, not a live measurement. Fees are 1.0%/day while in range, Jakub's reported upper end.";
     btnBase.setAttribute("aria-pressed", String(!realised));
     btnReal.setAttribute("aria-pressed", String(realised));

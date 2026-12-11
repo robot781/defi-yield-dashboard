@@ -25,7 +25,7 @@
         '<div>' +
           '<div class="eyebrow">Net APR · base case</div>' +
           '<div class="hero-figure">' + (wf.netBasePct * 100).toFixed(1) + '<span class="unit">%/yr</span></div>' +
-          '<p class="hero-caption">On <strong>' + UI.fmtUsd(P.capitalUsd) + '</strong> capital. Hedge PnL assumed zero, because the short is insurance, not yield. Including the last 6 months\' realised hedge direction it is <strong>' + (wf.netRealisedPct * 100).toFixed(1) + '%</strong>, and that part is not repeatable.</p>' +
+          '<p class="hero-caption">On <strong>' + UI.fmtUsd(P.capitalUsd) + '</strong> capital. Hedge PnL assumed zero, because the short is insurance, not yield. Annualised, including the last 6 months\' realised hedge direction: <strong>' + (wf.netRealisedPct * 100).toFixed(1) + '%</strong>, and that part is not repeatable.</p>' +
         '</div>' +
         '<span class="chip ' + (toLow < 0.02 ? "chip--warn" : "chip--good") + '"><span class="dot"></span>' +
           (toLow >= 0 && toHigh >= 0 ? "In range · " + (toLow * 100).toFixed(1) + "% above low" : "Out of range") +
