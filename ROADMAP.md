@@ -49,8 +49,10 @@ The goal is one strategy where every number on the page can be defended.
   and 7-day funding, 30-day hourly candles and the Orca fee tier. No key, no
   wallet. Offline fixture gate plus a live eval.
 - `contracts/market-snapshot.schema.json` and the status contract.
-- `js/live-data.js` is the generated snapshot. The committed placeholder has no
-  values until the refresh runs; every market figure then falls back to mock.
+- `js/live-data.js` is the generated snapshot. A real refresh landed on
+  2026-12-12 (19 fields live, Orca FARTCOIN/SOL pool). Refresh with
+  `node services/market-data/snapshot.js`; values past their freshness budget
+  turn stale, and a failed source carries the previous value forward as stale.
 - `js/data.js` overlays the snapshot on the paper state, validates every live
   field, carries a failure forward as stale, and records one provenance entry
   per displayed input.
