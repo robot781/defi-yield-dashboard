@@ -9,9 +9,24 @@
 
   var market = {
     asOf: "2026-12-11 14:20 UTC",
+    poolDex: "Orca",
+    poolName: "FARTCOIN/SOL",
+    poolAddress: null,
+    poolTvlUsd: 61000,
+    poolVolume24hUsd: 52000,
+    poolPriceChange24h: null,
+    poolFeeTier: null,
+    poolFeePerDay: 0.0034,
+    // Pool-side marks drive range status and LP value.
     fartUsd: 0.132,
     solUsd: 62.857,
     ratio: 0.132 / 62.857,
+    // Hyperliquid marks drive the short's PnL and liquidation distance.
+    hlFartUsd: 0.132,
+    hlSolUsd: 62.857,
+    hlFundingHourly: 0.11 / 8760,
+    fundingAprCurrent: 0.11,
+    fundingApr7d: 0.11,
     fartVolAnnual: 1.42,
     solVolAnnual: 0.68,
     ratioVolAnnual: 1.02

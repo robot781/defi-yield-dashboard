@@ -1,0 +1,96 @@
+#!/usr/bin/env node
+"use strict";
+
+/* Live eval. Hits the real free endpoints and fails if the contract, the
+   Orca venue or the values are not credible. Run before shipping a snapshot
+   and nightly. This is the slow lane; tests/snapshot.test.js stays offline.
+
+   Run: node services/market-data/test/eval-live.js
+   Exit 0 = all checks passed. Exit 1 = a check failed, with the reason. */
+
+const path = require("path");
+const { loadConfig } = require("../src/config");
+const { createHttp } = require("../src/http");
+const { collect } = require("../src/collect");
+const { validateSnapshot } = require("../src/schema");
+
+const SERVICE = path.resolve(__dirname, "..");
+const ESSENTIAL = [
+  "market.fartUsd",
+  "market.solUsd",
+  "market.hlFartUsd",
+  "market.hlSolUsd",
+  "market.fundingAprCurrent",
+  "market.fundingApr7d",
+  "market.ratioVolAnnual",
+  "market.poolTvlUsd",
+  "market.poolVolume24hUsd",
+  "market.poolFeeTier",
+  "market.poolFeePerDay"
+];
+
+function fail(lines) {
+  lines.forEach((line) => console.error("FAIL " + line));
+  process.exitCode = 1;
+}
+
+function pass(lines) {
+  lines.forEach((line) => console.log("ok   " + line));
+}
+
+async function main() {
+  const cfg = loadConfig(path.join(SERVICE, "config.json"));
+  const http = createHttp(cfg.http);
+  const started = Date.now();
+  const snapshot = await collect(cfg, { http, now: () => Date.now() });
+  const elapsed = Date.now() - started;
+
+  const lines = [];
+  const problems = [];
+
+  const check = validateSnapshot(snapshot);
+  if (!check.ok) problems.push("schema: " + check.errors.join("; "));
+
+  if (snapshot.errors.length) {
+    problems.push("source errors: " + snapshot.errors.map((e) => e.source + ": " + e.message).join(" | "));
+  }
+
+  ESSENTIAL.forEach((path) => {
+    const field = snapshot.fields[path];
+    if (!field) problems.push(path + " is missing");
+    else if (field.status !== "live") problems.push(path + " is " + field.status + ", not live");
+  });
+
+  if (snapshot.venue && String(snapshot.venue.dex).toLowerCase() !== "orca") {
+    problems.push("venue is " + snapshot.venue.dex + ", not Orca");
+  }
+  if (snapshot.warnings.some((w) => w.code === "venue-fallback")) {
+    problems.push("pool lookup fell back to another venue");
+  }
+
+  const generated = Date.parse(snapshot.generatedAt);
+  if (!Number.isFinite(generated) || Math.abs(Date.now() - generated) > 120000) {
+    problems.push("snapshot timestamp is not fresh");
+  }
+
+  Object.keys(snapshot.fields).forEach((path) => {
+    const f = snapshot.fields[path];
+    lines.push(path + " = " + f.value + " [" + f.status + "] " + f.source);
+  });
+
+  if (problems.length) {
+    fail(problems);
+    console.error("\ncollected in " + elapsed + " ms. " + lines.length + " field lines.");
+    return;
+  }
+
+  pass([snapshot.fields["market.poolName"] ? "pool " + snapshot.fields["market.poolName"].value + " on " + snapshot.venue.dex : "pool found"]);
+  pass(lines);
+  console.log("\nlive eval passed in " + elapsed + " ms. " + lines.length + " live fields.");
+  console.log("Human check: compare market.poolFeeTier above with the Orca pool page before trusting poolFeePerDay.");
+}
+
+main().catch((err) => {
+  console.error("FAIL " + (err.stack || err.message));
+  process.exitCode = 1;
+});

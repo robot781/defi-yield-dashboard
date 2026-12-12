@@ -24,12 +24,14 @@
     var entryComp = M.composition(pos, c.entryRatio, c.entrySolUsd);
     var poolValue = M.poolValueUsd(pos, m.ratio, m.solUsd);
     var poolPnl = poolValue - c.poolUsd;
-    var shortPnl = -c.shortNotionalUsd * (m.fartUsd / c.entryFartUsd - 1);
+    var entryHl = c.entryHlFartUsd === undefined ? c.entryFartUsd : c.entryHlFartUsd;
+    var markHl = m.hlFartUsd === undefined ? m.fartUsd : m.hlFartUsd;
+    var shortPnl = -c.shortNotionalUsd * (markHl / entryHl - 1);
     var fees = acc.feesEarnedUsd || 0;
     var funding = acc.fundingReceivedUsd || 0;
     var recost = acc.recentreCostUsd || 0;
     var equity = c.capitalUsd + poolPnl + shortPnl + fees + funding - recost;
-    var liq = M.liqDistance(m.fartUsd, c.entryFartUsd, c.shortNotionalUsd, c.marginUsd, c.mm);
+    var liq = M.liqDistance(markHl, entryHl, c.shortNotionalUsd, c.marginUsd, c.mm);
     var marginRatio = c.marginUsd / c.shortNotionalUsd;
     var inRange = m.ratio > c.rangeLow && m.ratio < c.rangeHigh;
     var buffer = M.hedgeBuffer(marginRatio, c.observedMaxHourMove, c.mm);
@@ -47,8 +49,8 @@
       short: {
         notionalUsd: c.shortNotionalUsd,
         marginUsd: c.marginUsd,
-        entryFartUsd: c.entryFartUsd,
-        markFartUsd: m.fartUsd,
+        entryFartUsd: entryHl,
+        markFartUsd: markHl,
         unrealisedPnlUsd: shortPnl,
         equityUsd: c.marginUsd + shortPnl,
         marginRatio: marginRatio,
@@ -104,7 +106,8 @@
       hedgeRebalancePct: (c.hedgeRebalancePct === undefined ? 0.10 : c.hedgeRebalancePct) * 100,
       hedgeRebalancesPerYear: c.hedgeRebalancesPerYear === undefined ? 12 : c.hedgeRebalancesPerYear,
       targetMarginPct: c.targetMarginRatio * 100,
-      autoDelever: !!c.autoDelever
+      autoDelever: !!c.autoDelever,
+      liveFunding: c.liveFunding !== false
     };
   }
 
@@ -123,6 +126,7 @@
       entryRatio: c.entryRatio,
       entrySolUsd: c.entrySolUsd,
       entryFartUsd: c.entryFartUsd,
+      entryHlFartUsd: c.entryHlFartUsd === undefined ? c.entryFartUsd : c.entryHlFartUsd,
       rangeLow: rangeLow,
       rangeHigh: rangeHigh,
       hedgeRatio: ctr.hedgeRatioPct / 100,
@@ -150,7 +154,9 @@
       targetMarginRatio: ctr.targetMarginPct / 100,
       observedMaxHourMove: c.observedMaxHourMove,
       autoDelever: !!ctr.autoDelever,
+      liveFunding: !!ctr.liveFunding,
       markFartUsd: state.marks.fartUsd,
+      markHlFartUsd: state.marks.hlFartUsd === undefined ? state.marks.fartUsd : state.marks.hlFartUsd,
       markSolUsd: state.marks.solUsd,
       markRatio: state.marks.ratio
     };
@@ -174,6 +180,9 @@
       reserveUsd: cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd,
       entryRatio: marks.ratio,
       entryFartUsd: marks.fartUsd,
+      entryHlFartUsd: cfg.entryHlFartUsd === undefined
+        ? (marks.hlFartUsd === undefined ? marks.fartUsd : marks.hlFartUsd)
+        : cfg.entryHlFartUsd,
       entrySolUsd: marks.solUsd,
       rangeLow: cfg.rangeLow,
       rangeHigh: cfg.rangeHigh,
@@ -198,6 +207,9 @@
       priceTriggerPct: cfg.priceTriggerPct === undefined ? (s.config.priceTriggerPct === undefined ? 0.05 : s.config.priceTriggerPct) : cfg.priceTriggerPct,
       hoursOut: cfg.hoursOut === undefined ? (s.config.hoursOut || 0) : cfg.hoursOut,
       autoDelever: cfg.autoDelever === undefined ? !!s.config.autoDelever : !!cfg.autoDelever,
+      liveFunding: cfg.liveFunding === undefined
+        ? (s.config.liveFunding === undefined ? true : !!s.config.liveFunding)
+        : !!cfg.liveFunding,
       autoDeleveredFromNotional: cfg.autoDeleveredFromNotional === undefined
         ? (s.config.autoDeleveredFromNotional === undefined ? null : s.config.autoDeleveredFromNotional)
         : cfg.autoDeleveredFromNotional,
@@ -208,6 +220,10 @@
     s.accruals = { feesEarnedUsd: 0, fundingReceivedUsd: 0, recentreCostUsd: 0, recentres: 0 };
     s.history = [{ date: openedAt.slice(0, 10), equityUsd: cfg.capitalUsd }];
     s.recentres = [];
+    // Derived data is rebuilt by js/data.js on every load. Never persist the
+    // full ledger and provenance map into local storage.
+    delete s.dataStatus;
+    delete s.dataFields;
     return s;
   }
 
@@ -236,10 +252,16 @@
       ["outOfRangePct", "confirmHours", "priceTriggerPct", "hoursOut"].forEach(function (k) {
         if (state.config[k] !== undefined && !isFinite(state.config[k])) errors.push("config." + k + " must be finite");
       });
+      if (state.config.liveFunding !== undefined && typeof state.config.liveFunding !== "boolean") {
+        errors.push("config.liveFunding must be a boolean");
+      }
     }
     if (state.marks) {
       ["fartUsd", "solUsd", "ratio"].forEach(function (k) {
         if (!isFinite(state.marks[k])) errors.push("marks." + k + " must be finite");
+      });
+      ["poolFartUsd", "poolSolUsd", "hlFartUsd", "hlSolUsd"].forEach(function (k) {
+        if (state.marks[k] !== undefined && !isFinite(state.marks[k])) errors.push("marks." + k + " must be finite");
       });
     }
     return errors;

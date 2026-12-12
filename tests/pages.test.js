@@ -8,12 +8,13 @@ const root = path.resolve(__dirname, "..");
 const pages = {
   "index.html": { script: "js/overview.js", root: "overview-root", active: "overview" },
   "strategy.html": { script: "js/strategy.js", root: "strategy-root", active: "strategy" },
-  "scanner.html": { script: "js/scanner.js", root: "scanner-root", active: "scanner" }
+  "scanner.html": { script: "js/scanner.js", root: "scanner-root", active: "scanner" },
+  "data.html": { script: "js/data-page.js", root: "data-root", active: "data" }
 };
 const scripts = [
   "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/paper.js",
-  "js/presets.js", "js/paper-state.js", "js/overview.js", "js/strategy.js",
-  "js/scanner.js"
+  "js/presets.js", "js/paper-state.js", "js/provenance.js", "js/live-data.js",
+  "js/data.js", "js/overview.js", "js/strategy.js", "js/scanner.js", "js/data-page.js"
 ];
 const docs = ["README.md", "ROADMAP.md", "STATUS.md"];
 
@@ -131,6 +132,28 @@ ok("the pages load the deterministic model and paper state where needed", () => 
   assert.ok(!html["scanner.html"].includes("js/paper-state.js"), "scanner does not use the paper state");
 });
 
+ok("the data layer loads in dependency order on every page that uses it", () => {
+  for (const p of ["index.html", "strategy.html", "data.html"]) {
+    const order = ["js/provenance.js", "js/live-data.js", "js/model.js", "js/mock-data.js", "js/paper.js", "js/data.js", "js/ui.js"];
+    let at = -1;
+    for (const script of order) {
+      const next = html[p].indexOf(script);
+      assert.ok(next > at, p + " loads " + script + " out of order or missing");
+      at = next;
+    }
+  }
+  assert.ok(!html["scanner.html"].includes("js/data.js"), "scanner does not use the resolved data layer yet");
+});
+
+ok("the data status page exposes the ledger and the refresh contract", () => {
+  const s = read("js/data-page.js");
+  for (const needle of ["Data status", "Field ledger", "Source health", "Snapshot age", "node services/market-data/snapshot.js", "Legend"]) {
+    assert.ok(s.includes(needle), "data-page.js missing " + needle);
+  }
+  assert.ok(html["data.html"].includes("js/data-page.js"));
+  assert.ok(html["data.html"].includes("js/live-data.js"));
+});
+
 ok("the paper state file parses and carries the paper labels", () => {
   const state = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
   assert.strictEqual(state.schemaVersion, 1);
@@ -140,7 +163,7 @@ ok("the paper state file parses and carries the paper labels", () => {
 });
 
 ok("the deterministic modules do not touch the DOM or the network", () => {
-  for (const f of ["js/model.js", "js/chart.js", "js/paper.js", "js/presets.js"]) {
+  for (const f of ["js/model.js", "js/chart.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js"]) {
     const s = read(f);
     assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(s), f + " reaches outside pure code");
   }

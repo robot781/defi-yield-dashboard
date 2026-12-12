@@ -4,7 +4,7 @@
   UI.init("scanner", {
     meta: ["Scanner", "Parked"],
     footer: {
-      left: "Static prototype. The scanner is not reading live pools.",
+      left: "Static prototype. The scanner is not reading live pools yet.",
       right: "Work in progress"
     }
   });
@@ -30,8 +30,9 @@
         '<div class="wip-copy">' +
           "<h2>The scanner is stripped back on purpose.</h2>" +
           "<p>A table of mock pools with working filters was decoration. It did not help decide anything. The next scanner will come back only when it can price fees, IL, hedge availability and the gate from sourced data, with a 30-day paper record behind each row.</p>" +
+          "<p>The market-data layer now feeds the first position. The scanner itself stays parked until it can use the same sourced inputs without inventing the rest.</p>" +
           "<p>Until then, the one position that matters is the <a class=\"blue\" href=\"strategy.html\">FART/SOL hedged LP</a>. Its controls, liquidation distance and paper ledger are the product.</p>" +
-          '<p class="wip-links"><a class="blue" href="index.html">Paper book &rarr;</a> <a class="blue" href="ROADMAP.md">ROADMAP &rarr;</a></p>' +
+          '<p class="wip-links"><a class="blue" href="index.html">Paper book &rarr;</a> <a class="blue" href="data.html">Data status &rarr;</a> <a class="blue" href="ROADMAP.md">ROADMAP &rarr;</a></p>' +
         "</div>" +
       "</div>" +
     "</section>";

@@ -25,10 +25,17 @@ if (!chrome) {
 }
 
 const pages = {
-  "index.html": ["Yield manager", "Paper position", "Paper equity", "One row today"],
-  "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price"],
-  "scanner.html": ["One strategy first", "Work in progress", "parked"]
+  "index.html": ["Yield manager", "Paper position", "Paper equity", "One row today", "Market inputs"],
+  "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
+  "scanner.html": ["One strategy first", "Work in progress", "parked"],
+  "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
 };
+
+// Mock mode makes the DOM deterministic whether or not a live snapshot has
+// been generated. The live path is covered by tests/data.test.js instead.
+function pageUrl(page) {
+  return pathToFileURL(path.join(root, page)).href + "?mock=1";
+}
 
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
@@ -45,7 +52,7 @@ function render(page) {
       "--virtual-time-budget=5000",
       "--window-size=1440,900",
       "--dump-dom",
-      pathToFileURL(path.join(root, page)).href
+      pageUrl(page)
     ], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, timeout: 45000 });
   } finally {
     fs.rmSync(profile, { recursive: true, force: true });
@@ -106,7 +113,20 @@ ok("overview renders the strategy table, paper position and equity chart", () =>
   assert.ok(/id="paper-position-body"|paper-cell/.test(main), "paper position missing");
   assert.ok(/<svg/.test(main), "equity chart missing");
   assert.ok(/MOCK PRICE/.test(main), "mock price label missing");
+  assert.ok(/Market inputs/.test(main), "market inputs strip missing");
+  assert.ok(/id="data"|href="data.html"/.test(overview), "data page link missing");
   assert.ok(!/\bNaN\b|>undefined</.test(main), "overview rendered a broken value");
+});
+
+const dataPage = render("data.html");
+ok("data page renders the summary, sources and full ledger", () => {
+  const main = mainOf(dataPage);
+  assert.ok(/Data status/.test(main), "title missing");
+  assert.ok(/live/.test(main) && /mock/.test(main), "status counts missing");
+  assert.ok(/ledger-table/.test(main), "ledger table missing");
+  assert.ok(/market\.fartUsd/.test(main), "ledger paths missing");
+  assert.ok(/node services\/market-data\/snapshot\.js/.test(main), "refresh command missing");
+  assert.ok(!/\bNaN\b|>undefined</.test(main), "data page rendered a broken value");
 });
 
 console.log("\n" + n + " render checks passed");

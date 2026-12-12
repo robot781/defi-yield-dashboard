@@ -1,5 +1,6 @@
-/* Shared terminal shell, formatters and tags. Classic script, file:// safe.
-   Deliberately thin: masthead, nav, one status line, one footer line. */
+/* Shared terminal shell, formatters and provenance helpers. Classic script,
+   file:// safe. The masthead and footer follow the resolved data status, so a
+   live snapshot never sits behind a static mock label. */
 (function (root) {
   "use strict";
 
@@ -7,7 +8,8 @@
   var links = [
     { href: "index.html", key: "overview", label: "Overview" },
     { href: "strategy.html", key: "strategy", label: "Strategy" },
-    { href: "scanner.html", key: "scanner", label: "Scanner" }
+    { href: "scanner.html", key: "scanner", label: "Scanner" },
+    { href: "data.html", key: "data", label: "Data" }
   ];
 
   function fmtUsd(n, opts) {
@@ -41,15 +43,48 @@
     return '<span class="tag' + (kind ? " tag-" + kind : "") + '">' + text + "</span>";
   }
 
+  function provBadge(field, opts) {
+    if (!field || !root.YDProvenance) return "";
+    return root.YDProvenance.badge(field, opts || {});
+  }
+
+  function statusLabel(data) {
+    if (!data || !data.hasLiveSnapshot) return "PAPER / MOCK PRICE";
+    if (data.status.mode === "live-stale") return "PAPER / STALE MARKS";
+    return "PAPER / LIVE MARKS";
+  }
+
+  function statusKind(data) {
+    if (!data || !data.hasLiveSnapshot) return "mock";
+    return data.status.mode === "live-stale" ? "stale" : "live";
+  }
+
+  function dataLine(data) {
+    if (!data) return "No data layer";
+    var c = data.counts;
+    var bits = [];
+    if (data.generatedAt) bits.push("Snapshot " + (root.YDProvenance ? root.YDProvenance.formatUtc(data.generatedAt) : data.generatedAt));
+    bits.push((c.live || 0) + " live");
+    bits.push((c.stale || 0) + " stale");
+    bits.push((c.mock || 0) + " mock");
+    bits.push((c.input || 0) + " input");
+    return bits.join(" / ");
+  }
+
   function init(active, cfg) {
     cfg = cfg || {};
     var top = document.getElementById("site-top");
     if (!top) return;
 
+    var data = cfg.data || null;
+    var label = cfg.statusLabel || statusLabel(data);
+    var kind = cfg.statusKind || statusKind(data);
     var nav = links.map(function (l) {
       return '<a href="' + l.href + '"' + (l.key === active ? ' aria-current="page"' : "") + ">" + l.label + "</a>";
     }).join("");
-    var meta = (cfg.meta || ["Paper book", asOf]).map(function (t) { return "<span>" + t + "</span>"; }).join("");
+    var meta = (cfg.meta || [data ? dataLine(data) : "Paper book", asOf]).map(function (t) {
+      return "<span>" + t + "</span>";
+    }).join("");
 
     top.innerHTML =
       '<header class="masthead">' +
@@ -61,7 +96,7 @@
           "</a>" +
           '<nav class="mast-nav" aria-label="Primary">' + nav + "</nav>" +
           '<div class="mast-meta">' +
-            '<span class="paper-badge">PAPER / MOCK PRICE</span>' +
+            '<span class="paper-badge paper-badge--' + kind + '">' + label + "</span>" +
             meta +
           "</div>" +
         "</div>" +
@@ -70,15 +105,24 @@
     var foot = document.querySelector("[data-footer]");
     if (foot) {
       var f = cfg.footer || {};
+      var live = !!(data && data.hasLiveSnapshot);
+      var mockLabel = live ? "PAPER / LIVE MARKS" : "PAPER / MOCK";
+      var copy = f.copy || (live
+        ? "Market marks and funding follow a timestamped public snapshot. Strategy terms, the fee and IL calibration and the paper accruals are inputs or mock. Nothing here is a track record."
+        : "Every number on this page is paper or mock. Nothing here is live, and nothing here is a track record.");
+      var left = f.left || (live
+        ? "Static prototype. Public market reads, paper position, no wallet."
+        : "Static prototype. No backend, live data or wallet connection.");
+      var right = f.right || (data ? (data.counts.live || 0) + " live / " + (data.counts.stale || 0) + " stale / " + (data.counts.mock || 0) + " mock" : "");
       foot.innerHTML =
         '<footer class="footer">' +
           '<div class="footer-head">' +
-            '<span class="footer-mock">PAPER / MOCK</span>' +
-            "<p>" + (f.copy || "Every number on this page is paper or mock. Nothing here is live, and nothing here is a track record.") + "</p>" +
+            '<span class="footer-mock">' + mockLabel + "</span>" +
+            "<p>" + copy + "</p>" +
           "</div>" +
           '<div class="footer-bottom">' +
-            "<span>" + (f.left || "Static prototype. No backend, live data or wallet connection.") + "</span>" +
-            '<span><a href="README.md">README</a> / <a href="ROADMAP.md">ROADMAP</a>' + (f.right ? " / " + f.right : "") + "</span>" +
+            "<span>" + left + "</span>" +
+            '<span><a href="README.md">README</a> / <a href="ROADMAP.md">ROADMAP</a>' + (right ? " / " + right : "") + "</span>" +
           "</div>" +
         "</footer>";
     }
@@ -92,6 +136,10 @@
     fmtRatio: fmtRatio,
     fmtPrice: fmtPrice,
     fmtInt: fmtInt,
-    tag: tag
+    tag: tag,
+    provBadge: provBadge,
+    statusLabel: statusLabel,
+    statusKind: statusKind,
+    dataLine: dataLine
   };
 })(window);

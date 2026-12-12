@@ -1,0 +1,26 @@
+[
+  {
+    "universe": [
+      { "name": "FARTCOIN", "szDecimals": 0 },
+      { "name": "SOL", "szDecimals": 2 }
+    ]
+  },
+  [
+    {
+      "markPx": "0.1325",
+      "oraclePx": "0.1324",
+      "funding": "0.0000125",
+      "dayNtlVlm": "1000000",
+      "openInterest": "50000",
+      "prevDayPx": "0.13"
+    },
+    {
+      "markPx": "62.9",
+      "oraclePx": "62.85",
+      "funding": "0.00001",
+      "dayNtlVlm": "500000000",
+      "openInterest": "1000000",
+      "prevDayPx": "62.5"
+    }
+  ]
+]

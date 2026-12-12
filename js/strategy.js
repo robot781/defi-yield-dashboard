@@ -26,7 +26,12 @@
   var store = safeStore();
   var baseState = window.YDPaperState;
   var override = store.getPaperOverride();
-  var paperState = YDPaper.applyOverride(baseState, override);
+  var initial = YDData.resolve(YDPaper.applyOverride(baseState, override), window.YD_LIVE, {
+    forceMock: YDData.forceMockRequested(),
+    now: Date.now()
+  });
+  var data = initial;
+  var paperState = initial.state;
   var defaults = YDPaper.controls(paperState);
   var activeOverride = !!override;
 
@@ -52,6 +57,13 @@
     targetMarginPct: "c-target"
   };
 
+  function field(path) { return data.fields[path]; }
+  function badge(path, opts) { return UI.provBadge(field(path), opts || { source: true }); }
+  function value(path, kind) {
+    var f = field(path);
+    return f ? data.formatValue(kind || f.kind, f.value) : "n/a";
+  }
+
   var DEFS = [
     { id: "c-capital", key: "capitalUsd", label: "Paper capital", min: 5000, max: 100000, step: 500, group: "size", note: "Total paper capital: LP + Hyperliquid margin + reserve." },
     { id: "c-lp-share", key: "lpSharePct", label: "LP share of capital", min: 20, max: 90, step: "any", group: "size", note: "The rest funds the short margin first, then the reserve." },
@@ -68,7 +80,8 @@
     { id: "c-hours-out", key: "hoursOut", label: "Paper hours outside", min: 0, max: 48, step: 1, group: "range", note: "A paper clock. The model ignores it while the mark is in range; move it only when the mark is outside." },
     { id: "c-episode", key: "avgHoursOutPerEvent", label: "Avg hours out per event", min: 6, max: 168, step: 2, group: "range", note: "Assumption used to turn out-of-range time into re-centre count." },
     { id: "c-fee", key: "feePerDayPct", label: "Fee yield at calibration", min: 0.1, max: 3, step: 0.05, group: "costs", note: "Mock fee yield at the paper -2%/+8% calibration width. The model scales it with the selected range width." },
-    { id: "c-funding", key: "fundingAprPct", label: "Funding APR", min: -30, max: 50, step: 1, group: "costs", note: "Positive means the short is paid. Negative means the short pays." },
+    { id: "c-funding", key: "fundingAprPct", label: "Funding APR", min: -30, max: 50, step: 1, group: "costs", note: "Positive means the short is paid. Negative means the short pays. Disabled while follow-live is on." },
+    { id: "c-live-funding", key: "liveFunding", label: "Follow live 7d funding", type: "check", group: "costs", wide: true, note: "When a snapshot exists, the Hyperliquid seven-day mean replaces the slider. Turn this off to use a hand-entered funding assumption." },
     { id: "c-slip", key: "slippagePct", label: "Slippage and gas", min: 0, max: 10, step: 0.01, group: "costs", note: "Percent of LP value per year. Mock assumption." },
     { id: "c-other", key: "otherUsd", label: "Other annual cost", min: 0, max: 2000, step: 50, group: "costs", note: "Transfers, gas, subscriptions. Flat USD per year." },
     { id: "c-recost", key: "recentreCostUsd", label: "Cost per re-centre", min: 5, max: 100, step: 0.1, group: "costs", note: "Swap fees, slippage and gas each time the range moves." },
@@ -79,7 +92,7 @@
   var GROUPS = [
     { id: "size", index: "01", title: "Size and hedge", meta: "Capital / LP / short", open: true, footer: '<div class="control-readout" id="hedge-readout">Coverage now <b id="hedge-cover"></b>, entry basis <b id="hedge-target"></b>, drift <b id="hedge-drift"></b>. <b id="hedge-action"></b></div>' },
     { id: "range", index: "02", title: "Range and re-centre", meta: "When to move", open: true, footer: '<div class="control-readout" id="trigger-readout">Projected trigger: <b id="trigger-state">In range</b> <span id="trigger-note"></span></div>' },
-    { id: "costs", index: "03", title: "Cost assumptions", meta: "Fees / funding / slippage", open: false, footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>.</div>' },
+    { id: "costs", index: "03", title: "Cost assumptions", meta: "Fees / funding / slippage", open: false, footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>. Funding <b id="eff-funding"></b>.</div>' },
     { id: "safety", index: "04", title: "Margin safety", meta: "Top-up / auto-deleverage", open: false, footer: "" }
   ];
 
@@ -140,7 +153,8 @@
       otherUsd: num("c-other"),
       recentreCostUsd: num("c-recost"),
       targetMarginPct: num("c-target"),
-      autoDelever: byId("c-autodelever").checked
+      autoDelever: byId("c-autodelever").checked,
+      liveFunding: byId("c-live-funding").checked
     };
   }
 
@@ -150,6 +164,7 @@
     });
     if (obj.rule === "out" || obj.rule === "price") byId("c-rule").value = obj.rule;
     if (typeof obj.autoDelever === "boolean") byId("c-autodelever").checked = obj.autoDelever;
+    if (typeof obj.liveFunding === "boolean") byId("c-live-funding").checked = obj.liveFunding;
     render();
   }
 
@@ -168,7 +183,9 @@
     return YDModel.scenario(positionFrom(cfg), {
       baseFartUsd: cfg.markFartUsd,
       baseSolUsd: cfg.markSolUsd,
+      baseHlFartUsd: cfg.markHlFartUsd,
       entryFartUsd: cfg.entryFartUsd,
+      entryHlFartUsd: cfg.entryHlFartUsd,
       fartMove: move,
       solMove: solMove || 0,
       shortNotional: p.allocation.notionalUsd,
@@ -200,6 +217,10 @@
     setText("eff-fee", (p.assumptions.feePerDay * 100).toFixed(2) + "%/day");
     setText("eff-il", (p.assumptions.ilPerDay * 100).toFixed(3) + "%/day");
     setText("eff-inrange", pct(p.assumptions.inRangePct, { decimals: 0 }));
+    var fundF = field("market.fundingApr7d");
+    setText("eff-funding", ctr.liveFunding && fundF && (fundF.status === "live" || fundF.status === "stale")
+      ? pct(ctr.fundingAprPct / 100) + " / live 7d"
+      : pct(ctr.fundingAprPct / 100) + " / input");
   }
 
   function updateHero(cfg, p) {
@@ -286,7 +307,7 @@
     setText("out-recentres", p.recentresPerYear.toFixed(1) + "/yr");
     setText("out-breakeven-2", pct(p.breakevenFeePerDay, { decimals: 2 }) + "/day");
     setText("out-net-2", usd(p.netUsd, { sign: true }));
-    setText("projection-note", "Fees and IL accrue only while in range. Re-centres are " + p.recentresPerYear.toFixed(1) + " per year from " + pct(p.assumptions.effectiveOutOfRangePct, { decimals: 0 }) + " effective out-of-range time and " + p.assumptions.episodeHours.toFixed(0) + "h per episode. Hedge rebalances are " + p.hedge.rebalancesPerYear.toFixed(1) + " per year at a " + pct(p.hedge.thresholdPct, { decimals: 0 }) + " threshold. Funding is earned on " + usd(p.allocation.notionalUsd) + " of short.");
+    setText("projection-note", "Fees and IL accrue only while in range. Re-centres are " + p.recentresPerYear.toFixed(1) + " per year from " + pct(p.assumptions.effectiveOutOfRangePct, { decimals: 0 }) + " effective out-of-range time and " + p.assumptions.episodeHours.toFixed(0) + "h per episode. Hedge rebalances are " + p.hedge.rebalancesPerYear.toFixed(1) + " per year at a " + pct(p.hedge.thresholdPct, { decimals: 0 }) + " threshold. Funding is applied to " + usd(p.allocation.notionalUsd) + " of short at " + pct(p.steps[5].value / Math.max(p.allocation.notionalUsd, 1)) + " APR" + (read().liveFunding ? " from the live 7d mean" : " from the hand-entered assumption") + ".");
   }
 
   function updateCharts(cfg, p) {
@@ -294,7 +315,9 @@
     var series = YDModel.pnlSeries(pos, {
       baseFartUsd: cfg.markFartUsd,
       baseSolUsd: cfg.markSolUsd,
+      baseHlFartUsd: cfg.markHlFartUsd,
       entryFartUsd: cfg.entryFartUsd,
+      entryHlFartUsd: cfg.entryHlFartUsd,
       shortNotional: p.allocation.notionalUsd,
       margin: p.allocation.marginUsd,
       mm: cfg.mm
@@ -369,6 +392,12 @@
 
   function render() {
     var ctr = read();
+    var fundField = field("market.fundingApr7d");
+    if (ctr.liveFunding && fundField && (fundField.status === "live" || fundField.status === "stale")) {
+      ctr.fundingAprPct = fundField.value * 100;
+      byId("c-funding").value = ctr.fundingAprPct;
+    }
+    byId("c-funding").disabled = !!ctr.liveFunding;
     var cfg = YDPaper.projectionConfig(paperState, ctr);
     var p = YDModel.projection(cfg);
     updateControlOutputs(ctr, cfg, p);
@@ -390,6 +419,13 @@
     var highPrice = high * paperState.marks.solUsd;
     var local = !!store.getPaperOverride();
     var cut = paperState.config.autoDeleveredFromNotional;
+    var markStatus = paperState.marks.status || "mock";
+    var priceBadge = markStatus === "live" ? "LIVE PRICE"
+      : markStatus === "stale" ? "STALE PRICE"
+      : markStatus === "mixed" ? "MIXED PRICE" : "MOCK PRICE";
+    var priceBadgeClass = markStatus === "live" ? "paper-badge--live"
+      : markStatus === "stale" ? "paper-badge--stale"
+      : markStatus === "mixed" ? "paper-badge--mixed" : "paper-badge--price";
     var edge = s.toLowPct < 0
       ? (-s.toLowPct * 100).toFixed(1) + "% below low"
       : s.toHighPct < 0
@@ -399,10 +435,10 @@
     setHtml("paper-position-body",
       '<div class="paper-head">' +
         '<span class="paper-badge">PAPER</span>' +
-        '<span class="paper-badge paper-badge--price">MOCK PRICE</span>' +
+        '<span class="paper-badge ' + priceBadgeClass + '">' + priceBadge + "</span>" +
         (local ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
         (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
-        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / mark FART " + price(paperState.marks.fartUsd) + " / SOL " + price(paperState.marks.solUsd, 2) + " / " + esc(paperState.marks.asOf) + "</span>" +
+        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / pool FART " + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + " / SOL " + price(paperState.marks.solUsd, 2) + " / HL FART " + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + " / " + esc(paperState.marks.asOf) + " / " + esc(paperState.marks.source || "MOCK") + "</span>" +
       "</div>" +
       '<div class="paper-grid">' +
         '<div class="paper-cell paper-cell--wide">' +
@@ -426,6 +462,7 @@
           '<div class="kv"><span>Margin</span><b>' + usd(s.short.marginUsd) + " / " + (s.short.marginRatio * 100).toFixed(1) + "%</b></div>" +
           '<div class="kv"><span>Liquidation</span><b class="red">' + price(s.short.liqPrice) + "</b></div>" +
           '<div class="kv"><span>Distance now</span><b class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</b></div>" +
+          '<div class="kv"><span>HL mark</span><b>' + price(s.short.markFartUsd, 5) + "</b></div>" +
           '<div class="kv"><span>Hedge cover now</span><b>' + (s.hedgeRatio * 100).toFixed(0) + "%</b></div>" +
           '<div class="kv"><span>Cover at entry</span><b>' + (s.entryHedgeRatio * 100).toFixed(0) + "%</b></div>" +
           (cut ? '<div class="kv"><span>Cut from</span><b>' + usd(cut) + " / " + (paperState.config.autoDeleveredFromCoverage * 100).toFixed(0) + "% cover</b></div>" : "") +
@@ -443,7 +480,7 @@
         "</div>" +
       "</div>" +
       (s.short.survivesObservedMove ? "" : '<div class="alert-box bad">This applied paper short does not survive a repeat of the mock +22.5% one-hour shock. The strategy controls above show the margin needed.</div>') +
-      '<div class="panel-foot">Marked from the fixed mock snapshot at ' + esc(paperState.marks.asOf) + ". No order, wallet or exchange call. <b>Apply selected config</b> restarts this paper position at today's mock marks with the selected control values.</div>");
+      '<div class="panel-foot">Marked from ' + (markStatus === "mock" ? "the fixed mock snapshot" : "a timestamped public snapshot") + " at " + esc(paperState.marks.asOf) + " (" + esc(paperState.marks.source || "MOCK") + "). No order, wallet or exchange call. <b>Apply selected config</b> restarts this paper position at the current marks with the selected control values. <a class=\"blue\" href=\"data.html\">Data ledger</a></div>");
   }
 
   function presetStatus(text, kind) {
@@ -532,8 +569,9 @@
     // that mark, not around the old paper entry.
     var applyState = JSON.parse(JSON.stringify(paperState));
     applyState.config.entryRatio = applyState.marks.ratio;
-    applyState.config.entryFartUsd = applyState.marks.fartUsd;
-    applyState.config.entrySolUsd = applyState.marks.solUsd;
+    applyState.config.entryFartUsd = applyState.marks.poolFartUsd === undefined ? applyState.marks.fartUsd : applyState.marks.poolFartUsd;
+    applyState.config.entryHlFartUsd = applyState.marks.hlFartUsd === undefined ? applyState.marks.fartUsd : applyState.marks.hlFartUsd;
+    applyState.config.entrySolUsd = applyState.marks.poolSolUsd === undefined ? applyState.marks.solUsd : applyState.marks.poolSolUsd;
     var cfg = YDPaper.projectionConfig(applyState, ctr);
     var p = YDModel.projection(cfg);
     if (p.allocation.overBudget) {
@@ -568,6 +606,8 @@
       hedgeCostBps: cfg.hedgeCostBps,
       hedgeFixedCostUsd: cfg.hedgeFixedCostUsd,
       targetMarginRatio: cfg.targetMarginRatio,
+      entryHlFartUsd: cfg.entryHlFartUsd,
+      liveFunding: ctr.liveFunding,
       rule: cfg.rule,
       outOfRangePct: cfg.outOfRangePct,
       confirmHours: cfg.confirmHours,
@@ -588,23 +628,35 @@
     if (delevered) {
       detail += " Auto-deleverage cut the short to " + usd(applyNotional) + " to reach " + (p.plan.targetMarginRatio * 100).toFixed(0) + "% margin.";
     }
-    detail += " The paper position restarted at today's mock marks.";
+    detail += " The paper position restarted at the current marks.";
     if (!stored) detail += " Browser storage refused the write, so the overview will not see it.";
     presetStatus(detail, stored ? "good" : "bad");
   }
 
   function resetPaper() {
     store.clearPaperOverride();
-    paperState = baseState;
+    var resolved = YDData.resolve(baseState, window.YD_LIVE, {
+      forceMock: YDData.forceMockRequested(),
+      now: Date.now()
+    });
+    data = resolved;
+    paperState = resolved.state;
     renderPaper();
-    setControls(YDPaper.controls(baseState));
+    setControls(YDPaper.controls(paperState));
     presetStatus("Paper position reset to data/paper-position.json.", "good");
   }
 
+  var liveMarks = !!(data && data.hasLiveSnapshot);
+  var statusKind = liveMarks ? (data.status.mode === "live-stale" ? "stale" : "live") : "mock";
+  var snapshotLine = liveMarks
+    ? "Snapshot " + (field("market.asOf") ? data.formatValue("timestamp", field("market.asOf").value) : "n/a") +
+      " / " + data.counts.live + " live, " + data.counts.stale + " stale, " + data.counts.mock + " mock"
+    : "No live snapshot loaded. Every market mark on this page is mock.";
+
   UI.init("strategy", {
-    meta: ["Strategy lab", UI.asOf],
+    data: data,
+    meta: ["Strategy lab", liveMarks ? "Live marks" : "Mock marks"],
     footer: {
-      left: "Static prototype. Paper position, mock marks, no wallet.",
       right: "FART/SOL / local controls"
     }
   });
@@ -618,9 +670,23 @@
         '<p class="identity-sub">Move a knob. The projection, the charts and the liquidation distance recalculate. Nothing here sends an order.</p>' +
       "</div>" +
       '<div class="identity-status">' +
-        '<div class="status-line"><span class="status-dot" aria-hidden="true"></span><span>Paper only, mock marks</span></div>' +
-        '<div class="mock-status">PAPER / MOCK PRICE</div>' +
+        '<div class="status-line ' + statusKind + '"><span class="status-dot" aria-hidden="true"></span><span>' + (liveMarks ? "Paper only, sourced marks" : "Paper only, mock marks") + "</span></div>" +
+        '<div class="mock-status">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + "</div>" +
       "</div>" +
+    "</section>" +
+
+    '<section class="section" aria-labelledby="marks-title">' +
+      '<div class="sec-head"><span class="sec-index">00</span><h2 id="marks-title">Market marks</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + esc(snapshotLine) + '</span></div>' +
+      '<div class="panel"><div class="live-strip"><div class="live-strip-grid">' +
+        '<div class="live-stat"><span class="label">Pool FART</span><b class="live-stat-value">' + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + "</b>" + badge("market.fartUsd") + "</div>" +
+        '<div class="live-stat"><span class="label">Pool SOL</span><b class="live-stat-value">' + price(paperState.marks.solUsd, 2) + "</b>" + badge("market.solUsd") + "</div>" +
+        '<div class="live-stat"><span class="label">FART/SOL ratio</span><b class="live-stat-value">' + ratio(paperState.marks.ratio) + "</b>" + badge("market.ratio") + "</div>" +
+        '<div class="live-stat"><span class="label">HL FART mark</span><b class="live-stat-value">' + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + "</b>" + badge("market.hlFartUsd") + "</div>" +
+        '<div class="live-stat"><span class="label">Funding APR 7d</span><b class="live-stat-value">' + value("market.fundingApr7d", "pct") + "</b>" + badge("market.fundingApr7d") + "</div>" +
+        '<div class="live-stat"><span class="label">Ratio vol 30d</span><b class="live-stat-value">' + value("market.ratioVolAnnual", "pct") + "</b>" + badge("market.ratioVolAnnual") + "</div>" +
+      "</div>" +
+      '<p class="live-strip-note">' + esc(snapshotLine) + ". Vol-implied LVR at the current range: <b>" + (field("position.ilPerDayLive") ? data.formatValue("pct", field("position.ilPerDayLive").value) : "n/a") + "</b> per day " + badge("position.ilPerDayLive") + ". The waterfall still uses the study IL calibration. <a class=\"blue\" href=\"data.html\">Source ledger</a></p>" +
+      "</div></div>" +
     "</section>" +
 
     '<section class="hero" aria-label="Live projection, liquidation distance and stress">' +
@@ -628,16 +694,16 @@
         '<div class="label">Projected net APR / controls</div>' +
         '<div class="net-figure"><span id="out-net-pct">34.3</span><span class="pct">%</span><span class="per">/yr</span></div>' +
         '<div class="net-line"><strong id="out-net-usd" class="green">+$5,138</strong><span class="muted">net per year on the paper capital above</span></div>' +
-        '<p class="net-desc">After fees, IL/LVR, re-centres, hedge rebalances, slippage, funding and other costs. Fee, funding and time-in-range inputs are mock assumptions.</p>' +
+        '<p class="net-desc">After fees, IL/LVR, re-centres, hedge rebalances, slippage, funding and other costs. Funding follows the live 7d mean when a snapshot exists and follow-live is on. Fee and IL stay study calibrations. ' + badge("view.netApr", { text: "MIXED" }) + "</p>" +
         '<div class="net-break"><span>Fee breakeven</span><b id="out-breakeven">0.82%/day</b><span class="muted">before funding</span></div>' +
       "</div>" +
       '<div class="hero-basis">' +
         '<div class="hero-cell">' +
           '<div class="label">Liquidation distance</div>' +
           '<div class="hero-big red">+<span id="out-liq-pct">29.7</span><span class="unit">%</span></div>' +
-          '<div class="hero-caption">FART at <b id="out-liq-price">$0.1712</b> liquidates the short</div>' +
+          '<div class="hero-caption">FART at <b id="out-liq-price">$0.1712</b> liquidates the short ' + badge("view.liqDistance") + "</div>" +
           '<div class="kv"><span>Margin now</span><b id="out-margin-now">33.3%</b></div>' +
-          '<div class="kv"><span>After mock +22.5% hour</span><b id="out-buffer">+4.7%</b></div>' +
+          '<div class="kv"><span>After observed +22.5% hour</span><b id="out-buffer">+4.7%</b></div>' +
           '<div class="kv"><span>Trigger</span><b id="out-trigger-state">In range</b></div>' +
         "</div>" +
         '<div class="hero-cell">' +
@@ -723,7 +789,7 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="applied-title">' +
-      '<div class="sec-head"><span class="sec-index">08</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">PAPER / MOCK PRICE</span></div>' +
+      '<div class="sec-head"><span class="sec-index">08</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + '</span></div>' +
       '<div class="panel" id="paper-position-body"></div>' +
     "</section>" +
 
@@ -766,11 +832,11 @@
       '<summary>What is real, what is mock</summary>' +
       '<div class="about-body">' +
         '<div class="about-grid">' +
-          "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the annual waterfall, instant shocks, re-centre and hedge trigger logic, budget split and the paper mark-to-market. All deterministic and unit tested.</p></div>" +
-          "<div><h3>Mock inputs</h3><p>Prices, fee yield, funding, time in range, re-centre and hedge costs, the equity history and every tail probability. Fee and IL assumptions scale with range width from the paper -2%/+8% calibration point.</p></div>" +
-          "<div><h3>Paper only</h3><p>No wallet, no keys, no orders, no live API. Apply writes a local paper state in this browser. A live build replaces each mock input with a sourced read and timestamp.</p></div>" +
+          "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the annual waterfall, instant shocks, re-centre and hedge trigger logic, budget split, vol-implied LVR and the paper mark-to-market. All deterministic and unit tested.</p></div>" +
+          "<div><h3>Live inputs</h3><p>Pool FART and SOL marks, the Hyperliquid FART mark, 7d funding, pool TVL, 24h volume, fee tier, pool-wide fee yield and 30d ratio volatility. Each carries a source and a fetch time; a stale value is labelled stale.</p></div>" +
+          "<div><h3>Input or mock</h3><p>Position terms are inputs. Fee and IL calibrations, time in range, re-centre and hedge costs, paper accruals, the equity history and every tail probability are mock. Our concentrated fee share needs the position NFT and stays an assumption.</p></div>" +
         "</div>" +
-        '<p class="about-links"><a class="blue" href="index.html">Paper book</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a></p>' +
+        '<p class="about-links"><a class="blue" href="index.html">Paper book</a> / <a class="blue" href="data.html">Data status</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a></p>' +
       "</div>" +
     "</details>";
 

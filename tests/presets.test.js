@@ -41,6 +41,9 @@ ok("sanitize keeps numbers and known switches, drops unknown keys", () => {
   const clean = P.sanitizeConfig(config);
   assert.ok(!("junk" in clean));
   assert.strictEqual(clean.autoDelever, false);
+  assert.strictEqual(P.sanitizeConfig({ liveFunding: false }).liveFunding, false);
+  assert.strictEqual(P.sanitizeConfig({ liveFunding: true }).liveFunding, true);
+  assert.ok(!("liveFunding" in P.sanitizeConfig({ liveFunding: "yes" })));
   const text = P.sanitizeConfig({ capitalUsd: "abc", poolUsd: 10 });
   assert.ok(!("capitalUsd" in text), "text must not be coerced into a number");
   assert.strictEqual(text.poolUsd, 10);

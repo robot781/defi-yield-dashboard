@@ -14,8 +14,10 @@ tasks via SendMessage, reply to Kurt the same way. If Jakub types in this window
 - "Minimum risk" means: what remains are tail events (protocol hack, system collapse, USDC depeg, exchange failure),
   and those are shown too, not hidden.
 
-## Phase 1 (now): UI and layout only
-Static HTML/CSS/JS prototype with realistic MOCK data. No backend, no live data yet. Goal: agree on layout and look.
+## Phase 1 (now): UI, layout and sourced market data
+Static HTML/CSS/JS prototype. A free-source market-data snapshot (`services/market-data/`) supplies
+public pool marks, Hyperliquid marks, funding and volatility. No backend, no wallet, no orders. Every
+value is labelled live, stale, input, mock or mixed; values without a source stay mock.
 
 ## Existing work to draw ideas/numbers from (READ-ONLY, never modify)
 - C:/Users/Jakub/Desktop/Bordel/POOL: FART/SOL Orca concentrated LP (range -2%/+8%) hedged with ~3x Hyperliquid FART

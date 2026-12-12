@@ -1,0 +1,69 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://yield-desk.local/contracts/market-snapshot.schema.json",
+  "title": "Yield Desk market snapshot",
+  "description": "Provenance-labelled market inputs for the static FART/SOL dashboard.",
+  "type": "object",
+  "required": ["schema", "generatedAt", "fields", "errors", "warnings"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": { "const": "yd.market-snapshot/1" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "venue": {
+      "type": ["object", "null"],
+      "required": ["chain", "dex", "pair"],
+      "properties": {
+        "chain": { "type": "string" },
+        "dex": { "type": "string" },
+        "pair": { "type": "string" },
+        "poolAddress": { "type": ["string", "null"] },
+        "sourceUrl": { "type": ["string", "null"] }
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/field" }
+    },
+    "errors": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["source", "message"],
+        "properties": {
+          "source": { "type": "string" },
+          "endpoint": { "type": ["string", "null"] },
+          "message": { "type": "string" },
+          "at": { "type": ["string", "null"] },
+          "affects": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "warnings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "code": { "type": "string" },
+          "message": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "field": {
+      "type": "object",
+      "required": ["path", "value", "status", "source", "fetchedAt"],
+      "properties": {
+        "path": { "type": "string" },
+        "value": { "type": ["number", "string"] },
+        "status": { "enum": ["live", "stale"] },
+        "source": { "type": "string" },
+        "sourceUrl": { "type": ["string", "null"] },
+        "fetchedAt": { "type": "string", "format": "date-time" },
+        "maxAgeMs": { "type": ["number", "null"] },
+        "note": { "type": ["string", "null"] }
+      },
+      "additionalProperties": false
+    }
+  }
+}

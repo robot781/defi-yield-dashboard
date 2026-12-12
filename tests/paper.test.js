@@ -67,6 +67,7 @@ ok("liquidation and hedge cover are marked from the short entry", () => {
 
 ok("control defaults come from the paper config", () => {
   const c = P.controls(state);
+  assert.strictEqual(c.liveFunding, true);
   near(c.capitalUsd, 15000, 1e-9);
   near(c.lpSharePct, 66.6667, 0.001);
   near(c.leverage, 3.000003, 0.00001);
@@ -207,6 +208,24 @@ ok("history ends at the marked equity and is all mock dates", () => {
   assert.strictEqual(state.history[0].date, "2026-10-12");
   assert.strictEqual(last.date, "2026-12-11");
   state.history.forEach(h => assert.ok(/^\d{4}-\d{2}-\d{2}$/.test(h.date), h.date));
+});
+
+ok("pool and Hyperliquid marks are kept separate", () => {
+  const split = JSON.parse(JSON.stringify(state));
+  split.marks.poolFartUsd = 0.132;
+  split.marks.poolSolUsd = 62.857;
+  split.marks.hlFartUsd = 0.1386;
+  split.marks.hlSolUsd = 62.857;
+  split.marks.fartUsd = 0.132;
+  split.marks.solUsd = 62.857;
+  split.marks.ratio = 0.132 / 62.857;
+  const s = P.snapshot(split);
+  const expected = -split.config.shortNotionalUsd * (0.1386 / split.config.entryFartUsd - 1);
+  near(s.short.unrealisedPnlUsd, expected, 0.01, "short must use the HL mark");
+  near(s.short.markFartUsd, 0.1386, 1e-12);
+  near(s.pool.valueUsd, P.snapshot(state).pool.valueUsd, 1e-6, "pool must use the pool mark");
+  const p = P.projection(split);
+  near(p.liq.moveFromNow, P.snapshot(split).short.liqDistanceFromNow, 1e-9);
 });
 
 ok("paper state config matches the mock position used by the old model tests", () => {

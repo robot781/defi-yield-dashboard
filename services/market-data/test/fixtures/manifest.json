@@ -1,0 +1,14 @@
+{
+  "hyperliquid": {
+    "metaAndAssetCtxs": "hyperliquid-meta.json",
+    "fundingHistory": "hyperliquid-funding.json",
+    "candleSnapshot:FARTCOIN": "hyperliquid-candles-fart.json",
+    "candleSnapshot:SOL": "hyperliquid-candles-sol.json"
+  },
+  "get": [
+    { "prefix": "https://api.dexscreener.com/latest/dex/tokens/", "file": "dexscreener-tokens.json" },
+    { "prefix": "https://api.dexscreener.com/latest/dex/search?", "file": "dexscreener-tokens.json" },
+    { "prefix": "https://api.orca.so/v2/solana/pools/", "file": "orca-pools.json" },
+    { "prefix": "https://api.orca.so/v2/solana/pools?", "file": "orca-pools.json" }
+  ]
+}

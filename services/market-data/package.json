@@ -1,0 +1,15 @@
+{
+  "name": "@yield-desk/market-data",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Free-source market data snapshot for the Yield Desk static dashboard. No keys, no wallet.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "snapshot": "node snapshot.js",
+    "snapshot:fixture": "node snapshot.js --fixture test/fixtures --dry-run",
+    "test": "node test/snapshot.test.js",
+    "eval": "node test/eval-live.js"
+  }
+}

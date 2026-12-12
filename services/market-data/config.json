@@ -1,0 +1,44 @@
+{
+  "schema": "yd.market-snapshot/1",
+  "venue": {
+    "chain": "solana",
+    "dex": "orca",
+    "baseSymbol": "FARTCOIN",
+    "quoteSymbol": "SOL",
+    "baseAliases": ["FARTCOIN", "FART"],
+    "quoteAliases": ["SOL", "WSOL"],
+    "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "quoteMint": "So11111111111111111111111111111111111111112",
+    "fallbackDexes": ["raydium", "meteora"]
+  },
+  "hyperliquid": {
+    "infoUrl": "https://api.hyperliquid.xyz/info",
+    "coins": { "fart": "FARTCOIN", "sol": "SOL" },
+    "fundingHistoryDays": 7,
+    "candleInterval": "1h",
+    "candleDays": 30
+  },
+  "services": {
+    "dexscreener": "https://api.dexscreener.com/latest/dex",
+    "orca": "https://api.orca.so/v2/solana"
+  },
+  "http": {
+    "timeoutMs": 10000,
+    "retries": 1,
+    "maxResponseBytes": 5000000
+  },
+  "freshness": {
+    "markMs": 60000,
+    "poolMs": 300000,
+    "fundingMs": 3600000,
+    "volMs": 86400000
+  },
+  "limits": {
+    "minPrice": 1e-9,
+    "maxFundingApr": 10,
+    "minFundingApr": -10,
+    "maxVolAnnual": 20,
+    "minCandleSamples": 24,
+    "maxFeeTier": 0.2
+  }
+}

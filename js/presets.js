@@ -33,6 +33,7 @@
     });
     if (raw.rule === "price" || raw.rule === "out") out.rule = raw.rule;
     if (typeof raw.autoDelever === "boolean") out.autoDelever = raw.autoDelever;
+    if (typeof raw.liveFunding === "boolean") out.liveFunding = raw.liveFunding;
     return out;
   }
 

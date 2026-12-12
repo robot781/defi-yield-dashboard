@@ -1,0 +1,12 @@
+{
+  "data": [
+    {
+      "address": "FartSolOrca11111111111111111111111111111111",
+      "tokenA": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "tokenB": "So11111111111111111111111111111111111111112",
+      "feeRate": 0.01,
+      "tvlUsdc": 61000,
+      "volumeUsdc24h": 52000
+    }
+  ]
+}

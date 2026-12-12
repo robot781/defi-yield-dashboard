@@ -118,7 +118,9 @@
     var reserve = cfg.capitalUsd - cfg.poolUsd - margin;
     var marginRatio = margin / notional;
     var liqMove = (1 + marginRatio) / (1 + mm) - 1;
-    var liqPrice = cfg.entryFartUsd * (1 + liqMove);
+    var entryHl = cfg.entryHlFartUsd === undefined ? cfg.entryFartUsd : cfg.entryHlFartUsd;
+    var markHl = cfg.markHlFartUsd === undefined ? cfg.markFartUsd : cfg.markHlFartUsd;
+    var liqPrice = entryHl * (1 + liqMove);
     return {
       entryFartLegUsd: entryComp.fartUsd,
       entrySolLegUsd: entryComp.solUsd,
@@ -131,7 +133,7 @@
       hedgeRatio: cfg.hedgeRatio,
       liqMove: liqMove,
       liqPrice: liqPrice,
-      liqDistanceFromNow: cfg.markFartUsd ? liqPrice / cfg.markFartUsd - 1 : null,
+      liqDistanceFromNow: markHl ? liqPrice / markHl - 1 : null,
       lpShare: cfg.poolUsd / cfg.capitalUsd,
       overBudget: reserve < 0
     };
@@ -341,7 +343,11 @@
     var rebalancePct = cfg.poolUsd > 0 ? -rebalance / cfg.poolUsd : 0;
     var hedgePct = cfg.poolUsd > 0 ? -hedgeCost / cfg.poolUsd : 0;
     var breakeven = a.ilPerDay + (rebalancePct + hedgePct + (cfg.slippagePerYearPct || 0)) / Math.max(inRangeDays, 1);
-    var liq = liqDistance(cfg.markFartUsd, cfg.entryFartUsd, alloc.notionalUsd, alloc.marginUsd, mm);
+    var liq = liqDistance(
+      cfg.markHlFartUsd === undefined ? cfg.markFartUsd : cfg.markHlFartUsd,
+      cfg.entryHlFartUsd === undefined ? cfg.entryFartUsd : cfg.entryHlFartUsd,
+      alloc.notionalUsd, alloc.marginUsd, mm
+    );
     var trigger = recenterState({
       ratio: cfg.markRatio,
       rangeLow: cfg.rangeLow,
@@ -399,13 +405,16 @@
   // same convention as POOL/hl_orca_model.py.
   // baseFartUsd/baseSolUsd = now; entryFartUsd = short entry price.
   function scenario(pos, cfg) {
+    var entryHl = cfg.entryHlFartUsd === undefined ? cfg.entryFartUsd : cfg.entryHlFartUsd;
+    var baseHl = cfg.baseHlFartUsd === undefined ? cfg.baseFartUsd : cfg.baseHlFartUsd;
     var fartNow = cfg.baseFartUsd * (1 + cfg.fartMove);
     var solNow = cfg.baseSolUsd * (1 + cfg.solMove);
+    var hlNow = baseHl * (1 + cfg.fartMove);
     var ratioNow = fartNow / solNow;
     var poolNow = poolValueUsd(pos, ratioNow, solNow);
     var baseRatio = cfg.baseFartUsd / cfg.baseSolUsd;
     var poolThen = poolValueUsd(pos, baseRatio, cfg.baseSolUsd);
-    var priceMultiple = fartNow / cfg.entryFartUsd;
+    var priceMultiple = hlNow / entryHl;
     var shortPnl = -cfg.shortNotional * (priceMultiple - 1);
     var equity = cfg.margin + shortPnl;
     var notionalNow = cfg.shortNotional * priceMultiple;
@@ -413,7 +422,7 @@
     var liquidated = equity <= maintenance;
     var equityKept = liquidated ? 0 : equity; // conservative: liquidated margin is gone
     var totalNow = poolNow + equityKept;
-    var baseEquity = cfg.margin - cfg.shortNotional * ((cfg.baseFartUsd / cfg.entryFartUsd) - 1);
+    var baseEquity = cfg.margin - cfg.shortNotional * ((baseHl / entryHl) - 1);
     var totalThen = poolThen + baseEquity;
     return {
       ratioNow: ratioNow,
@@ -440,7 +449,9 @@
       var s = scenario(pos, {
         baseFartUsd: cfg.baseFartUsd,
         baseSolUsd: cfg.baseSolUsd,
+        baseHlFartUsd: cfg.baseHlFartUsd,
         entryFartUsd: cfg.entryFartUsd,
+        entryHlFartUsd: cfg.entryHlFartUsd,
         fartMove: price / cfg.baseFartUsd - 1,
         solMove: 0,
         shortNotional: cfg.shortNotional,
@@ -530,6 +541,17 @@
     return 1 / (1 - Math.pow(1 / (1 + r), 0.5));
   }
 
+  // Loss versus rebalancing for a concentrated range, per day.
+  // sigma^2 / 8 x concentration / 365. This is an estimate, not the study
+  // calibration used in the waterfall. The data layer shows it beside the
+  // calibration so the two can be compared before one replaces the other.
+  function lvrPerDay(annualVol, rangeLow, rangeHigh) {
+    var v = Number(annualVol);
+    if (!isFinite(v) || v < 0) return null;
+    if (!(rangeLow > 0) || !(rangeHigh > rangeLow)) return null;
+    return (v * v / 8) * concentration(rangeLow, rangeHigh) / 365;
+  }
+
   return {
     MM: MM,
     clamp: clamp,
@@ -557,6 +579,7 @@
     widthSweep: widthSweep,
     waterfall: waterfall,
     netAtFee: netAtFee,
-    concentration: concentration
+    concentration: concentration,
+    lvrPerDay: lvrPerDay
   };
 });

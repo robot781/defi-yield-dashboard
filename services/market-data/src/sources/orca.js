@@ -1,0 +1,95 @@
+"use strict";
+
+/* Orca public pool API, used only for the pool fee tier.
+   The exact response shape has changed between API versions, so this adapter
+   walks the payload for an explicit fee field and fails closed when the unit
+   is ambiguous. No fee tier is better than a wrong one. */
+
+const SOURCE = "Orca pools API";
+
+const CANDIDATES = [
+  (base, address) => base + "/pools/" + encodeURIComponent(address),
+  (base, address) => base + "/pools?addresses=" + encodeURIComponent(address),
+  (base, address) => base + "/whirlpools/" + encodeURIComponent(address)
+];
+
+function walk(node, visit, depth = 0, budget = { n: 0 }) {
+  if (node === null || node === undefined) return;
+  if (budget.n++ > 5000) return;
+  if (Array.isArray(node)) {
+    for (const item of node) walk(item, visit, depth + 1, budget);
+    return;
+  }
+  if (typeof node !== "object") return;
+  visit(node);
+  if (depth >= 8) return;
+  for (const key of Object.keys(node)) walk(node[key], visit, depth + 1, budget);
+}
+
+function addressOf(obj) {
+  return obj.address || obj.poolAddress || obj.pubkey || obj.id || null;
+}
+
+/* Accept a fraction (0.01), an explicit bps field (100 -> 1%), or Orca's
+   on-chain unit for feeRate (hundredths of a basis point: 3000 -> 0.3%).
+   Reject anything outside a credible tier. The live eval prints the parsed
+   tier next to the pool's advertised tier before the snapshot is trusted. */
+function readFee(obj) {
+  const explicit = [
+    ["feeBps", 10000],
+    ["fee_bps", 10000],
+    ["feeRateBps", 10000],
+    ["fee_rate_bps", 10000]
+  ];
+  for (const [key, divisor] of explicit) {
+    if (obj[key] !== undefined && obj[key] !== null) {
+      const n = Number(obj[key]);
+      if (!Number.isFinite(n) || n < 0) continue;
+      const rate = n / divisor;
+      if (rate >= 0 && rate <= 0.2) return rate;
+    }
+  }
+  const fractional = ["feeRate", "fee_rate", "feeRateFraction"];
+  for (const key of fractional) {
+    if (obj[key] === undefined || obj[key] === null) continue;
+    const n = Number(obj[key]);
+    if (!Number.isFinite(n) || n < 0) continue;
+    let rate = n;
+    // Values above 1 are in hundredths of a basis point (1e-6), the
+    // Whirlpool account unit. Values at or below 1 are already fractions.
+    if (rate > 1) rate = rate / 1e6;
+    if (rate >= 0 && rate <= 0.2) return rate;
+  }
+  return null;
+}
+
+function findFeeRate(payload, address) {
+  let hit = null;
+  walk(payload, (obj) => {
+    if (hit !== null) return;
+    const addr = addressOf(obj);
+    if (address && addr && String(addr) !== String(address)) return;
+    const fee = readFee(obj);
+    if (fee !== null) hit = fee;
+  });
+  return hit;
+}
+
+async function fetchPoolFee(http, address, baseUrl) {
+  if (!address) throw new Error("Orca: no pool address");
+  const errors = [];
+  for (const build of CANDIDATES) {
+    const url = build(baseUrl, address);
+    try {
+      const payload = await http(url, { method: "GET" });
+      const feeRate = findFeeRate(payload, address);
+      if (feeRate !== null) return { feeRate, sourceUrl: url };
+      errors.push(url + ": no fee field in response");
+    } catch (err) {
+      errors.push(url + ": " + err.message);
+    }
+  }
+  throw new Error("Orca fee tier unavailable. " + errors.join(" | "));
+}
+
+module.exports = { SOURCE, readFee, findFeeRate, fetchPoolFee, CANDIDATES };

@@ -24,8 +24,13 @@ if (!chrome) {
   process.exit(0);
 }
 
-const pages = ["index.html", "strategy.html", "scanner.html"];
+const pages = ["index.html", "strategy.html", "scanner.html", "data.html"];
 const widths = [1440, 860, 640, 390];
+
+// Mock mode keeps every layout deterministic whether or not a snapshot exists.
+function pageUrl(page) {
+  return pathToFileURL(path.join(root, page)).href + "?mock=1";
+}
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "yd-layout-"));
 const port = 9400 + (process.pid % 200);
 
@@ -123,7 +128,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     await send("Runtime.enable");
 
     async function goto(page) {
-      await send("Page.navigate", { url: pathToFileURL(path.join(root, page)).href });
+      await send("Page.navigate", { url: pageUrl(page) });
       for (let i = 0; i < 50; i++) {
         await sleep(100);
         const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
@@ -137,7 +142,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
         width: width, height: 900, deviceScaleFactor: 1, mobile: false
       });
       for (const page of pages) {
-        await send("Page.navigate", { url: pathToFileURL(path.join(root, page)).href });
+        await send("Page.navigate", { url: pageUrl(page) });
         let state = "";
         for (let i = 0; i < 50 && state !== "complete"; i++) {
           await sleep(100);
@@ -161,7 +166,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     await send("Emulation.setDeviceMetricsOverride", {
       width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
     });
-    await send("Page.navigate", { url: pathToFileURL(path.join(root, "strategy.html")).href });
+    await send("Page.navigate", { url: pageUrl("strategy.html") });
     let state2 = "";
     for (let i = 0; i < 50 && state2 !== "complete"; i++) {
       await sleep(100);
@@ -334,7 +339,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     await send("Emulation.setDeviceMetricsOverride", {
       width: 390, height: 900, deviceScaleFactor: 1, mobile: false
     });
-    await send("Page.navigate", { url: pathToFileURL(path.join(root, "strategy.html")).href });
+    await send("Page.navigate", { url: pageUrl("strategy.html") });
     for (let i = 0; i < 50; i++) {
       await sleep(100);
       const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });
@@ -361,7 +366,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(sizes.check >= 20, "checkbox is " + sizes.check + "px");
     });
 
-    await send("Page.navigate", { url: pathToFileURL(path.join(root, "index.html")).href });
+    await send("Page.navigate", { url: pageUrl("index.html") });
     for (let i = 0; i < 50; i++) {
       await sleep(100);
       const r = await send("Runtime.evaluate", { expression: "document.readyState", returnByValue: true });

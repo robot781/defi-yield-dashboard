@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Strategy lab · Yield Desk</title>
-  <meta name="description" content="Interactive paper strategy lab for the FART/SOL hedged LP. Range, hedge, leverage and margin controls with live net APR, liquidation distance and charts. Mock data.">
+  <meta name="description" content="Interactive paper strategy lab for the FART/SOL hedged LP. Range, hedge, leverage and margin controls with projected net APR, liquidation distance and charts. Market marks follow a sourced public snapshot when one exists.">
   <link rel="stylesheet" href="css/terminal.css">
 </head>
 <body>
@@ -12,12 +12,15 @@
   <main class="wrap" id="strategy-root"></main>
   <div class="wrap" data-footer></div>
 
+  <script src="js/provenance.js"></script>
+  <script src="js/live-data.js"></script>
   <script src="js/model.js"></script>
   <script src="js/mock-data.js"></script>
-  <script src="js/chart.js"></script>
   <script src="js/paper.js"></script>
   <script src="js/presets.js"></script>
   <script src="js/paper-state.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/chart.js"></script>
   <script src="js/ui.js"></script>
   <script src="js/strategy.js"></script>
 </body>

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-fartsol",
+      "pairAddress": "FartSolOrca11111111111111111111111111111111",
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "name": "FARTCOIN",
+        "symbol": "FARTCOIN"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.0021",
+      "priceUsd": "0.132",
+      "txns": { "h24": { "buys": 100, "sells": 90 } },
+      "volume": { "h24": 52000, "h6": 12000, "h1": 2000, "m5": 200 },
+      "priceChange": { "h24": -4.5, "h6": 1.2, "h1": 0.4, "m5": 0.1 },
+      "liquidity": { "usd": 61000, "base": 230000, "quote": 485 },
+      "fdv": 13200000,
+      "marketCap": 13200000,
+      "pairCreatedAt": 1750000000000
+    },
+    {
+      "chainId": "solana",
+      "dexId": "raydium",
+      "url": "https://dexscreener.com/solana/fixture-raydium-fartsol",
+      "pairAddress": "FartSolRaydium111111111111111111111111111111",
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "name": "FARTCOIN",
+        "symbol": "FARTCOIN"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.0022",
+      "priceUsd": "0.138",
+      "volume": { "h24": 900000 },
+      "priceChange": { "h24": -3.1 },
+      "liquidity": { "usd": 250000, "base": 900000, "quote": 1980 },
+      "pairCreatedAt": 1750000000000
+    },
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-fartusdc",
+      "pairAddress": "FartUsdcOrca1111111111111111111111111111111",
+      "baseToken": { "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump", "name": "FARTCOIN", "symbol": "FARTCOIN" },
+      "quoteToken": { "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", "name": "USD Coin", "symbol": "USDC" },
+      "priceNative": "0.132",
+      "priceUsd": "0.132",
+      "volume": { "h24": 2000000 },
+      "priceChange": { "h24": -4.2 },
+      "liquidity": { "usd": 999999, "base": 5000000, "quote": 660000 },
+      "pairCreatedAt": 1750000000000
+    },
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-wifsol",
+      "pairAddress": "WifSolOrca11111111111111111111111111111111",
+      "baseToken": { "address": "EKpQGSJtjMFqKZ9KQanSqYXRcF8fBopzLHYxdM65zcjm", "name": "dogwifhat", "symbol": "WIF" },
+      "quoteToken": { "address": "So11111111111111111111111111111111111111112", "name": "Wrapped SOL", "symbol": "SOL" },
+      "priceNative": "0.0005",
+      "priceUsd": "0.031",
+      "volume": { "h24": 2100000 },
+      "priceChange": { "h24": 1.2 },
+      "liquidity": { "usd": 3400000, "base": 50000000, "quote": 27000 },
+      "pairCreatedAt": 1700000000000
+    },
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-solfart",
+      "pairAddress": "SolFartOrca11111111111111111111111111111111",
+      "baseToken": { "address": "So11111111111111111111111111111111111111112", "name": "Wrapped SOL", "symbol": "SOL" },
+      "quoteToken": { "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump", "name": "FARTCOIN", "symbol": "FARTCOIN" },
+      "priceNative": "470",
+      "priceUsd": "62.9",
+      "volume": { "h24": 10000 },
+      "priceChange": { "h24": 0.5 },
+      "liquidity": { "usd": 30000, "base": 240, "quote": 112800 },
+      "pairCreatedAt": 1750000000000
+    }
+  ]
+}

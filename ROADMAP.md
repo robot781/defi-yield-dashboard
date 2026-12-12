@@ -22,7 +22,7 @@ right first subject: the numbers can be checked against something real.
    scenario grids live in tested functions, not in prose or a model's head. The
    language model writes the model; the model constrains the answer.
 
-## Phase 0: UI and layout (December 2026, this repo)
+## Phase 0: UI and layout (December 2026, done)
 
 Static HTML/CSS/JS prototype with realistic mock data. No backend, no build step.
 
@@ -33,13 +33,39 @@ Pages:
   presets and a local paper apply.
 - `scanner.html`: parked work-in-progress page. Phase 2 returns only when it can
   price the gate from sourced data.
+- `data.html`: added in Phase 1. Every tracked field, its status, source, fetch
+  time, age and note, plus source health and the refresh commands.
 
 Done when Jakub has reviewed the layout in a browser and picked what to keep.
 Success is a clear list of layout changes, not a shipped data product.
 
-## Phase 1: FART/SOL, fully modelled (next)
+## Phase 1: FART/SOL, fully modelled (current)
 
 The goal is one strategy where every number on the page can be defended.
+
+### Live layer landed (2026-12-12)
+
+- `services/market-data/`: DexScreener pool fields, Hyperliquid marks, current
+  and 7-day funding, 30-day hourly candles and the Orca fee tier. No key, no
+  wallet. Offline fixture gate plus a live eval.
+- `contracts/market-snapshot.schema.json` and the status contract.
+- `js/live-data.js` is the generated snapshot. The committed placeholder has no
+  values until the refresh runs; every market figure then falls back to mock.
+- `js/data.js` overlays the snapshot on the paper state, validates every live
+  field, carries a failure forward as stale, and records one provenance entry
+  per displayed input.
+- `data.html` is the full field ledger: value, status, source, fetch time, age
+  and note, with source health and the refresh commands.
+- The overview, strategy page and data page carry LIVE, STALE, INPUT, MOCK and
+  MIXED badges. Live funding replaces the hand-entered assumption only while
+  "follow live funding" is on.
+- Separate pool and Hyperliquid marks: the LP uses the pool price, the short
+  PnL and liquidation distance use the Hyperliquid mark.
+
+Still open in Phase 1: our liquidity share by tick range (needs the position
+NFT), the waterfall switch from study IL to vol-implied LVR, the append-only
+paper ledger for re-centres, fees and funding, the alert path, and reproducing
+the POOL backtest identity on the same window.
 
 ### Inputs, with the contract for each
 
@@ -73,9 +99,11 @@ No keys, no wallet, no seed phrase in this repo. Read-only public endpoints only
 
 ### Deliverables
 
-- `services/pool-data/`: Orca and Hyperliquid adapters with typed outputs.
+- `services/market-data/`: Orca, DexScreener and Hyperliquid adapters with typed
+  outputs. Landed.
 - `services/strategy-model/`: the deterministic engine, with the same identities
-  as `POOL/backtest_strategy.py` and `POOL/optimizer/sim.py`.
+  as `POOL/backtest_strategy.py` and `POOL/optimizer/sim.py`. The engine is in
+  `js/model.js` for now; moving it behind a service contract is next.
 - `services/paper-ledger/`: every re-centre, fee accrual, funding payment and
   margin change, append-only.
 - UI wired to the services. Mock tags removed only where a source is live.

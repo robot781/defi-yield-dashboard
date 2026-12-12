@@ -1,28 +1,75 @@
-# Yield Desk (prototype)
+# Yield Desk
 
 A paper yield manager for DeFi strategies. One strategy today: the FART/SOL
 concentrated LP on Orca, hedged with a Hyperliquid FART short.
 
-Every number is either deterministic math or a labelled mock. The page never
-pretends to be live: the header says PAPER / MOCK PRICE, every position panel
-carries the same label, and the equity history says MOCK HISTORY.
+The dashboard has two layers. The deterministic model turns strategy terms into
+net yield and liquidation distance. A free-source market-data service supplies
+the public marks, funding and pool fields. Every displayed value carries a
+status: **LIVE** with source and timestamp, **STALE**, **INPUT** for a
+hand-entered strategy term, **MOCK** for a synthetic placeholder, or **MIXED**
+for a derived value whose inputs disagree. No number changes status without a
+visible reason.
 
 ## Open it
 
-No build step, no server, no wallet.
-
 ```bash
+# from the repo root, with network access, to refresh the market snapshot
+node services/market-data/snapshot.js
+
+# then open the static pages
 start index.html          # Windows
 # or double-click index.html
 ```
+
+No build step, no server, no wallet. The pages load local CSS and classic
+scripts, so they work from `file://`. If no snapshot has been generated, every
+market figure falls back to a labelled mock and the data status page says why.
+Use `?mock=1` to force mock mode for a deterministic demo.
 
 Pages:
 
 | File | What it is |
 |---|---|
-| `index.html` | Paper book. Strategy table, the applied paper position, equity curve. |
-| `strategy.html` | Strategy lab. Sliders and switches for every model knob, live net APR, liquidation distance, P&L and risk charts, presets and apply. |
+| `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
+| `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, presets and apply, provenance badges. |
 | `scanner.html` | Parked. Work in progress while the first position gets honest. |
+| `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
+
+## Live data
+
+`services/market-data/` fetches from free public endpoints, with no key and no
+wallet:
+
+- **DexScreener** for the Orca FARTCOIN/SOL pool: identity, FART price, SOL
+  price, TVL, 24h volume, 24h change.
+- **Hyperliquid** for FART and SOL marks, current and 7-day funding, and 30-day
+  hourly candles. Volatility is computed from the candles.
+- **Orca** for the pool fee tier. The adapter fails closed if the API shape is
+  unknown.
+
+Outputs:
+
+- `js/live-data.js` is the committed snapshot the pages load.
+- `data/market-snapshot.json` is an ignored audit copy.
+
+Failure behavior:
+
+- A source error carries the previous value forward as **STALE** and puts the
+  error in the field note.
+- With no previous value, the field stays **MOCK** and the error is attached.
+- A live value older than its freshness budget becomes **STALE** in the UI.
+- The snapshot script never writes a live value without a source and timestamp.
+
+The browser scripts make no network calls. They read the generated snapshot, so
+the pages stay deterministic and work offline.
+
+```bash
+node services/market-data/snapshot.js --dry-run
+node services/market-data/snapshot.js --fixture services/market-data/test/fixtures --dry-run
+node services/market-data/test/snapshot.test.js
+node services/market-data/test/eval-live.js
+```
 
 ## What is paper, what is mock
 
@@ -31,117 +78,114 @@ Pages:
 
 `js/paper-state.js` is a generated mirror of that JSON. A page opened from
 `file://` cannot fetch a local JSON file, so the mirror is loaded as a classic
-script. `node tools/build-paper-state.js` regenerates both files from one source
-object, and `tests/paper.test.js` fails if they drift.
+script. `node tools/build-paper-state.js` regenerates both files from one
+source object, and `tests/paper.test.js` fails if they drift.
 
-Real, deterministic math:
+`js/data.js` resolves the snapshot against the paper state. It rejects a live
+field without a source or timestamp, turns an old value stale, keeps a failed
+source on its labelled fallback, and records one provenance entry per displayed
+input. It never overwrites a hand-entered strategy term, except live funding,
+and only while "follow live funding" is on.
 
-- CLMM token amounts, pool value and composition.
-- Liquidation price and distance from margin, notional and maintenance margin.
-- The required margin ratio for a given price move.
-- Budget split from capital, LP share, hedge ratio and leverage.
-- Re-centre trigger rules and their effect on the projected re-centre count.
-- Hedge coverage drift, rebalance trigger and rebalance cost.
-- Fee and IL assumptions scaled by range width from the paper calibration.
-- The annual projection, margin plan and width/leverage sweeps.
-- Paper mark-to-market.
+Live-capable: pool venue, pair and account, FART and SOL pool prices, pool TVL,
+24h volume and 24h change, pool fee tier and pool-wide fee yield, Hyperliquid
+FART and SOL marks, current and 7-day funding, 30-day volatility.
 
-Mock, labelled on screen:
+Input: pool deposit, entry prices, range, short notional, margin, reserve,
+capital, maintenance margin, study window, observed move, tail probabilities,
+fee and IL calibrations, re-centre and hedge assumptions.
 
-- FART and SOL prices, the fixed mark timestamp and the 61-day equity history.
-- Fee yield, funding, time in range, re-centre cost and other costs.
-- Tail risk impacts and probabilities.
-- The paper accruals (fees earned, funding, re-centre cost).
+Mock: paper accruals, the equity history, the re-centre log, the other scanner
+rows, and every tail probability.
 
-No keys, no wallet, no orders, no live API. Nothing in this repo can trade.
+Not wired: our liquidity share by tick range (needs the position NFT) and the
+vol-implied LVR in the waterfall (Jakub's decision).
+
+## The first strategy
+
+FART/SOL concentrated LP on Orca, hedged with a FART short on Hyperliquid.
+
+- $10,000 pool, -2%/+8% range around the FART/SOL ratio, 79% FART / 21% SOL at
+  entry.
+- $10,000 short notional, $3,333 margin (33.3% margin ratio), 5% maintenance.
+- Liquidation at FART +27.0% from entry. Distance from now is measured against
+  the Hyperliquid FART mark, not the pool price.
+- The observed +22.5% one-hour move on 2025-11-26 leaves a 4.7% buffer at 33%
+  margin; at 25% margin it liquidates.
+- The waterfall uses the study's fee and IL calibration. Funding follows the
+  live 7-day mean when a snapshot exists. The vol-implied LVR estimate is shown
+  next to the calibration and is deliberately not wired into net APR.
+
+The position terms come from Jakub's live setup notes
+(`POOL/CONVERSATION_2026-10-09.md`) and the Nov 2026 range study
+(`POOL/optimizer/README.md`). Those source folders are read-only and are not part
+of this repo.
 
 ## The model
 
-`js/model.js` is dependency-free and runs in the browser and in Node.
+`js/model.js` is dependency-free and runs in the browser and in Node. It contains:
 
-`js/paper.js` marks the paper state and opens a new paper position from the
-controls. `js/chart.js` builds the three SVG charts. `js/presets.js` handles
-named presets and the local paper override in `localStorage`.
+- CLMM token amounts and pool value for a concentrated range.
+- Position composition from an entry state.
+- Liquidation with margin ratio and maintenance margin, not a naive "3x" rule.
+- Instant scenario shocks from the current price, with separate pool and
+  Hyperliquid marks for the hedge.
+- The annual waterfall and fee-level sensitivity.
+- LVR from annual volatility and range width (`lvrPerDay`).
+- Re-centre triggers, hedge coverage drift, budget split and margin plans.
 
-The paper state and the strategy controls share one mapping
-(`YDPaper.projectionConfig`), so the overview and the lab cannot disagree.
-
-## One honest number change
-
-The old prototype charged $620/yr for range re-centres. Its own mock log showed
-20 re-centres in 153 days at about $23.60 each, which is roughly 48 re-centres
-and $1,188 per year. The projection now uses the log and also prices hedge
-rebalances: coverage has drifted from 127% at entry to 111% now, so a rebalance
-is due and the forward cost is about $38/yr.
-
-The default paper config therefore nets **34.3% / $5,138 per year**, not the old
-38.3% / $5,743. The difference is the missing re-centre and hedge costs, now
-priced. The projection is anchored to the paper -2%/+8% calibration and does not
-re-base when a config is applied.
+`js/provenance.js` is the status contract. `js/data.js` overlays the generated
+snapshot on the paper state and records one field record per displayed input.
+`js/ui.js` builds the shared shell, navigation, footer and status badges on every
+page. `css/terminal.css` is the single stylesheet.
 
 ## Tests
 
 ```bash
-node tests/model.test.js      # 31 gate tests
-node tests/paper.test.js      # 14 paper engine checks, including the JSON mirror
-node tests/presets.test.js    # 9 preset and storage checks
-node tests/chart.test.js      # 11 SVG geometry checks
-node tests/pages.test.js      # 14 static page and honesty checks
-node tests/render.test.js     # 11 headless Chrome DOM checks, skips without Chrome
-node tests/layout.test.js     # 20 browser checks at 1440/860/640/390 and controls
+node tests/model.test.js       # identities, liquidation, projection, LVR
+node tests/paper.test.js       # paper engine, split marks, JSON mirror
+node tests/presets.test.js     # presets and storage
+node tests/chart.test.js       # SVG geometry
+node tests/data.test.js        # overlay, freshness, rejection, split marks
+node tests/pages.test.js       # links, order, provenance shell, no secrets
+node tests/render.test.js      # headless Chrome DOM smoke, skips without Chrome
+node tests/layout.test.js      # 1440/860/640/390 + browser controls/presets
+node services/market-data/test/snapshot.test.js  # offline service gate
+node services/market-data/test/eval-live.js      # live network eval
 ```
 
-The model tests cover the identities the dashboard depends on, plus liquidation
-helpers, allocation, re-centre triggers, hedge coverage and rebalance cost,
-range-scaled assumptions, projection, margin plan, scenario paths and sweeps.
-The browser tests move a real slider, check that the projection, chart path and
-hedge action change, save a preset, apply the selected preset to the paper
-position, verify auto-deleverage, reload the page and confirm the same
-projection and trigger settings, check that the overview agrees, verify reset,
-check 44px phone controls and read the current mock marks.
-
-## How the strategy page is meant to be used
-
-- Every control recalculates on input. There is no submit button.
-- The top row is the projection; the applied paper position is a separate panel.
-- Range and hedge trigger controls feed the projected re-centre count, hedge
-  drift and annual cost, not just a label.
-- The safety panel prices the failure that hurt before: a FART spike while the
-  short is close to liquidation. Moving the LP range does not move the short
-  liquidation price.
-- The charts show instant P&L against FART price and the risk/return trade-off
-  of range width. The overview shows the current FART and SOL mock marks.
-- Presets live in this browser only. Apply uses the selected preset, or the
-  current controls when "Current paper config" is selected, restarts the paper
-  position at the current mock mark, applies auto-deleverage when enabled,
-  records the cut with an AUTO-DELEVERAGED badge and writes the state locally.
-  Reset restores `data/paper-position.json`.
+The browser suites use `?mock=1`, so a generated live snapshot cannot make them
+flaky. The live path is covered by `tests/data.test.js` and the service eval.
 
 ## Structure
 
 ```
-index.html, strategy.html, scanner.html
-css/terminal.css          single stylesheet, variant B terminal look
-js/model.js               deterministic math
-js/paper.js               paper engine and control mapping
-js/chart.js               SVG charts
-js/presets.js             localStorage presets and paper override
-js/paper-state.js         generated mirror of data/paper-position.json
-js/ui.js                  shared masthead, nav, footer, formatters
-js/overview.js, js/strategy.js, js/scanner.js
-data/paper-position.json  canonical paper state
+index.html, strategy.html, scanner.html, data.html
+css/terminal.css                    single stylesheet, terminal design
+js/provenance.js                    status contract and badges
+js/live-data.js                     generated snapshot (committed)
+js/data.js                          overlay, fallback, derived views, ledger
+js/model.js                         deterministic math
+js/mock-data.js                     fallback inputs
+js/paper.js                         paper engine and control mapping
+js/paper-state.js                   generated mirror of data/paper-position.json
+js/chart.js                         SVG charts
+js/presets.js                       localStorage presets and paper override
+js/ui.js                            shared shell, formatters, status helpers
+js/overview.js, js/strategy.js, js/scanner.js, js/data-page.js
+services/market-data/               fetch adapters, schema, CLI, tests, fixtures
+contracts/                          snapshot JSON Schema and status contract
+data/paper-position.json            canonical paper state
 tools/build-paper-state.js
 tests/
-ROADMAP.md, STATUS.md
 variants/A, variants/B, variants/C   design references, B is the deployed look
+ROADMAP.md, STATUS.md
 ```
-
-Phase 1 moves the data adapters and the engine into `services/`, one concern per
-directory, with contracts and independent test suites. The static UI stays a
-separate app.
 
 ## Rules
 
 - No secrets, keys, wallet seeds or real wallet addresses in this repo or the UI.
-- Mock values stay labelled until a live source replaces them.
+- Public market identifiers only: token mints and pool accounts.
+- Mock values stay labelled until a sourced value replaces them. Inputs stay
+  labelled as inputs; they are not market data.
 - Small commits. Do not push unless Jakub asks.

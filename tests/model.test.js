@@ -347,4 +347,22 @@ ok("width sweep: wider range lowers out-of-range risk", () => {
   }
 });
 
+ok("vol-implied LVR is about 1.43%/day at 100% vol for the paper range", () => {
+  near(M.concentration(0.98, 1.08), 41.666, 0.01);
+  near(M.lvrPerDay(1, 0.98, 1.08), 0.014269, 0.000003);
+  near(M.lvrPerDay(1, 0.98, 1.08) * 100, 1.427, 0.003);
+  assert.strictEqual(M.lvrPerDay(-1, 0.98, 1.08), null);
+  assert.strictEqual(M.lvrPerDay(1, 1.08, 0.98), null);
+});
+
+ok("a separate short entry and Hyperliquid mark move only the hedge", () => {
+  const cfg = baseCfg({ entryHlFartUsd: 0.14, markHlFartUsd: 0.15 });
+  const a = M.allocation(cfg);
+  near(a.liqPrice, 0.14 * (1 + a.liqMove), 1e-12);
+  near(a.liqDistanceFromNow, a.liqPrice / 0.15 - 1, 1e-12);
+  const p = M.projection(cfg);
+  near(p.liq.moveFromNow, a.liqPrice / 0.15 - 1, 1e-12);
+  near(p.allocation.entryFartLegUsd, a.entryFartLegUsd, 1e-9);
+});
+
 console.log("\n" + n + " tests passed");
