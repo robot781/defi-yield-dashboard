@@ -102,6 +102,9 @@ ok("strategy controls render with values, outputs and charts", () => {
   assert.ok(/id="pnl-chart"[^>]*>\s*<svg/.test(main), "PnL chart did not render");
   assert.ok(/id="risk-chart"[^>]*>\s*<svg/.test(main), "risk chart did not render");
   assert.ok(/id="out-net-pct"[^>]*>[-0-9.]+</.test(main), "net APR did not render");
+  assert.ok(/Jakub's original/.test(main), "Jakub's original preset missing");
+  assert.ok(/Re-centre log/.test(main), "re-centre log missing");
+  assert.ok(/Below range/.test(main), "below-range readout missing");
   assert.ok(!/\bNaN\b|>undefined</.test(main), "controls rendered a broken value");
 });
 
@@ -111,6 +114,9 @@ ok("overview renders the strategy table, paper position and equity chart", () =>
   assert.ok(/class="term-table strategy-table"/.test(main), "strategy table missing");
   assert.ok(/FART\/SOL hedged LP/.test(main), "strategy row missing");
   assert.ok(/id="paper-position-body"|paper-cell/.test(main), "paper position missing");
+  assert.ok(/Below range/.test(main), "below-range readout missing");
+  assert.ok(/IL estimate/.test(main) && /Hedge total/.test(main), "engine PnL lines missing");
+  assert.ok(/Re-centre log/.test(main), "re-centre log missing");
   assert.ok(/<svg/.test(main), "equity chart missing");
   assert.ok(/MOCK PRICE/.test(main), "mock price label missing");
   assert.ok(/Market inputs/.test(main), "market inputs strip missing");

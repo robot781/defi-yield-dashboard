@@ -1,0 +1,39 @@
+{
+  "schema": "yd.paper-engine/1",
+  "strategyId": "fart-sol-hedged-lp",
+  "params": {
+    "capitalUsd": 15000,
+    "poolUsd": 10000,
+    "leverage": 3,
+    "mm": 0.16666666666666666,
+    "below": 0.02,
+    "above": 0.08,
+    "recentreHours": 3,
+    "swapCost": 0.003,
+    "taker": 0.00045,
+    "compound": false,
+    "fundingApr": 0,
+    "tickMinutes": 10
+  },
+  "feed": {
+    "snapshotFile": "js/live-data.js",
+    "marketDataCommand": ["node", "services/market-data/snapshot.js"],
+    "refresh": true,
+    "maxStaleMs": 900000,
+    "refreshTimeoutMs": 60000,
+    "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "orcaPoolUrl": "https://api.orca.so/v2/solana/pools/Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
+    "timeoutMs": 15000,
+    "retries": 1
+  },
+  "stateFile": "data/paper-engine-state.json",
+  "eventsFile": "data/paper-events.jsonl",
+  "paperStateFile": "data/paper-position.json",
+  "paperScriptFile": "js/paper-state.js",
+  "lockFile": "data/paper-engine.lock",
+  "replay": {
+    "feeApr": 0.3,
+    "start": 0,
+    "count": 721
+  }
+}

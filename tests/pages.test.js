@@ -158,8 +158,13 @@ ok("the paper state file parses and carries the paper labels", () => {
   const state = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
   assert.strictEqual(state.schemaVersion, 1);
   assert.strictEqual(state.label, "PAPER");
-  assert.strictEqual(state.priceSource, "MOCK");
-  assert.ok(Array.isArray(state.history) && state.history.length > 2);
+  assert.ok(["LIVE", "STALE", "MOCK"].indexOf(state.priceSource) >= 0, state.priceSource);
+  assert.ok(Array.isArray(state.history) && state.history.length >= 1);
+  if (state.engine) {
+    assert.ok(state.engine, "live paper state needs an engine block");
+    assert.strictEqual(state.engine.triggerHours, 3);
+    assert.ok(state.marks.ratio > 0);
+  }
 });
 
 ok("the deterministic modules do not touch the DOM or the network", () => {

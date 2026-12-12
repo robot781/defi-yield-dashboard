@@ -846,6 +846,11 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 
 .paper-kv-row small {display: block; margin-top: 2px; color: var(--muted); font-size: 9px;}
 
+.recentre-log {margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border);}
+.recentre-log .label {margin-bottom: 6px;}
+.recentre-log .term-table th,
+.recentre-log .term-table td {font-size: 10px; padding: 7px 8px;}
+
 .range-track.compact {margin: 26px 0 28px;}
 
 .range-track.compact .marker-now {top: -6px; height: 19px; background: var(--amber);}

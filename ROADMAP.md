@@ -77,10 +77,27 @@ The goal is one strategy where every number on the page can be defended.
   2.2h, volume-spike half-life 1.3h, no measurable TVL response at daily
   resolution.
 
+### Live paper engine (2026-12-12)
+
+- `services/paper-engine/` runs Jakub's real rules on the live ratio: open at
+  the current ratio, wait above the range, re-centre after 3 consecutive hours
+  below, resize the short to the pool at every re-centre, fees not compounded.
+- Fees accrue from Orca's cumulative fee-growth counters while in range; the
+  fallback is our verified share of the pool's 24h fee yield. Gaps never invent
+  fees or hours.
+- `data/paper-position.json` and `js/paper-state.js` are engine-owned. The
+  overview and strategy page show the live range, hours below vs the 3h trigger,
+  fees, IL, hedge PnL, net and the re-centre log. The retired mock builder is
+  kept only as a test fixture.
+- `test/replay.test.js` reproduces `POOL/backtest_strategy.py` on two hourly
+  slices: re-centre count exact, fees, costs, PnL and injected collateral within
+  1e-6. The engine's `mm` is the backtest's 16.7%, not the old 5% placeholder.
+- The strategy preset "Jakub's original" is the default: $10k pool, -2%/+8%,
+  3x short, 3-hour confirmation.
+
 Still open in Phase 1: our liquidity share by tick range (needs the position
-NFT), the waterfall switch from study IL to vol-implied LVR, the append-only
-paper ledger for re-centres, fees and funding, the alert path, and reproducing
-the POOL backtest identity on the same window.
+NFT), the waterfall switch from study IL to vol-implied LVR, the alert path,
+and start the paper-engine scheduled task (command in `STATUS.md`).
 
 ### Inputs, with the contract for each
 
@@ -107,8 +124,9 @@ No keys, no wallet, no seed phrase in this repo. Read-only public endpoints only
   a price trigger, so the live -2%/+8% setup and the study's -5%/+5% can be
   compared directly. The default preset still reproduces the live setup.
 - Gate: enter only when expected fees >= 2x expected LVR. Log every GO/WAIT.
-- Liquidation: maintenance 5% of notional at the 10x tier, margin ratio rule
-  >= 40%, top-up plan. Reproduce the 2025-11-26 +22.5% one-hour move.
+- Liquidation: maintenance 16.7% = `1 / (2 * 3x)` from the backtest, margin
+  ratio rule >= 40%, top-up plan. The dashboard model can still price a 5% tier
+  for other leverage choices. Reproduce the 2025-11-26 +22.5% one-hour move.
 - Waterfall lines: fees, IL/LVR, rebalance, slippage, funding, transfers. The
   hedge PnL is a memo line, not yield.
 
@@ -119,14 +137,16 @@ No keys, no wallet, no seed phrase in this repo. Read-only public endpoints only
 - `services/strategy-model/`: the deterministic engine, with the same identities
   as `POOL/backtest_strategy.py` and `POOL/optimizer/sim.py`. The engine is in
   `js/model.js` for now; moving it behind a service contract is next.
-- `services/paper-ledger/`: every re-centre, fee accrual, funding payment and
-  margin change, append-only.
+- `services/paper-engine/`: every re-centre, fee accrual, funding payment and
+  margin change, append-only. Landed 2026-12-12 with a state file, event log and
+  a single scheduled command.
 - UI wired to the services. Mock tags removed only where a source is live.
 - Alert path: margin ratio below 40%, price within 10% of liquidation, range exit.
 
 ### Acceptance and measurable outcomes
 
 - Reproduce the POOL backtest P&L identity on the same window within 0.01%.
+  Landed 2026-12-12: two slices, fees/costs/PnL/injected within 1e-6.
 - Reproduce the observed +22.5% hour and show the liquidation buffer for any
   margin ratio, including the 25% case that dies.
 - Zero displayed numbers without a source tag and timestamp.

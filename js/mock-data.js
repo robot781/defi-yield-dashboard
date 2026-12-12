@@ -32,6 +32,9 @@
     ratioVolAnnual: 1.02
   };
 
+  // Legacy -2%/+8% fixture used by the model gate tests. The deployed paper
+  // position is engine-owned and opens at the live ratio; no page reads this
+  // object for the live view.
   var position = {
     name: "FART/SOL hedged LP",
     venue: "Orca Whirlpool + Hyperliquid FART short",

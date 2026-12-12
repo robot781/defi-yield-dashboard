@@ -1,7 +1,7 @@
-/* Paper engine checks: node tests/paper.test.js
-   The paper state is the only live-looking object in phase 1. It is a JSON file,
-   mirrored into js/paper-state.js for file:// pages. These tests keep the mirror
-   honest and the mark-to-market arithmetic exact. */
+/* Paper checks: node tests/paper.test.js
+   data/paper-position.json is engine-owned and mirrored into js/paper-state.js
+   for file:// pages. These tests keep the mirror honest and the mark-to-market
+   arithmetic exact, with the fixed -2%/+8% golden state pinned as a fixture. */
 const assert = require("assert");
 const fs = require("fs");
 const path = require("path");
@@ -9,7 +9,10 @@ const M = require("../js/model.js");
 const P = require("../js/paper.js");
 
 const root = path.resolve(__dirname, "..");
-const state = JSON.parse(fs.readFileSync(path.join(root, "data", "paper-position.json"), "utf8"));
+// The deployed position is engine-owned; these numeric checks stay pinned to
+// the fixed -2%/+8% golden state.
+const liveState = JSON.parse(fs.readFileSync(path.join(root, "data", "paper-position.json"), "utf8"));
+const state = JSON.parse(fs.readFileSync(path.join(root, "services", "paper-engine", "test", "fixtures", "legacy-paper-state.json"), "utf8"));
 const mirror = fs.readFileSync(path.join(root, "js", "paper-state.js"), "utf8");
 
 let n = 0;
@@ -21,11 +24,35 @@ function near(a, b, eps, what) {
 ok("js/paper-state.js is the same object as data/paper-position.json", () => {
   const m = mirror.match(/window\.YDPaperState = ([\s\S]*);\s*$/);
   assert.ok(m, "mirror is not a window.YDPaperState assignment");
-  assert.deepStrictEqual(JSON.parse(m[1]), state);
+  assert.deepStrictEqual(JSON.parse(m[1]), liveState);
 });
 
 ok("paper state validates", () => {
   assert.deepStrictEqual(P.validateState(state), []);
+  assert.deepStrictEqual(P.validateState(liveState), []);
+});
+
+ok("the deployed paper state is engine-owned and marked live", () => {
+  assert.ok(liveState.engine, "live state has no engine block");
+  assert.strictEqual(liveState.engine.mode, "live");
+  assert.strictEqual(liveState.engine.triggerHours, 3);
+  assert.ok(["LIVE", "STALE"].indexOf(liveState.priceSource) >= 0, liveState.priceSource);
+  assert.strictEqual(liveState.config.confirmHours, 3);
+  near(liveState.config.rangeLow, liveState.config.entryRatio * 0.98, 1e-12);
+  near(liveState.config.rangeHigh, liveState.config.entryRatio * 1.08, 1e-12);
+});
+
+ok("the deployed paper state marks to the engine equity identity", () => {
+  const s = P.snapshot(liveState);
+  const a = liveState.accruals || {};
+  const eq = liveState.config.capitalUsd +
+    (s.pool.valueUsd - liveState.config.poolUsd) +
+    s.short.unrealisedPnlUsd +
+    (a.feesEarnedUsd || 0) + (a.fundingReceivedUsd || 0) -
+    (a.recentreCostUsd || 0) + (a.realisedPnlUsd || 0) + (a.injectedUsd || 0);
+  near(s.equityUsd, eq, 0.02);
+  near(s.netPnlUsd, eq - liveState.config.capitalUsd - (a.injectedUsd || 0), 0.02);
+  near(s.hoursBelowRange, liveState.engine.below.hours, 1e-12);
 });
 
 ok("validateState names a broken range instead of silently pricing it", () => {

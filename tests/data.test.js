@@ -17,7 +17,11 @@ const NOW = Date.parse("2026-12-12T10:00:00.000Z");
 const ISO = new Date(NOW).toISOString();
 const OLD = new Date(NOW - 60 * 60 * 1000).toISOString();
 const STATUSES = ["live", "stale", "input", "mock", "mixed"];
-const state = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/paper-position.json"), "utf8"));
+// Fixed golden state for the arithmetic checks. The deployed paper state is
+// engine-owned and moves with the live ratio; its contract is checked in
+// tests/paper.test.js and services/paper-engine/test/.
+const state = JSON.parse(fs.readFileSync(path.join(__dirname, "../services/paper-engine/test/fixtures/legacy-paper-state.json"), "utf8"));
+const liveState = JSON.parse(fs.readFileSync(path.join(__dirname, "../data/paper-position.json"), "utf8"));
 
 let n = 0;
 function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
@@ -309,6 +313,17 @@ ok("the committed live-data.js is either an honest placeholder or a labelled sna
       assert.ok(f.status === "live" || f.status === "stale", key + " has an invalid status");
     });
   }
+});
+
+ok("engine outputs go stale when the engine stops ticking", () => {
+  const live = JSON.parse(JSON.stringify(liveState));
+  live.engine.lastTickAt = new Date(NOW - 3 * 24 * 60 * 60 * 1000).toISOString();
+  const data = resolve(live, liveSnapshot(), { now: NOW, mock });
+  assert.strictEqual(data.fields["paper.accruals.feesEarnedUsd"].status, "stale");
+  assert.strictEqual(data.fields["paper.accruals.ilUsd"].status, "stale");
+  assert.strictEqual(data.fields["paper.engine.hoursBelow"].status, "stale");
+  assert.strictEqual(data.fields["paper.engine.lastTickAt"].status, "stale");
+  assert.ok(/freshness budget/.test(data.fields["paper.engine.hoursBelow"].note));
 });
 
 console.log("\n" + n + " data checks passed");

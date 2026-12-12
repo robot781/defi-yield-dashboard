@@ -1,0 +1,15 @@
+{
+  "name": "@yield-desk/paper-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Live paper engine for Jakub's FART/SOL hedged LP. Re-centres below range after three hours, resizes the short, accrues Orca fees. No key, no wallet.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "tick": "node run.js",
+    "replay": "node run.js --replay",
+    "test": "node test/engine.test.js && node test/state.test.js && node test/feed.test.js && node test/cli.test.js && node test/replay.test.js",
+    "eval": "node test/eval-live.js"
+  }
+}

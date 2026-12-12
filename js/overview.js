@@ -21,6 +21,9 @@
   var proj = YDPaper.projection(state);
   var activeOverride = !!override;
   var cut = state.config.autoDeleveredFromNotional;
+  var engine = state.engine || null;
+  var engineAt = engine && engine.lastTickAt ? engine.lastTickAt.slice(0, 16).replace("T", " ") + " UTC" : null;
+  var recentreLog = (state.recentres || []).slice().reverse().slice(0, 6);
 
   var usd = function (n, o) { return UI.fmtUsd(n, o); };
   var pct = function (n, o) { return UI.fmtPct(n, o); };
@@ -55,6 +58,18 @@
     : markStatus === "stale" ? "paper-badge--stale"
     : markStatus === "mixed" ? "paper-badge--mixed" : "paper-badge--price";
   var statusKind = data.hasLiveSnapshot ? (data.status.mode === "live-stale" ? "stale" : "live") : "mock";
+  function marksLabel() {
+    if (!data.hasLiveSnapshot) return "PAPER / MOCK PRICE";
+    if (markStatus === "stale" || data.status.mode === "live-stale") return "PAPER / STALE MARKS";
+    if (markStatus === "mixed") return "PAPER / MIXED MARKS";
+    return "PAPER / LIVE MARKS";
+  }
+  function marksMeta() {
+    if (!data.hasLiveSnapshot) return "Mock marks";
+    if (markStatus === "stale" || data.status.mode === "live-stale") return "Stale marks";
+    if (markStatus === "mixed") return "Mixed marks";
+    return "Live marks";
+  }
   var snapshotLine = data.hasLiveSnapshot
     ? "Snapshot " + (field("market.asOf") ? data.formatValue("timestamp", field("market.asOf").value) : "n/a") + " / " +
       data.counts.live + " live, " + data.counts.stale + " stale, " + data.counts.mock + " mock"
@@ -62,7 +77,7 @@
 
   UI.init("overview", {
     data: data,
-    meta: ["Paper book", data.hasLiveSnapshot ? "Live marks" : "Mock marks"],
+    meta: ["Paper book", marksMeta()],
     footer: {
       right: "One strategy / local paper state"
     }
@@ -83,7 +98,7 @@
       "</div>" +
       '<div class="identity-status">' +
         '<div class="status-line ' + statusKind + '"><span class="status-dot" aria-hidden="true"></span><span>' + rangeText + "</span></div>" +
-        '<div class="mock-status">' + (data.hasLiveSnapshot ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + "</div>" +
+        '<div class="mock-status">' + marksLabel() + "</div>" +
       "</div>" +
     "</section>" +
 
@@ -175,14 +190,14 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="position-title">' +
-      '<div class="sec-head"><span class="sec-index">02</span><h2 id="position-title">Paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (data.hasLiveSnapshot ? "PAPER / LIVE MARKS / " : "PAPER / MOCK PRICE / ") + esc(state.marks.asOf || "") + "</span></div>" +
+      '<div class="sec-head"><span class="sec-index">02</span><h2 id="position-title">Paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + marksLabel() + " / " + esc(state.marks.asOf || "") + "</span></div>" +
       '<div class="panel">' +
         '<div class="paper-head">' +
           '<span class="paper-badge">PAPER</span>' +
           '<span class="paper-badge ' + priceBadgeClass + '">' + priceBadge + "</span>" +
           (activeOverride ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
           (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
-          '<span class="paper-head-note">' + state.strategy.name + " / opened " + started + " / pool FART " + price(state.marks.poolFartUsd, 5) + " / SOL " + price(state.marks.poolSolUsd, 2) + " / HL FART " + price(state.marks.hlFartUsd, 5) + " / " + esc(state.marks.asOf || "") + " / " + esc(state.marks.source || "MOCK") + "</span>" +
+          '<span class="paper-head-note">' + state.strategy.name + " / opened " + started + " / pool FART " + price(state.marks.poolFartUsd, 5) + " / SOL " + price(state.marks.poolSolUsd, 2) + " / HL FART " + price(state.marks.hlFartUsd, 5) + " / " + esc(state.marks.asOf || "") + " / " + esc(state.marks.source || "MOCK") + (engineAt ? " / engine " + esc(engineAt) : "") + "</span>" +
         "</div>" +
         '<div class="paper-grid">' +
           '<div class="paper-cell paper-cell--wide">' +
@@ -212,27 +227,48 @@
           "</div>" +
           '<div class="paper-cell">' +
             '<div class="label">Paper PnL</div>' +
-            '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true }) + '<small>' + pct(s.netPct, { sign: true }) + " since open</small></div>" +
-            '<div class="kv"><span>Pool mark</span><b>' + usd(s.pool.pnlUsd, { sign: true }) + "</b></div>" +
-            '<div class="kv"><span>Short mark</span><b>' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
-            '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true }) + "</b></div>" +
-            '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true }) + "</b></div>" +
-            '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true }) + " / " + s.recentres + " events</b></div>" +
+            '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true, decimals: 2 }) + '<small>' + pct(s.netPct, { sign: true }) + " since open</small></div>" +
+            '<div class="kv"><span>Pool mark</span><b>' + usd(s.pool.pnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>Short mark</span><b>' + usd(s.short.unrealisedPnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>IL estimate</span><b class="red">' + usd(s.ilUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>Hedge total</span><b class="' + (s.hedgePnlUsd >= 0 ? "green" : "red") + '">' + usd(s.hedgePnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+            '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true, decimals: 2 }) + " / " + s.recentres + " events</b></div>" +
+            (engine ? '<div class="kv"><span>Below range</span><b class="' + (engine.below && engine.below.side === "low" ? "red" : "green") + '">' + s.hoursBelowRange.toFixed(1) + "h / " + s.recentreTriggerHours + "h trigger</b></div>" : "") +
+            (s.injectedUsd > 0 ? '<div class="kv"><span>External top-up</span><b class="warn">' + usd(s.injectedUsd, { decimals: 2 }) + "</b></div>" : "") +
             '<div class="kv"><span>Reserve / idle</span><b>' + usd(s.reserveUsd) + "</b></div>" +
           "</div>" +
         "</div>" +
-        '<div class="panel-foot">' + (data.hasLiveSnapshot
-          ? "Marks and funding are from a timestamped public snapshot. Paper accruals, entry terms and the fee/IL calibration are inputs or mock. No order was sent and no wallet is connected."
-          : "Marked from a fixed mock snapshot. No order was sent, no wallet is connected, and fees and funding are accrued assumptions, not exchange statements.") +
+        (engine
+          ? '<div class="recentre-log"><div class="label">Re-centre log</div>' +
+            (recentreLog.length
+              ? '<div class="term-table-wrap"><table class="term-table"><thead><tr><th>Date</th><th>Rule</th><th class="num">Ratio</th><th class="num">Cost</th></tr></thead><tbody>' +
+                recentreLog.map(function (r) {
+                  return "<tr><td>" + esc(r.date) + '</td><td data-label="Rule">' + esc(r.reason) + '</td><td class="num" data-label="Ratio">' + ratio(r.ratio) + '</td><td class="num" data-label="Cost">' + usd(r.costUsd, { decimals: 2 }) + "</td></tr>";
+                }).join("") +
+                "</tbody></table></div>"
+              : '<p class="panel-note">No re-centres yet. The engine re-centres only after three consecutive hours below the range; while the ratio is above it, the engine waits.</p>') +
+            "</div>"
+          : "") +
+        '<div class="panel-foot">' + (engine && data.hasLiveSnapshot
+          ? "Marks come from a timestamped public snapshot, refreshed on each engine tick (10 min); between ticks the badge turns stale. Fees accrue from Orca fee growth, IL and the hedge are marked from the same snapshot, and every re-centre is logged with its cost. No order was sent and no wallet is connected."
+          : engine
+            ? "Mock mode requested. Market marks are labelled mock; the accruals and re-centre log are from the last live engine tick."
+            : (data.hasLiveSnapshot
+              ? "Marks and funding are from a timestamped public snapshot. Paper accruals, entry terms and the fee/IL calibration are inputs or mock. No order was sent and no wallet is connected."
+              : "Marked from a fixed mock snapshot. No order was sent, no wallet is connected, and fees and funding are accrued assumptions, not exchange statements.")) +
           ' <a class="blue" href="strategy.html">Open the strategy lab &rarr;</a></div>' +
       "</div>" +
     "</section>" +
 
     '<section class="section" aria-labelledby="equity-title">' +
-      '<div class="sec-head"><span class="sec-index">03</span><h2 id="equity-title">Paper equity</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">MOCK HISTORY / ' + (state.history || []).length + " daily marks</span></div>" +
+      '<div class="sec-head"><span class="sec-index">03</span><h2 id="equity-title">Paper equity</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (engine ? "PAPER HISTORY / " : "MOCK HISTORY / ") + (state.history || []).length + " daily marks</span></div>" +
       '<div class="panel pad">' +
         '<div class="chart-wrap" id="equity-chart"></div>' +
-        '<div class="panel-note">Start ' + usd(s.config.capitalUsd) + " on " + started + ", marked at " + usd(s.equityUsd) + " now. The line is a fixed mock history, not a track record. The current point is marked from " + (data.hasLiveSnapshot ? "the live snapshot" : "the mock snapshot") + "; the history is not restated.</div>" +
+        '<div class="panel-note">' + (engine
+          ? "Start " + usd(s.config.capitalUsd) + " on " + started + ", marked at " + usd(s.equityUsd) + " now. Each point is the engine's end-of-day mark from live pool and Hyperliquid prices; days before the engine opened are not backfilled." + ((state.history || []).length < 2 ? " One point so far; the chart line starts after the second daily mark." : "")
+          : "Start " + usd(s.config.capitalUsd) + " on " + started + ", marked at " + usd(s.equityUsd) + " now. The line is a fixed mock history, not a track record. The current point is marked from " + (data.hasLiveSnapshot ? "the live snapshot" : "the mock snapshot") + "; the history is not restated.") + "</div>" +
       "</div>" +
     "</section>" +
 
@@ -242,7 +278,9 @@
         '<div class="about-grid">' +
           "<div><h3>Real math</h3><p>CLMM value and composition, liquidation from margin and maintenance, the cost waterfall, instant shocks, the vol-implied LVR estimate and the paper mark-to-market. Deterministic, unit tested, no model call.</p></div>" +
           "<div><h3>Live inputs</h3><p>FART and SOL pool marks, the Hyperliquid FART mark, 7d funding, pool TVL, 24h volume, fee tier, pool-wide fee yield and 30d ratio volatility. Each carries a source and a fetch time.</p></div>" +
-          "<div><h3>Input or mock</h3><p>Position terms are inputs. The fee and IL calibration, paper accruals, equity history and tail probabilities are mock. Our concentrated fee share needs the position NFT and stays an assumption.</p></div>" +
+          (engine
+            ? "<div><h3>Paper engine</h3><p>The live paper position is produced by services/paper-engine: range and re-centres from the FART/SOL ratio, fees from Orca fee growth, the short resized to the pool at every re-centre, IL and hedge marked from the same snapshot. The forward net-APR projection and tail probabilities stay model assumptions.</p></div>"
+            : "<div><h3>Input or mock</h3><p>Position terms are inputs. The fee and IL calibration, paper accruals, equity history and tail probabilities are mock. Our concentrated fee share needs the position NFT and stays an assumption.</p></div>") +
         "</div>" +
         '<p class="about-links"><a class="blue" href="strategy.html">Strategy lab</a> / <a class="blue" href="data.html">Data status</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a> / <a class="blue" href="ROADMAP.md">ROADMAP</a></p>' +
       "</div>" +
@@ -256,7 +294,7 @@
       points: state.history || [],
       width: mobile ? 360 : 720,
       height: mobile ? 220 : 190,
-      label: "Paper equity from " + started + " to " + (state.asOf || "").slice(0, 10) + ". Mock history."
+      label: "Paper equity from " + started + " to " + (state.asOf || "").slice(0, 10) + (engine ? ". Engine history." : ". Mock history.")
     });
   }
 

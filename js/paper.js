@@ -11,7 +11,9 @@
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   function reserveUsd(cfg) {
-    return cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd;
+    return cfg.reserveUsd === undefined
+      ? cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd
+      : cfg.reserveUsd;
   }
 
   // Mark the whole paper book: pool, short, accruals, equity and liquidation.
@@ -30,7 +32,9 @@
     var fees = acc.feesEarnedUsd || 0;
     var funding = acc.fundingReceivedUsd || 0;
     var recost = acc.recentreCostUsd || 0;
-    var equity = c.capitalUsd + poolPnl + shortPnl + fees + funding - recost;
+    var realised = acc.realisedPnlUsd || 0;
+    var injected = acc.injectedUsd || 0;
+    var equity = c.capitalUsd + poolPnl + shortPnl + fees + funding - recost + realised + injected;
     var liq = M.liqDistance(markHl, entryHl, c.shortNotionalUsd, c.marginUsd, c.mm);
     var marginRatio = c.marginUsd / c.shortNotionalUsd;
     var inRange = m.ratio > c.rangeLow && m.ratio < c.rangeHigh;
@@ -64,9 +68,17 @@
       fundingReceivedUsd: funding,
       recentreCostUsd: recost,
       recentres: acc.recentres || 0,
+      realisedPnlUsd: realised,
+      injectedUsd: injected,
+      ilUsd: acc.ilUsd === undefined ? null : acc.ilUsd,
+      hedgePnlUsd: acc.hedgePnlUsd === undefined ? shortPnl : acc.hedgePnlUsd,
+      hoursBelowRange: state.engine && state.engine.below ? state.engine.below.hours : (c.hoursOut || 0),
+      recentreTriggerHours: state.engine ? state.engine.triggerHours : (c.confirmHours || 0),
+      belowSide: state.engine && state.engine.below ? state.engine.below.side : null,
+      engine: state.engine || null,
       unrealisedPnlUsd: poolPnl + shortPnl,
-      netPnlUsd: equity - c.capitalUsd,
-      netPct: (equity - c.capitalUsd) / c.capitalUsd,
+      netPnlUsd: equity - c.capitalUsd - injected,
+      netPct: (equity - c.capitalUsd - injected) / c.capitalUsd,
       equityUsd: equity,
       reserveUsd: reserveUsd(c),
       inRange: inRange,
@@ -217,9 +229,20 @@
         ? (s.config.autoDeleveredFromCoverage === undefined ? null : s.config.autoDeleveredFromCoverage)
         : cfg.autoDeleveredFromCoverage
     });
-    s.accruals = { feesEarnedUsd: 0, fundingReceivedUsd: 0, recentreCostUsd: 0, recentres: 0 };
+    s.accruals = {
+      feesEarnedUsd: 0,
+      fundingReceivedUsd: 0,
+      recentreCostUsd: 0,
+      recentres: 0,
+      realisedPnlUsd: 0,
+      injectedUsd: 0,
+      ilUsd: 0,
+      currentIlUsd: 0,
+      hedgePnlUsd: 0
+    };
     s.history = [{ date: openedAt.slice(0, 10), equityUsd: cfg.capitalUsd }];
     s.recentres = [];
+    delete s.engine;
     // Derived data is rebuilt by js/data.js on every load. Never persist the
     // full ledger and provenance map into local storage.
     delete s.dataStatus;

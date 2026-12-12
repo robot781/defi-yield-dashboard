@@ -3,18 +3,22 @@
 A paper yield manager for DeFi strategies. One strategy today: the FART/SOL
 concentrated LP on Orca, hedged with a Hyperliquid FART short.
 
-The dashboard has two layers. The deterministic model turns strategy terms into
-net yield and liquidation distance. A free-source market-data service supplies
-the public marks, funding and pool fields. Every displayed value carries a
-status: **LIVE** with source and timestamp, **STALE**, **INPUT** for a
-hand-entered strategy term, **MOCK** for a synthetic placeholder, or **MIXED**
-for a derived value whose inputs disagree. No number changes status without a
-visible reason.
+The dashboard has three layers. The deterministic model turns strategy terms
+into net yield and liquidation distance. A free-source market-data service
+supplies the public marks, funding and pool fields. A paper engine applies
+Jakub's real FART/SOL rules to the live marks and writes the deployed paper
+position. Every displayed value carries a status: **LIVE** with source and
+timestamp, **STALE**, **INPUT** for a hand-entered strategy term, **MOCK** for a
+synthetic placeholder, or **MIXED** for a derived value whose inputs disagree.
+No number changes status without a visible reason.
 
 ## Open it
 
 ```bash
-# from the repo root, with network access, to refresh the market snapshot
+# from the repo root, with network access: refresh marks and tick the paper engine
+node services/paper-engine/run.js
+
+# or only refresh the market snapshot
 node services/market-data/snapshot.js
 
 # then open the static pages
@@ -101,15 +105,18 @@ node services/yield-history/test/stats.test.js
 python scripts/collect_pool_snapshots.py --once
 ```
 
-## What is paper, what is mock
+## What is paper, what is the engine
 
-`data/paper-position.json` is the paper state: config, marks, accruals and a
-61-day mock equity history. It is the canonical file.
+`data/paper-position.json` is the deployed paper state. It is produced by
+`services/paper-engine/run.js`, not by hand. The engine opens the position at
+the current live ratio, applies Jakub's re-centre rule, resizes the short and
+accrues fees from Orca fee growth. `js/paper-state.js` is the generated file://
+mirror; `tests/paper.test.js` fails if the mirror drifts.
 
-`js/paper-state.js` is a generated mirror of that JSON. A page opened from
-`file://` cannot fetch a local JSON file, so the mirror is loaded as a classic
-script. `node tools/build-paper-state.js` regenerates both files from one
-source object, and `tests/paper.test.js` fails if they drift.
+`data/paper-engine-state.json` and `data/paper-events.jsonl` are the gitignored
+live records. The fixed -2%/+8% golden state used by the arithmetic tests is
+kept in `services/paper-engine/test/fixtures/legacy-paper-state.json`. The old
+mock builder was retired so a stray run cannot overwrite the live position.
 
 `js/data.js` resolves the snapshot against the paper state. It rejects a live
 field without a source or timestamp, turns an old value stale, keeps a failed
@@ -125,8 +132,12 @@ Input: pool deposit, entry prices, range, short notional, margin, reserve,
 capital, maintenance margin, study window, observed move, tail probabilities,
 fee and IL calibrations, re-centre and hedge assumptions.
 
-Mock: paper accruals, the equity history, the re-centre log, the other scanner
-rows, and every tail probability.
+Engine output: paper fees, IL, hedge PnL, re-centre cost, external top-ups,
+hours below range, the re-centre log and the equity history since the engine
+opened.
+
+Mock: the other scanner rows, every tail probability, and the forward fee/IL
+calibration used in the projection waterfall.
 
 Not wired: our liquidity share by tick range (needs the position NFT) and the
 vol-implied LVR in the waterfall (Jakub's decision).
@@ -135,21 +146,23 @@ vol-implied LVR in the waterfall (Jakub's decision).
 
 FART/SOL concentrated LP on Orca, hedged with a FART short on Hyperliquid.
 
-- $10,000 pool, -2%/+8% range around the FART/SOL ratio, 79% FART / 21% SOL at
-  entry.
-- $10,000 short notional, $3,333 margin (33.3% margin ratio), 5% maintenance.
-- Liquidation at FART +27.0% from entry. Distance from now is measured against
-  the Hyperliquid FART mark, not the pool price.
-- The observed +22.5% one-hour move on 2025-11-26 leaves a 4.7% buffer at 33%
-  margin; at 25% margin it liquidates.
-- The waterfall uses the study's fee and IL calibration. Funding follows the
-  live 7-day mean when a snapshot exists. The vol-implied LVR estimate is shown
-  next to the calibration and is deliberately not wired into net APR.
+- $10,000 pool, -2%/+8% range around the **live** FART/SOL ratio, 79% FART /
+  21% SOL at entry.
+- $10,000 short notional, $3,333 margin (33.3% margin ratio). Maintenance is the
+  backtest's `1 / (2 * leverage)` = 16.7%, not the old 5% dashboard placeholder.
+- Liquidation at FART +14.3% from entry at 33% margin. Distance from now is
+  measured against the Hyperliquid FART mark, not the pool price.
+- The observed +22.5% one-hour move on 2025-11-26 breaches that maintenance
+  buffer; the engine models the collateral top-up the backtest applies and
+  labels it as an external injection.
+- The position is opened at the live ratio on the first run. The forward net
+  APR still uses the study's fee and IL calibration; the paper panel shows the
+  engine's own fees, IL, hedge PnL and re-centre log.
 
 The position terms come from Jakub's live setup notes
-(`POOL/CONVERSATION_2026-10-09.md`) and the Nov 2026 range study
-(`POOL/optimizer/README.md`). Those source folders are read-only and are not part
-of this repo.
+(`POOL/CONVERSATION_2026-10-09.md`), the Nov 2026 range study
+(`POOL/optimizer/README.md`) and the rules in `POOL/backtest_strategy.py`.
+Those source folders are read-only and are not part of this repo.
 
 ## The model
 
@@ -173,7 +186,7 @@ page. `css/terminal.css` is the single stylesheet.
 
 ```bash
 node tests/model.test.js       # identities, liquidation, projection, LVR
-node tests/paper.test.js       # paper engine, split marks, JSON mirror
+node tests/paper.test.js       # dashboard contract, split marks, engine mirror
 node tests/presets.test.js     # presets and storage
 node tests/chart.test.js       # SVG geometry
 node tests/data.test.js        # overlay, freshness, rejection, split marks
@@ -185,11 +198,19 @@ node services/market-data/test/eval-live.js      # live network eval
 node services/yield-history/test/stats.test.js   # quantiles, AR(1), spike study
 node services/yield-history/test/series.test.js  # daily/hourly joins and TVL interpolation
 node services/yield-history/test/output.test.js  # committed history snapshot sanity
+node services/paper-engine/test/engine.test.js   # rules, sizing, IL, top-ups
+node services/paper-engine/test/state.test.js    # engine -> dashboard identity
+node services/paper-engine/test/feed.test.js     # Orca parse, fee math, freshness
+node services/paper-engine/test/cli.test.js      # one-command entry, offline
+node services/paper-engine/test/replay.test.js   # parity with POOL/backtest_strategy.py
+node services/paper-engine/test/eval-live.js     # live lane, network required
 python -m unittest scripts/test_collect_pool_snapshots.py  # collector, offline
 ```
 
 The browser suites use `?mock=1`, so a generated live snapshot cannot make them
-flaky. The live path is covered by `tests/data.test.js` and the service eval.
+flaky. The live path is covered by `tests/data.test.js` and the service evals.
+The replay parity test needs `POOL_DATA_DIR` and Python; it skips cleanly when
+POOL is absent. The frozen Python numbers still pin the engine when it runs.
 
 ## Structure
 
@@ -210,12 +231,14 @@ js/ui.js                            shared shell, formatters, status helpers
 js/overview.js, js/strategy.js, js/scanner.js, js/data-page.js
 services/market-data/               fetch adapters, schema, CLI, tests, fixtures
 services/yield-history/             fee-yield study: fetch, build, stats, tests
+services/paper-engine/              live paper rules, replay parity, dashboard export
 scripts/collect_pool_snapshots.py   SQLite pool-state collector (not scheduled)
 scripts/test_collect_pool_snapshots.py
 docs/data-sources.md                tested free sources and the collect decision
 contracts/                          snapshot JSON Schema and status contract
-data/paper-position.json            canonical paper state
-tools/build-paper-state.js
+data/paper-position.json            engine-owned dashboard paper state
+data/paper-engine-state.json        gitignored live engine state
+data/paper-events.jsonl             gitignored append-only event log
 tests/
 variants/A, variants/B, variants/C   design references, B is the deployed look
 ROADMAP.md, STATUS.md

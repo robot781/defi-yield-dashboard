@@ -33,6 +33,23 @@
   var data = initial;
   var paperState = initial.state;
   var defaults = YDPaper.controls(paperState);
+
+  // Jakub's original setup, from POOL/backtest_strategy.py. The rest of the
+  // controls stay at the live paper config so the fee/funding assumptions do
+  // not silently change when the preset is loaded.
+  var JAKUB_ORIGINAL = {
+    capitalUsd: 15000,
+    lpSharePct: 10000 / 15000 * 100,
+    leverage: 3,
+    lowerWidthPct: 2,
+    upperWidthPct: 8,
+    rule: "out",
+    outOfRangePct: 0,
+    confirmHours: 3,
+    priceTriggerPct: 5,
+    hoursOut: 0,
+    autoDelever: false
+  };
   var activeOverride = !!override;
 
   var CONTROL_KEYS = {
@@ -237,10 +254,10 @@
     var stress20 = scenarioAt(cfg, p, 0.2);
     var stress50 = scenarioAt(cfg, p, 0.5);
     var stress100 = scenarioAt(cfg, p, 1.0);
-    setText("out-stress", usd(stress100.pnl, { sign: true }));
+    setText("out-stress", usd(stress100.pnl, { sign: true }) + (stress100.liquidated ? " (LIQ)" : ""));
     setClass("out-stress", "hero-big " + (stress100.pnl >= 0 ? "green" : "red"));
     setText("out-stress-50", usd(stress50.pnl, { sign: true }) + (stress50.liquidated ? " (LIQ)" : ""));
-    setText("out-stress-20", usd(stress20.pnl, { sign: true }));
+    setText("out-stress-20", usd(stress20.pnl, { sign: true }) + (stress20.liquidated ? " (LIQ)" : ""));
 
     setText("out-capital", usd(cfg.capitalUsd));
     setText("out-lp", usd(cfg.poolUsd));
@@ -555,6 +572,9 @@
     var highPrice = high * paperState.marks.solUsd;
     var local = !!store.getPaperOverride();
     var cut = paperState.config.autoDeleveredFromNotional;
+    var engine = paperState.engine || null;
+    var engineAt = engine && engine.lastTickAt ? engine.lastTickAt.slice(0, 16).replace("T", " ") + " UTC" : null;
+    var recentreLog = (paperState.recentres || []).slice().reverse().slice(0, 8);
     var markStatus = paperState.marks.status || "mock";
     var priceBadge = markStatus === "live" ? "LIVE PRICE"
       : markStatus === "stale" ? "STALE PRICE"
@@ -574,7 +594,7 @@
         '<span class="paper-badge ' + priceBadgeClass + '">' + priceBadge + "</span>" +
         (local ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
         (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
-        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / pool FART " + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + " / SOL " + price(paperState.marks.solUsd, 2) + " / HL FART " + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + " / " + esc(paperState.marks.asOf) + " / " + esc(paperState.marks.source || "MOCK") + "</span>" +
+        '<span class="paper-head-note">' + esc(paperState.strategy.name) + " / opened " + esc((paperState.openedAt || "").slice(0, 10)) + " / pool FART " + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + " / SOL " + price(paperState.marks.solUsd, 2) + " / HL FART " + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + " / " + esc(paperState.marks.asOf) + " / " + esc(paperState.marks.source || "MOCK") + (engineAt ? " / engine " + esc(engineAt) : "") + "</span>" +
       "</div>" +
       '<div class="paper-grid">' +
         '<div class="paper-cell paper-cell--wide">' +
@@ -606,17 +626,37 @@
         "</div>" +
         '<div class="paper-cell">' +
           '<div class="label">Paper PnL</div>' +
-          '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true }) + "<small>" + pct(s.netPct, { sign: true }) + " since open</small></div>" +
-          '<div class="kv"><span>Pool mark</span><b>' + usd(s.pool.pnlUsd, { sign: true }) + "</b></div>" +
-          '<div class="kv"><span>Short mark</span><b>' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
-          '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true }) + "</b></div>" +
-          '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true }) + "</b></div>" +
-          '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true }) + " / " + s.recentres + " events</b></div>" +
+          '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true, decimals: 2 }) + "<small>" + pct(s.netPct, { sign: true }) + " since open</small></div>" +
+          '<div class="kv"><span>Pool mark</span><b>' + usd(s.pool.pnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Short mark</span><b>' + usd(s.short.unrealisedPnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>IL estimate</span><b class="red">' + usd(s.ilUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Hedge total</span><b class="' + (s.hedgePnlUsd >= 0 ? "green" : "red") + '">' + usd(s.hedgePnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true, decimals: 2 }) + " / " + s.recentres + " events</b></div>" +
+          (engine ? '<div class="kv"><span>Below range</span><b class="' + (engine.below && engine.below.side === "low" ? "red" : "green") + '">' + s.hoursBelowRange.toFixed(1) + "h / " + s.recentreTriggerHours + "h trigger</b></div>" : "") +
+          (s.injectedUsd > 0 ? '<div class="kv"><span>External top-up</span><b class="warn">' + usd(s.injectedUsd, { decimals: 2 }) + "</b></div>" : "") +
           '<div class="kv"><span>Reserve / idle</span><b>' + usd(s.reserveUsd) + "</b></div>" +
         "</div>" +
       "</div>" +
+      (engine
+        ? '<div class="recentre-log"><div class="label">Re-centre log</div>' +
+          (recentreLog.length
+            ? '<div class="term-table-wrap"><table class="term-table"><thead><tr><th>Date</th><th>Rule</th><th class="num">Ratio</th><th class="num">Cost</th></tr></thead><tbody>' +
+              recentreLog.map(function (r) {
+                return "<tr><td>" + esc(r.date) + '</td><td data-label="Rule">' + esc(r.reason) + '</td><td class="num" data-label="Ratio">' + ratio(r.ratio) + '</td><td class="num" data-label="Cost">' + usd(r.costUsd, { decimals: 2 }) + "</td></tr>";
+              }).join("") +
+              "</tbody></table></div>"
+            : '<p class="panel-note">No re-centres yet. The engine re-centres only after three consecutive hours below the range; while the ratio is above it, the engine waits.</p>') +
+          "</div>"
+        : "") +
       (s.short.survivesObservedMove ? "" : '<div class="alert-box bad">This applied paper short does not survive a repeat of the mock +22.5% one-hour shock. The strategy controls above show the margin needed.</div>') +
-      '<div class="panel-foot">Marked from ' + (markStatus === "mock" ? "the fixed mock snapshot" : "a timestamped public snapshot") + " at " + esc(paperState.marks.asOf) + " (" + esc(paperState.marks.source || "MOCK") + "). No order, wallet or exchange call. <b>Apply selected config</b> restarts this paper position at the current marks with the selected control values. <a class=\"blue\" href=\"data.html\">Data ledger</a></div>");
+      '<div class="panel-foot">' + (engine && data.hasLiveSnapshot
+        ? "Marked from a timestamped public snapshot, refreshed on each engine tick (10 min); between ticks the badge turns stale. Fees accrue from Orca fee growth, IL and the hedge are marked from the same snapshot, and every re-centre is logged with its cost. No order, wallet or exchange call."
+        : engine
+          ? "Mock mode requested. Market marks are labelled mock; the accruals and re-centre log are from the last live engine tick."
+          : "Marked from " + (markStatus === "mock" ? "the fixed mock snapshot" : "a timestamped public snapshot") + " at " + esc(paperState.marks.asOf) + " (" + esc(paperState.marks.source || "MOCK") + "). No order, wallet or exchange call.") +
+        " <b>Apply selected config</b> restarts this paper position at the current marks with the selected control values. <a class=\"blue\" href=\"data.html\">Data ledger</a></div>");
   }
 
   function presetStatus(text, kind) {
@@ -629,7 +669,10 @@
   function refreshPresetOptions(selected) {
     var select = byId("preset-select");
     if (!select) return;
-    var opts = ['<option value="__paper">Current paper config</option>'];
+    var opts = [
+      '<option value="__jakub">Jakub\'s original</option>',
+      '<option value="__paper">Current paper config</option>'
+    ];
     store.list().forEach(function (preset) {
       opts.push('<option value="' + esc(preset.name) + '">' + esc(preset.name) + "</option>");
     });
@@ -639,6 +682,11 @@
 
   function loadPreset() {
     var name = byId("preset-select").value;
+    if (name === "__jakub") {
+      setControls(Object.assign({}, YDPaper.controls(paperState), JAKUB_ORIGINAL));
+      presetStatus("Loaded Jakub's original: $10k pool, -2%/+8%, 3x short, re-centre after 3h below. Nothing is applied yet.", "good");
+      return;
+    }
     if (name === "__paper") {
       setControls(YDPaper.controls(paperState));
       presetStatus("Loaded the current paper config.", "good");
@@ -658,7 +706,7 @@
     var name = byId("preset-name").value.trim();
     if (!name) {
       var selected = byId("preset-select").value;
-      name = selected === "__paper" ? "" : selected;
+      name = selected === "__paper" || selected === "__jakub" ? "" : selected;
     }
     if (!name) {
       presetStatus("Give the preset a name in the box first.", "bad");
@@ -676,8 +724,8 @@
 
   function deletePreset() {
     var name = byId("preset-select").value;
-    if (name === "__paper") {
-      presetStatus("The current paper config cannot be deleted.", "bad");
+    if (name === "__paper" || name === "__jakub") {
+      presetStatus("Built-in presets cannot be deleted.", "bad");
       return;
     }
     store.remove(name);
@@ -689,7 +737,11 @@
     var selected = byId("preset-select").value;
     var ctr = read();
     var label = "the current controls";
-    if (selected !== "__paper") {
+    if (selected === "__jakub") {
+      ctr = Object.assign({}, ctr, JAKUB_ORIGINAL);
+      label = "Jakub's original";
+      setControls(ctr);
+    } else if (selected !== "__paper") {
       var preset = store.load(selected);
       if (!preset) {
         presetStatus("That preset is no longer in browser storage.", "bad");
@@ -764,7 +816,7 @@
     if (delevered) {
       detail += " Auto-deleverage cut the short to " + usd(applyNotional) + " to reach " + (p.plan.targetMarginRatio * 100).toFixed(0) + "% margin.";
     }
-    detail += " The paper position restarted at the current marks.";
+    detail += " The paper position restarted at the current marks. The live engine log is hidden until Reset.";
     if (!stored) detail += " Browser storage refused the write, so the overview will not see it.";
     presetStatus(detail, stored ? "good" : "bad");
   }
@@ -783,6 +835,18 @@
   }
 
   var liveMarks = !!(data && data.hasLiveSnapshot);
+  function marksLabel() {
+    if (!liveMarks) return "PAPER / MOCK PRICE";
+    if (data.status.mode === "live-stale" || (paperState.marks && paperState.marks.status === "stale")) return "PAPER / STALE MARKS";
+    if (paperState.marks && paperState.marks.status === "mixed") return "PAPER / MIXED MARKS";
+    return "PAPER / LIVE MARKS";
+  }
+  function marksMeta() {
+    if (!liveMarks) return "Mock marks";
+    if (data.status.mode === "live-stale" || (paperState.marks && paperState.marks.status === "stale")) return "Stale marks";
+    if (paperState.marks && paperState.marks.status === "mixed") return "Mixed marks";
+    return "Live marks";
+  }
   var statusKind = liveMarks ? (data.status.mode === "live-stale" ? "stale" : "live") : "mock";
   var snapshotLine = liveMarks
     ? "Snapshot " + (field("market.asOf") ? data.formatValue("timestamp", field("market.asOf").value) : "n/a") +
@@ -791,7 +855,7 @@
 
   UI.init("strategy", {
     data: data,
-    meta: ["Strategy lab", liveMarks ? "Live marks" : "Mock marks"],
+    meta: ["Strategy lab", marksMeta()],
     footer: {
       right: "FART/SOL / local controls"
     }
@@ -806,8 +870,8 @@
         '<p class="identity-sub">Move a knob. The projection, the charts and the liquidation distance recalculate. Nothing here sends an order.</p>' +
       "</div>" +
       '<div class="identity-status">' +
-        '<div class="status-line ' + statusKind + '"><span class="status-dot" aria-hidden="true"></span><span>' + (liveMarks ? "Paper only, sourced marks" : "Paper only, mock marks") + "</span></div>" +
-        '<div class="mock-status">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + "</div>" +
+        '<div class="status-line ' + statusKind + '"><span class="status-dot" aria-hidden="true"></span><span>Paper only, ' + marksMeta().toLowerCase() + "</span></div>" +
+        '<div class="mock-status">' + marksLabel() + "</div>" +
       "</div>" +
     "</section>" +
 
@@ -899,7 +963,7 @@
           '<div class="chart-head"><h3>P&L vs FART price</h3><span class="sec-meta">Instant / before fees</span></div>' +
           '<div class="chart-wrap" id="pnl-chart"></div>' +
           '<div class="chart-legend"><span><i class="legend-line legend-range"></i>LP range</span><span><i class="legend-line legend-liq"></i>Liquidation</span><span><i class="legend-line legend-now"></i>Current price</span></div>' +
-          '<div class="chart-note">SOL is held at its mock mark. The short loss is capped once the label says LIQ; the pool still marks.</div>' +
+          '<div class="chart-note">SOL is held at its current mark. The short loss is capped once the label says LIQ; the pool still marks.</div>' +
           '<div class="stress" id="stress-cells"></div>' +
         "</div>" +
         '<div class="panel chart-panel">' +
@@ -927,7 +991,7 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="applied-title">' +
-      '<div class="sec-head"><span class="sec-index">09</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + '</span></div>' +
+      '<div class="sec-head"><span class="sec-index">09</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + marksLabel() + '</span></div>' +
       '<div class="panel" id="paper-position-body"></div>' +
     "</section>" +
 
@@ -944,7 +1008,7 @@
           '<button class="btn" id="preset-reset" type="button">Reset paper</button>' +
         "</div>" +
         '<div class="preset-status" id="preset-status" role="status"></div>' +
-        '<div class="panel-foot">Presets and the applied paper state live in this browser only. There is no server, no account and no order. <b>Apply selected config</b> uses the saved preset, or the current controls when "Current paper config" is selected, and restarts the paper position at today\'s mock mark. Auto-deleverage is applied when it is on; the top-up is advisory.</div>' +
+        '<div class="panel-foot">Presets and the applied paper state live in this browser only. There is no server, no account and no order. <b>Apply selected config</b> uses the saved preset, or the current controls when "Current paper config" is selected, and restarts the paper position at the current marks. Auto-deleverage is applied when it is on; the top-up is advisory.</div>' +
       "</div>" +
     "</section>" +
 
@@ -997,7 +1061,7 @@
   byId("preset-apply").addEventListener("click", applyToPaper);
   byId("preset-reset").addEventListener("click", resetPaper);
 
-  refreshPresetOptions("__paper");
+  refreshPresetOptions("__jakub");
   renderPaper();
   render();
 })();

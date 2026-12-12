@@ -115,7 +115,9 @@ ok("current composition is FART-heavy after the ratio fell", () => {
 
 // --- engine additions: liquidation, allocation, triggers, projections ---------
 
-const paper = require("../data/paper-position.json");
+// Fixed -2%/+8% golden state, kept as a fixture so the model identities stay
+// pinned while the deployed paper position moves with the live ratio.
+const paper = require("../services/paper-engine/test/fixtures/legacy-paper-state.json");
 
 function baseCfg(overrides) {
   const c = paper.config;

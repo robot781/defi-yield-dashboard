@@ -71,6 +71,7 @@
     if (kind === "feeDay") return n >= 0 && n <= 1;
     if (kind === "fundingHourly") return n >= -0.01 && n <= 0.01;
     if (kind === "int") return n >= 0;
+    if (kind === "number") return isFinite(n);
     return true;
   }
 
@@ -185,10 +186,17 @@
       { path: "paper.marks.ratio", label: "Marked FART/SOL ratio", group: GROUPS.PAPER, kind: "ratio", status: "mock", source: null, maxAgeMs: 5 * MIN, note: "Pool FART divided by pool SOL." },
       { path: "paper.marks.asOf", label: "Mark timestamp", group: GROUPS.PAPER, kind: "text", status: "mock", source: null, maxAgeMs: null, note: "Timestamp of the market mark." },
       { path: "paper.priceSource", label: "Price source", group: GROUPS.PAPER, kind: "text", status: "mock", source: null, maxAgeMs: null, note: "Whether marks are live, mixed or mock." },
-      mockDef("paper.accruals.feesEarnedUsd", "Paper fees accrued", GROUPS.PAPER, "usd", "Synthetic accrual, not an exchange statement."),
-      mockDef("paper.accruals.fundingReceivedUsd", "Paper funding received", GROUPS.PAPER, "usd", "Synthetic accrual, not an exchange statement."),
-      mockDef("paper.accruals.recentreCostUsd", "Paper re-centre cost", GROUPS.PAPER, "usd", "Synthetic accrual."),
-      mockDef("paper.accruals.recentres", "Paper re-centre events", GROUPS.PAPER, "int", "Synthetic event count."),
+      mockDef("paper.accruals.feesEarnedUsd", "Paper fees accrued", GROUPS.PAPER, "usd", "Accrued from Orca fee growth when the paper engine is running."),
+      mockDef("paper.accruals.fundingReceivedUsd", "Paper funding received", GROUPS.PAPER, "usd", "Paper funding accrual. Zero until the engine is configured to accrue it."),
+      mockDef("paper.accruals.recentreCostUsd", "Paper re-centre cost", GROUPS.PAPER, "usd", "Swap plus short-resize cost at every re-centre."),
+      mockDef("paper.accruals.recentres", "Paper re-centre events", GROUPS.PAPER, "int", "Engine re-centre count."),
+      mockDef("paper.accruals.realisedPnlUsd", "Paper realised PnL", GROUPS.PAPER, "usd", "Pool and short PnL realised at re-centres."),
+      mockDef("paper.accruals.injectedUsd", "Paper external top-ups", GROUPS.PAPER, "usd", "Collateral added to keep the short above maintenance."),
+      mockDef("paper.accruals.ilUsd", "Paper IL estimate", GROUPS.PAPER, "usd", "Pool value minus holding the entry basket, realised plus current."),
+      mockDef("paper.accruals.hedgePnlUsd", "Paper hedge PnL", GROUPS.PAPER, "usd", "Realised short PnL plus the current unrealised mark."),
+      mockDef("paper.engine.hoursBelow", "Hours below range", GROUPS.PAPER, "number", "Consecutive engine hours below the range, capped for gaps."),
+      mockDef("paper.engine.feeSource", "Fee source", GROUPS.PAPER, "text", "Orca fee growth, pool-yield share, or none."),
+      mockDef("paper.engine.lastTickAt", "Engine last tick", GROUPS.PAPER, "timestamp", "Timestamp of the last completed engine tick."),
       mockDef("paper.history.points", "Paper equity history points", GROUPS.PAPER, "int", "Mock daily marks. Not a track record."),
       mockDef("paper.recentres.log", "Re-centre log entries", GROUPS.PAPER, "int", "Synthetic layout rows."),
 
@@ -250,6 +258,13 @@
     if (key === "accruals.fundingReceivedUsd") return acc.fundingReceivedUsd || 0;
     if (key === "accruals.recentreCostUsd") return acc.recentreCostUsd || 0;
     if (key === "accruals.recentres") return acc.recentres || 0;
+    if (key === "accruals.realisedPnlUsd") return acc.realisedPnlUsd === undefined ? 0 : acc.realisedPnlUsd;
+    if (key === "accruals.injectedUsd") return acc.injectedUsd === undefined ? 0 : acc.injectedUsd;
+    if (key === "accruals.ilUsd") return acc.ilUsd === undefined ? null : acc.ilUsd;
+    if (key === "accruals.hedgePnlUsd") return acc.hedgePnlUsd === undefined ? null : acc.hedgePnlUsd;
+    if (key === "engine.hoursBelow") return base.engine && base.engine.below ? base.engine.below.hours : 0;
+    if (key === "engine.feeSource") return base.engine ? base.engine.feeSource : null;
+    if (key === "engine.lastTickAt") return base.engine ? base.engine.lastTickAt : null;
     if (key === "history.points") return (base.history || []).length;
     if (key === "recentres.log") return (base.recentres || []).length;
     return null;
@@ -584,6 +599,68 @@
       kind: "text"
     });
 
+    // The paper engine writes its accruals and rule state into the same file.
+    // Surface them in the ledger as engine outputs, not as market reads.
+    if (state.engine) {
+      var eng = state.engine;
+      var engAt = eng.lastTickAt || fetched || asOfDisplay;
+      var engSource = "Paper engine";
+      // Three missed ticks is stale: the engine stopped or the schedule broke.
+      var engineMaxAge = Math.max(1, Number(eng.tickMinutes) || 10) * 60 * 1000 * 3;
+      put("paper.accruals.feesEarnedUsd", state.accruals.feesEarnedUsd || 0, {
+        status: "live", source: eng.feeSource === "orca-fee-growth" ? "Paper engine / Orca fee growth" : engSource,
+        fetchedAt: engAt, maxAgeMs: engineMaxAge, note: "Accrued only while in range; the source is named on each engine tick.", kind: "usd"
+      });
+      put("paper.accruals.fundingReceivedUsd", state.accruals.fundingReceivedUsd || 0, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Funding accrual. Zero until the engine is configured to accrue it.", kind: "usd"
+      });
+      put("paper.accruals.recentreCostUsd", state.accruals.recentreCostUsd || 0, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Swap plus short-resize cost at every re-centre.", kind: "usd"
+      });
+      put("paper.accruals.recentres", (state.recentres || []).length, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Engine re-centre count.", kind: "int"
+      });
+      put("paper.history.points", (state.history || []).length, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Daily equity points written by the engine.", kind: "int"
+      });
+      put("paper.recentres.log", (state.recentres || []).length, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Re-centre log rows, each with its cost.", kind: "int"
+      });
+      put("paper.accruals.realisedPnlUsd", state.accruals.realisedPnlUsd || 0, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Realised at re-centres, folded into the paper equity.", kind: "usd"
+      });
+      put("paper.accruals.injectedUsd", state.accruals.injectedUsd || 0, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "External collateral added when the short needed maintenance margin.", kind: "usd"
+      });
+      put("paper.accruals.ilUsd", state.accruals.ilUsd === undefined ? null : state.accruals.ilUsd, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Pool value minus holding the entry basket, realised plus current.", kind: "usd"
+      });
+      put("paper.accruals.hedgePnlUsd", state.accruals.hedgePnlUsd === undefined ? null : state.accruals.hedgePnlUsd, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Realised short PnL plus the current unrealised mark.", kind: "usd"
+      });
+      put("paper.engine.hoursBelow", eng.below ? eng.below.hours : 0, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Consecutive hours below the range. The engine re-centres at " + eng.triggerHours + "h.", kind: "number"
+      });
+      put("paper.engine.feeSource", eng.feeSource || "none", {
+        status: "live", source: eng.feeSource === "orca-fee-growth" ? "Orca pools API" : engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Where the last fee accrual came from.", kind: "text"
+      });
+      put("paper.engine.lastTickAt", eng.lastTickAt, {
+        status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
+        note: "Last completed tick of services/paper-engine/run.js.", kind: "timestamp"
+      });
+    }
+
     // Derived views. The projection runs on the resolved state so live funding
     // and live marks flow into every displayed number.
     var snap = paper && paper.snapshot ? paper.snapshot(state) : null;
@@ -779,6 +856,7 @@
     if (kind === "feeDay") return (Number(value) * 100).toFixed(3) + "%/day";
     if (kind === "fundingHourly") return (Number(value) * 100).toFixed(5) + "%/hr";
     if (kind === "int") return Number(value).toLocaleString("en-US", { maximumFractionDigits: 0 });
+    if (kind === "number") return Number(value).toFixed(2);
     return String(value);
   }
 
