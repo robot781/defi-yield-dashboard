@@ -168,6 +168,24 @@ Not supported:
 - Our position's share of pool fees. That needs the position NFT and the tick
   range, which this study does not touch.
 
+## Regime note
+
+The 90-day window is the recent, calm regime: median TVL about $886k, FART down
+60%, and realized fee yield below 0.6% per day on every one of the 90 days. The
+pool's earlier life was different. The full DefiLlama series peaks at 1,118%
+APY (3.06% per day) on 2025-12-09 at about $21k TVL; that row predates
+GeckoTerminal daily volume, so it has no independent volume check. Among days
+that do have volume, the peak is 891% APY (2.44% per day) on 2026-01-05 at about
+$12k TVL. The busiest hour in the 208-day hourly series annualizes to 1,147%
+(2026-06-15). A 90-day median is a current-regime number, not a lifetime
+average. Every number on the page names its window for that reason.
+
+The TVL response is weak rather than zero: correlation between log fee yield
+and log TVL growth is -0.01 at one day, 0.11 at three days and 0.11 at seven
+days. The median TVL change over three days after a top-quartile yield day is
++1.3%, while volume and yield fall 33% and 34%. A flow signal of that size is
+inside the price noise, so this study does not claim one.
+
 ## Recommendation
 
 **Collect, yes.** Run `python scripts/collect_pool_snapshots.py` every 10

@@ -400,7 +400,7 @@
           '<div class="chart-head"><h3>Daily fee yield</h3><span class="sec-meta">APR / log scale</span></div>' +
           '<div class="chart-wrap" id="yield-chart"></div>' +
           '<div class="chart-legend"><span><i class="legend-line" style="background:var(--blue)"></i>Daily realized</span><span><i class="legend-rule"></i>p10 ' + aprPct(d.realized.p10) + " / p90 " + aprPct(d.realized.p90) + '</span><span><i class="legend-line" style="background:var(--muted)"></i>median ' + aprPct(d.realized.p50) + "</span></div>" +
-          '<div class="chart-note">One point per completed UTC day, ' + esc(H.window.start) + " to " + esc(H.window.end) + ". Realized yield is DefiLlama's apyBase for this pool, which includes the adaptive fee. The same days priced with the pool's base 0.16% fee alone give a median of " + aprPct(d.conservative.p50) + " APR (" + perDayPct(d.conservative.p50) + "/day), so the base rate is a floor, not the fee LPs actually receive." +
+          '<div class="chart-note">One point per completed UTC day, ' + esc(H.window.start) + " to " + esc(H.window.end) + ". Realized yield is DefiLlama's apyBase for this pool, which includes the adaptive fee. The same days priced with the pool's base 0.16% fee alone give a median of " + aprPct(d.conservative.p50) + " APR (" + perDayPct(d.conservative.p50) + "/day), so the base rate is a floor, not the fee LPs actually receive. This is the recent regime; earlier months had days above 2%/day." +
           "</div>" +
         "</div>" +
         '<div class="panel pad">' +
