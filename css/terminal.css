@@ -886,6 +886,49 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 
 .mini-grid b {color: var(--text); font-size: 11px; font-weight: 600; white-space: nowrap;}
 
+.wave-stats {display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      margin-top: 10px;
+      border-top: 1px solid var(--border);}
+
+.wave-stat {padding: 11px 12px 10px 0; border-bottom: 1px solid rgba(255, 255, 255, .055);}
+
+.wave-stat:nth-child(n + 2) {padding-left: 12px; border-left: 1px solid var(--border);}
+
+.wave-stat b {display: block;
+      margin-top: 3px;
+      color: var(--text);
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -.02em;}
+
+.wave-stat small {display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 9px;}
+
+.band-list {display: grid;
+      gap: 7px;
+      margin-top: 14px;}
+
+.band-row {display: grid;
+      grid-template-columns: 96px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 9.5px;}
+
+.band-track {height: 8px; background: rgba(255, 255, 255, .04);}
+
+.band-bar {display: block;
+      height: 8px;
+      min-width: 1px;
+      background: var(--blue);}
+
+.band-row b {color: var(--text); font-size: 10.5px; font-weight: 600; text-align: right;}
+
+.wave-crowd {margin-top: 14px;}
+
 .chart-grid {display: grid;
       grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr);
       gap: 14px;}
@@ -913,6 +956,12 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
       padding: 2px 16px 10px;
       color: var(--muted);
       font-size: 9px;}
+
+.legend-rule {display: inline-block;
+      width: 16px;
+      height: 0;
+      border-top: 1px dashed var(--muted);
+      vertical-align: middle;}
 
 .legend-line {display: inline-block;
       width: 16px;
@@ -1222,6 +1271,9 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 }
 
 @media (max-width: 640px) {
+.wave-stats {grid-template-columns: minmax(0, 1fr);}
+.wave-stat:nth-child(n + 2) {padding-left: 0; border-left: 0;}
+.band-row {grid-template-columns: 88px minmax(0, 1fr) 40px; font-size: 9px;}
 .paper-head {padding: 11px 14px;}
 .paper-head-note {margin-left: 0; flex-basis: 100%;}
 .paper-grid {grid-template-columns: minmax(0, 1fr);}

@@ -243,6 +243,77 @@
     return out.join("");
   }
 
+  // Daily fee yield over time on a log y-axis, with p10/p50/p90 reference
+  // lines. Log scale because this pool's yield ranges from about 3% to 200% APR
+  // and a linear axis would flatten everything below the spikes.
+  function yieldChart(opts) {
+    var points = (opts.points || []).filter(function (p) {
+      return p && isFinite(p.apr) && p.apr > 0 && p.date;
+    });
+    var width = opts.width || 720;
+    var height = opts.height || 260;
+    var pad = { l: 50, r: 26, t: 20, b: 28 };
+    if (points.length < 2) {
+      return frame(width, height, opts.label || "Daily fee yield chart") +
+        '<text x="' + (width / 2) + '" y="' + (height / 2) + '" text-anchor="middle" fill="' + C.muted + '" font-size="11">Not enough history</text></svg>';
+    }
+    var vals = points.map(function (p) { return p.apr * 100; });
+    [opts.p10, opts.p50, opts.p90].forEach(function (v) {
+      if (isFinite(v) && v > 0) vals.push(v * 100);
+    });
+    var lo = Math.max(0.5, Math.min.apply(null, vals) * 0.85);
+    var hi = Math.max.apply(null, vals) * 1.12;
+    if (hi / lo < 4) hi = lo * 4;
+    var ticks = [1, 2, 3, 5, 10, 20, 50, 100, 200, 400].filter(function (t) { return t >= lo && t <= hi; });
+    if (ticks.length < 3) ticks = [lo, Math.sqrt(lo * hi), hi];
+
+    var ts = points.map(function (p) { return Date.parse(p.date + "T00:00:00Z"); });
+    var t0 = ts[0];
+    var t1 = ts[ts.length - 1];
+    var xs = scale(t0, t1, pad.l, width - pad.r);
+    var ys = scale(Math.log(lo), Math.log(hi), height - pad.b, pad.t);
+    function yOf(v) { return ys(Math.log(Math.max(v, 1e-9))); }
+    var out = [frame(width, height, opts.label || "Daily pool fee yield as APR over the study window, log scale.")];
+
+    ticks.forEach(function (t) {
+      var yy = yOf(t);
+      out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
+      out.push('<text x="' + (pad.l - 6) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="11">' + t + "%</text>");
+    });
+
+    var refs = [
+      { v: opts.p90, label: "p90 " + Math.round(opts.p90 * 100) + "%", dash: "3 3" },
+      { v: opts.p50, label: "median " + Math.round(opts.p50 * 100) + "%", dash: "" },
+      { v: opts.p10, label: "p10 " + Math.round(opts.p10 * 100) + "%", dash: "3 3" }
+    ];
+    refs.forEach(function (r) {
+      if (!isFinite(r.v) || r.v <= 0) return;
+      var yy = yOf(r.v * 100);
+      out.push("<g><line x1=\"" + pad.l + "\" y1=\"" + yy.toFixed(1) + "\" x2=\"" + (width - pad.r) + "\" y2=\"" + yy.toFixed(1) + "\" stroke=\"rgba(255,255,255,.30)\"" + (r.dash ? ' stroke-dasharray="' + r.dash + '"' : "") + "/>" +
+        "<title>" + esc(r.label) + " APR reference</title></g>");
+    });
+
+    for (var j = 0; j <= 4; j++) {
+      var idx = Math.round((points.length - 1) * j / 4);
+      var xx = xs(ts[idx]);
+      out.push('<text x="' + xx.toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + (j === 0 ? "start" : j === 4 ? "end" : "middle") + '" fill="' + C.muted + '" font-size="11">' + esc(shortDate(points[idx].date)) + "</text>");
+    }
+
+    var path = points.map(function (p, i) {
+      return (i ? "L" : "M") + xs(ts[i]).toFixed(2) + " " + yOf(p.apr * 100).toFixed(2);
+    }).join(" ");
+    out.push('<path d="' + path + '" fill="none" stroke="' + C.blue + '" stroke-width="2" stroke-linejoin="round"/>');
+
+    points.forEach(function (p, i) {
+      out.push('<circle cx="' + xs(ts[i]).toFixed(1) + '" cy="' + yOf(p.apr * 100).toFixed(1) + '" r="6" fill="transparent"><title>' + esc(p.date) + ": " + (p.apr * 100).toFixed(1) + "% APR</title></circle>");
+    });
+
+    var last = points[points.length - 1];
+    out.push('<circle cx="' + xs(ts[ts.length - 1]).toFixed(1) + '" cy="' + yOf(last.apr * 100).toFixed(1) + '" r="3.5" fill="' + C.amber + '"/>');
+    out.push("</svg>");
+    return out.join("");
+  }
+
   return {
     COLORS: C,
     scale: scale,
@@ -250,6 +321,7 @@
     pnlChart: pnlChart,
     riskChart: riskChart,
     equityChart: equityChart,
+    yieldChart: yieldChart,
     usdAxis: usdAxis,
     pctAxis: pctAxis,
     priceAxis: priceAxis

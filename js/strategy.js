@@ -310,6 +310,119 @@
     setText("projection-note", "Fees and IL accrue only while in range. Re-centres are " + p.recentresPerYear.toFixed(1) + " per year from " + pct(p.assumptions.effectiveOutOfRangePct, { decimals: 0 }) + " effective out-of-range time and " + p.assumptions.episodeHours.toFixed(0) + "h per episode. Hedge rebalances are " + p.hedge.rebalancesPerYear.toFixed(1) + " per year at a " + pct(p.hedge.thresholdPct, { decimals: 0 }) + " threshold. Funding is applied to " + usd(p.allocation.notionalUsd) + " of short at " + pct(p.steps[5].value / Math.max(p.allocation.notionalUsd, 1)) + " APR" + (read().liveFunding ? " from the live 7d mean" : " from the hand-entered assumption") + ".");
   }
 
+  function aprPct(v) {
+    return isFinite(v) ? (v * 100).toFixed(1) + "%" : "n/a";
+  }
+
+  function perDayPct(v) {
+    return isFinite(v) ? (v * 100 / 365).toFixed(3) + "%" : "n/a";
+  }
+
+  function historyField() {
+    var H = window.YD_HISTORY;
+    if (!H || !YDProvenance) return null;
+    return YDProvenance.withFreshness({
+      path: "view.yieldHistory",
+      status: "live",
+      source: "GeckoTerminal + DefiLlama",
+      fetchedAt: H.generatedAt,
+      maxAgeMs: 7 * 86400000,
+      note: "Historical fee-yield study. Rebuild with node services/yield-history/build.js."
+    }, Date.now());
+  }
+
+  function yieldSectionHtml() {
+    var H = window.YD_HISTORY;
+    if (!H || !H.stats || !H.stats.daily) {
+      return '<section class="section" aria-labelledby="waves-title">' +
+        '<div class="sec-head"><span class="sec-index">07</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">No history snapshot</span></div>' +
+        '<div class="panel pad"><div class="panel-note">js/yield-history.js is missing. Run <code>node services/yield-history/fetch.js</code> and <code>node services/yield-history/build.js</code>.</div></div>' +
+        "</section>";
+    }
+    var d = H.stats.daily;
+    var c = H.stats.crowding;
+    var hr = H.stats.hourly;
+    var badge = UI.provBadge(historyField(), { source: true });
+    var maxBand = Math.max.apply(null, d.bands.map(function (b) { return b.share; }).concat([0.01]));
+    var bands = d.bands.map(function (b) {
+      var label = b.maxPerDay === null
+        ? "over " + (b.minPerDay * 100).toFixed(2)
+        : (b.minPerDay * 100).toFixed(2) + "-" + (b.maxPerDay * 100).toFixed(2);
+      return '<div class="band-row"><span>' + label + "%/day</span>" +
+        '<span class="band-track"><i class="band-bar" style="width:' + (b.share / maxBand * 100).toFixed(1) + '%"></i></span>' +
+        "<b>" + (b.share * 100).toFixed(0) + "%</b></div>";
+    }).join("");
+    var above = function (t) {
+      var row = d.shares.filter(function (s) { return Math.abs(s.perDay - t) < 1e-12; })[0];
+      return row ? (row.share * 100).toFixed(0) + "%" : "n/a";
+    };
+    var spent = d.concentration.daysForHalf;
+    var current = d.current;
+    var spikeH = isFinite(hr.spikeHalfLifeHours) ? hr.spikeHalfLifeHours.toFixed(1) + "h" : "n/a";
+    var yieldH = isFinite(hr.yieldHalfLifeHours) ? hr.yieldHalfLifeHours.toFixed(1) + "h" : "n/a";
+    var dailyH = isFinite(c.yieldHalfLifeDaysRealized) ? c.yieldHalfLifeDaysRealized.toFixed(1) + "d" : "n/a";
+    var tvl3 = c.afterTopQuartile3d.tvlLog;
+    var vol3 = c.afterTopQuartile3d.volumeLog;
+    var decayNote = "A volume burst is mostly gone in about " + spikeH +
+      "; the hourly fee yield itself reverts with a half-life of " + yieldH +
+      ". After a top-quartile day the median day kept " + (c.medianYieldRatio1d * 100).toFixed(0) +
+      "% of its fee yield the next day and " + (c.medianYieldRatio3d * 100).toFixed(0) +
+      "% after three days. Almost all of that decay is volume (" + (vol3 * 100).toFixed(0) +
+      "%), not TVL (" + (tvl3 >= 0 ? "+" : "") + (tvl3 * 100).toFixed(0) +
+      "%): daily TVL moves with FART price at " + c.tvlPriceCorr.toFixed(3) +
+      ", so flow is not separable at this resolution. That is what the collector exists to fix.";
+    return '<section class="section" aria-labelledby="waves-title">' +
+      '<div class="sec-head"><span class="sec-index">07</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Realized pool fees / ' + d.n + ' completed days ' + badge + '</span></div>' +
+      '<div class="chart-grid">' +
+        '<div class="panel chart-panel">' +
+          '<div class="chart-head"><h3>Daily fee yield</h3><span class="sec-meta">APR / log scale</span></div>' +
+          '<div class="chart-wrap" id="yield-chart"></div>' +
+          '<div class="chart-legend"><span><i class="legend-line" style="background:var(--blue)"></i>Daily realized</span><span><i class="legend-rule"></i>p10 ' + aprPct(d.realized.p10) + " / p90 " + aprPct(d.realized.p90) + '</span><span><i class="legend-line" style="background:var(--muted)"></i>median ' + aprPct(d.realized.p50) + "</span></div>" +
+          '<div class="chart-note">One point per completed UTC day, ' + esc(H.window.start) + " to " + esc(H.window.end) + ". Realized yield is DefiLlama's apyBase for this pool, which includes the adaptive fee. The same days priced with the pool's base 0.16% fee alone give a median of " + aprPct(d.conservative.p50) + " APR (" + perDayPct(d.conservative.p50) + "/day), so the base rate is a floor, not the fee LPs actually receive." +
+          "</div>" +
+        "</div>" +
+        '<div class="panel pad">' +
+          '<div class="label">Distribution / ' + d.n + ' days</div>' +
+          '<div class="wave-stats">' +
+            '<div class="wave-stat"><span class="label">p10</span><b>' + aprPct(d.realized.p10) + '</b><small>' + perDayPct(d.realized.p10) + "/day</small></div>" +
+            '<div class="wave-stat"><span class="label">Median</span><b>' + aprPct(d.realized.p50) + '</b><small>' + perDayPct(d.realized.p50) + "/day</small></div>" +
+            '<div class="wave-stat"><span class="label">p90</span><b>' + aprPct(d.realized.p90) + '</b><small>' + perDayPct(d.realized.p90) + "/day</small></div>" +
+          "</div>" +
+          '<div class="band-list">' + bands + "</div>" +
+          '<div class="panel-note">' + above(0.001) + " of days earned at least 0.10%/day (37% APR) and " + above(0.002) + " at least 0.20%/day (73% APR). Half of the fees came from " + spent + " of the " + d.n + " days. The last completed day, " + esc(current.asOf) + ", was " + aprPct(current.realizedApr) + " APR, the " + Math.round(current.percentile * 100) + "th percentile of this window. Seven-day mean " + aprPct(d.last7RealizedApr) + ".</div>" +
+        "</div>" +
+      "</div>" +
+      '<div class="panel pad wave-crowd">' +
+        '<div class="label">How the wave decays</div>' +
+        '<div class="mini-grid">' +
+          "<div><span>Hourly fee-yield half-life</span><b>" + yieldH + "</b></div>" +
+          "<div><span>Volume spike half-life</span><b>" + spikeH + "</b></div>" +
+          "<div><span>Daily yield half-life</span><b>" + dailyH + "</b></div>" +
+          "<div><span>TVL 3d after a top-quartile day</span><b>" + (isFinite(tvl3) ? (tvl3 >= 0 ? "+" : "") + (tvl3 * 100).toFixed(1) + "%" : "n/a") + "</b></div>" +
+          "<div><span>Volume 3d after a top-quartile day</span><b class=\"red\">" + (vol3 * 100).toFixed(1) + "%</b></div>" +
+          "<div><span>TVL vs FART price, 90d</span><b>" + c.tvlPriceCorr.toFixed(3) + "</b></div>" +
+        "</div>" +
+        '<div class="panel-note">' + decayNote + "</div>" +
+      "</div>" +
+    "</section>";
+  }
+
+  function renderYieldChart() {
+    var H = window.YD_HISTORY;
+    var el = byId("yield-chart");
+    if (!H || !H.daily || !el) return;
+    var mobile = window.innerWidth < 640;
+    setHtml("yield-chart", YDChart.yieldChart({
+      points: H.daily.map(function (r) { return { date: r.d, apr: r.apyBase / 100 }; }),
+      p10: H.stats.daily.realized.p10,
+      p50: H.stats.daily.realized.p50,
+      p90: H.stats.daily.realized.p90,
+      width: mobile ? 360 : 720,
+      height: mobile ? 250 : 260,
+      label: "Daily realized fee yield for the Orca FARTCOIN/SOL pool, " + H.window.start + " to " + H.window.end + ", with p10, median and p90 reference lines."
+    }));
+  }
+
   function updateCharts(cfg, p) {
     var pos = positionFrom(cfg);
     var series = YDModel.pnlSeries(pos, {
@@ -406,6 +519,7 @@
     updateTrigger(p);
     updateWaterfall(p);
     updateCharts(cfg, p);
+    renderYieldChart();
     updateSafety(p);
   }
 
@@ -774,8 +888,10 @@
       "</div>" +
     "</section>" +
 
+    yieldSectionHtml() +
+
     '<section class="section" aria-labelledby="safety-title">' +
-      '<div class="sec-head"><span class="sec-index">07</span><h2 id="safety-title">Liquidation safety</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">The number that matters when FART spikes</span></div>' +
+      '<div class="sec-head"><span class="sec-index">08</span><h2 id="safety-title">Liquidation safety</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">The number that matters when FART spikes</span></div>' +
       '<div class="panel">' +
         '<div class="safety-grid">' +
           '<div class="safety-cell"><span class="label">Liq distance</span><span class="safety-value red" id="safety-liq">n/a</span><span class="safety-sub" id="safety-liq-sub"></span></div>' +
@@ -789,12 +905,12 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="applied-title">' +
-      '<div class="sec-head"><span class="sec-index">08</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + '</span></div>' +
+      '<div class="sec-head"><span class="sec-index">09</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + (liveMarks ? "PAPER / LIVE MARKS" : "PAPER / MOCK PRICE") + '</span></div>' +
       '<div class="panel" id="paper-position-body"></div>' +
     "</section>" +
 
     '<section class="section" aria-labelledby="presets-title">' +
-      '<div class="sec-head"><span class="sec-index">09</span><h2 id="presets-title">Presets and apply</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Browser storage only</span></div>' +
+      '<div class="sec-head"><span class="sec-index">10</span><h2 id="presets-title">Presets and apply</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Browser storage only</span></div>' +
       '<div class="panel">' +
         '<div class="preset-bar">' +
           '<div class="preset-field"><label class="label" for="preset-select">Saved config</label><select class="select" id="preset-select"></select></div>' +

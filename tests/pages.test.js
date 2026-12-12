@@ -14,7 +14,7 @@ const pages = {
 const scripts = [
   "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/paper.js",
   "js/presets.js", "js/paper-state.js", "js/provenance.js", "js/live-data.js",
-  "js/data.js", "js/overview.js", "js/strategy.js", "js/scanner.js", "js/data-page.js"
+  "js/yield-history.js", "js/data.js", "js/overview.js", "js/strategy.js", "js/scanner.js", "js/data-page.js"
 ];
 const docs = ["README.md", "ROADMAP.md", "STATUS.md"];
 

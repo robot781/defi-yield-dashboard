@@ -76,6 +76,31 @@ ok("risk chart plots the current marker and finite axes", () => {
   assert.ok(!/NaN|undefined/.test(svg));
 });
 
+ok("yield chart draws a log axis, reference lines and per-day hover titles", () => {
+  const pts = [];
+  for (let i = 0; i < 90; i++) {
+    const d = new Date(Date.UTC(2026, 8, 13 + i)).toISOString().slice(0, 10);
+    pts.push({ date: d, apr: 0.05 + 0.25 * Math.abs(Math.sin(i / 4)) });
+  }
+  const svg = C.yieldChart({ points: pts, p10: 0.098, p50: 0.301, p90: 0.742, width: 720, height: 260 });
+  assert.ok(svg.indexOf("<svg") === 0);
+  assert.ok(/median 30% APR reference/.test(svg), "median reference title");
+  assert.ok(/p10 10% APR reference/.test(svg), "p10 reference title");
+  assert.ok(/(10|20|50)%<\/text>/.test(svg), "percent tick labels");
+  const dayTitles = svg.match(/<title>2026-/g) || [];
+  assert.strictEqual(dayTitles.length, 90, "one hover title per day");
+  const refTitles = svg.match(/<title>(p10|median|p90)/g) || [];
+  assert.strictEqual(refTitles.length, 3, "three reference titles");
+  assert.ok(/2026-09-13: [\d.]+% APR/.test(svg));
+  assert.ok(!/NaN|undefined/.test(svg));
+});
+
+ok("yield chart needs two points and does not invent one", () => {
+  const svg = C.yieldChart({ points: [{ date: "2026-09-13", apr: 0.3 }], p10: 0.1, p50: 0.2, p90: 0.4 });
+  assert.ok(/Not enough history/.test(svg));
+  assert.ok(!/NaN/.test(svg));
+});
+
 ok("chart labels are large enough to read at phone width", () => {
   const charts = [
     C.pnlChart({ points: [{ price: 0.1, pnl: 0 }, { price: 0.2, pnl: -100 }] }),
