@@ -75,6 +75,21 @@ function findFeeRate(payload, address) {
   return hit;
 }
 
+/* The pool object also reports its own 24h fee yield over TVL. The live eval
+   compares our volume x fee tier / TVL with this number, so a wrong fee unit
+   fails the eval instead of needing a human to spot it. Optional: return null
+   when the response does not carry it. */
+function readYieldOverTvl(payload) {
+  const data = payload && payload.data ? payload.data : payload;
+  const stats = data && (data.stats || data.statistics);
+  const day = stats && (stats["24h"] || stats.h24 || stats.day);
+  if (!day) return null;
+  const raw = day.yieldOverTvl !== undefined ? day.yieldOverTvl : day.feeYieldOverTvl;
+  if (raw === undefined || raw === null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 1 ? n : null;
+}
+
 async function fetchPoolFee(http, address, baseUrl) {
   if (!address) throw new Error("Orca: no pool address");
   const errors = [];
@@ -83,7 +98,9 @@ async function fetchPoolFee(http, address, baseUrl) {
     try {
       const payload = await http(url, { method: "GET" });
       const feeRate = findFeeRate(payload, address);
-      if (feeRate !== null) return { feeRate, sourceUrl: url };
+      if (feeRate !== null) {
+        return { feeRate, sourceUrl: url, yieldOverTvl24h: readYieldOverTvl(payload) };
+      }
       errors.push(url + ": no fee field in response");
     } catch (err) {
       errors.push(url + ": " + err.message);
@@ -92,4 +109,4 @@ async function fetchPoolFee(http, address, baseUrl) {
   throw new Error("Orca fee tier unavailable. " + errors.join(" | "));
 }
 
-module.exports = { SOURCE, readFee, findFeeRate, fetchPoolFee, CANDIDATES };
+module.exports = { SOURCE, readFee, findFeeRate, readYieldOverTvl, fetchPoolFee, CANDIDATES };

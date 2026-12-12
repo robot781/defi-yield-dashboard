@@ -13,7 +13,10 @@ function pairsFrom(payload) {
 }
 
 function upper(value) {
-  return String(value === null || value === undefined ? "" : value).toUpperCase();
+  // DexScreener pads some token symbols with a trailing space ("Fartcoin "),
+  // which silently dropped the real Orca FARTCOIN/SOL pool ($400k TVL) and
+  // let a $537 fallback pool win. Trim before comparing.
+  return String(value === null || value === undefined ? "" : value).trim().toUpperCase();
 }
 
 function aliases(primary, list) {

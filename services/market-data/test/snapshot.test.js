@@ -79,6 +79,28 @@ async function ok(name, fn) {
     near(pool.priceChange24h, -0.045, 1e-9);
   });
 
+  await ok("pool picker trims padded token symbols and still finds Orca", () => {
+    // Live DexScreener data pads some symbols: "Fartcoin " with a trailing
+    // space. That made isBase fail and silently picked a Meteora pool.
+    const pairs = [
+      {
+        chainId: "solana", dexId: "meteora",
+        baseToken: { symbol: "Fartcoin" }, quoteToken: { symbol: "SOL" },
+        priceUsd: "0.0558", priceNative: "0.0009714",
+        liquidity: { usd: 537.47 }, volume: { h24: 4.39 }
+      },
+      {
+        chainId: "solana", dexId: "orca",
+        baseToken: { symbol: "Fartcoin " }, quoteToken: { symbol: "SOL " },
+        priceUsd: "0.05584", priceNative: "0.0009714",
+        liquidity: { usd: 400618.01 }, volume: { h24: 60701.41 }
+      }
+    ];
+    const pick = ds.pickPool(pairs, cfg);
+    assert.strictEqual(pick.dexId, "orca");
+    near(ds.normalizePair(pick, cfg).tvlUsd, 400618.01, 1e-9);
+  });
+
   await ok("reversed SOL/FARTCOIN pairs normalise to the same fields", () => {
     const pairs = readJson("dexscreener-tokens.json").pairs;
     const reversed = pairs.find((p) => p.pairAddress === "SolFartOrca11111111111111111111111111111111");
@@ -96,6 +118,13 @@ async function ok(name, fn) {
     assert.strictEqual(orca.readFee({ feeBps: 100 }), 0.01);
     assert.strictEqual(orca.readFee({ fee: 1 }), null);
     assert.strictEqual(orca.readFee({ feeRate: 1e9 }), null);
+  });
+
+  await ok("Orca 24h fee yield is read for the live cross-check", () => {
+    near(orca.readYieldOverTvl({ data: { stats: { "24h": { yieldOverTvl: "0.000253" } } } }), 0.000253, 1e-12);
+    assert.strictEqual(orca.readYieldOverTvl({ data: { stats: {} } }), null);
+    assert.strictEqual(orca.readYieldOverTvl({}), null);
+    assert.strictEqual(orca.readYieldOverTvl({ data: { stats: { "24h": { yieldOverTvl: "9" } } } }), null);
   });
 
   await ok("pool fee per day is volume x fee tier / TVL", () => {
