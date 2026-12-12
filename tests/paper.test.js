@@ -211,19 +211,19 @@ ok("history ends at the marked equity and is all mock dates", () => {
 });
 
 ok("pool and Hyperliquid marks are kept separate", () => {
+  // Pool marks stay exactly as stored (the ratio is rounded to 8 significant
+  // digits, so recomputing it from the two prices shifts the pool value by
+  // ~1e-4 USD). Only the Hyperliquid marks move.
   const split = JSON.parse(JSON.stringify(state));
-  split.marks.poolFartUsd = 0.132;
-  split.marks.poolSolUsd = 62.857;
+  split.marks.poolFartUsd = state.marks.fartUsd;
+  split.marks.poolSolUsd = state.marks.solUsd;
   split.marks.hlFartUsd = 0.1386;
-  split.marks.hlSolUsd = 62.857;
-  split.marks.fartUsd = 0.132;
-  split.marks.solUsd = 62.857;
-  split.marks.ratio = 0.132 / 62.857;
+  split.marks.hlSolUsd = 70;
   const s = P.snapshot(split);
   const expected = -split.config.shortNotionalUsd * (0.1386 / split.config.entryFartUsd - 1);
   near(s.short.unrealisedPnlUsd, expected, 0.01, "short must use the HL mark");
   near(s.short.markFartUsd, 0.1386, 1e-12);
-  near(s.pool.valueUsd, P.snapshot(state).pool.valueUsd, 1e-6, "pool must use the pool mark");
+  near(s.pool.valueUsd, P.snapshot(state).pool.valueUsd, 1e-9, "pool must use the pool mark");
   const p = P.projection(split);
   near(p.liq.moveFromNow, P.snapshot(split).short.liqDistanceFromNow, 1e-9);
 });

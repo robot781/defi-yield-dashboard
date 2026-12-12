@@ -296,7 +296,9 @@ ok("the committed live-data.js is either an honest placeholder or a labelled sna
   assert.strictEqual(snap.schema, "yd.market-snapshot/1");
   assert.strictEqual(typeof snap.fields, "object");
   if (snap.generatedAt === null) {
-    assert.deepStrictEqual(snap.fields, {});
+    // vm.runInContext builds objects with the sandbox realm's prototype, so
+    // deepStrictEqual against a host {} fails despite both being empty.
+    assert.strictEqual(Object.keys(snap.fields).length, 0, "placeholder has fields");
     assert.ok(snap.errors.length >= 1);
   } else {
     assert.ok(Object.keys(snap.fields).length > 0, "generated snapshot has no fields");
