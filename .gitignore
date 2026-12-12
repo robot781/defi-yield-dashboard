@@ -3,6 +3,8 @@ data/*
 *.db
 *.sqlite
 *.parquet
+services/yield-history/cache/
+tmp-research/
 .env
 *.env
 keys/

@@ -1,0 +1,17 @@
+{
+  "schema": "yd.yield-history/1",
+  "pool": {
+    "address": "Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
+    "dex": "orca",
+    "pair": "FARTCOIN/SOL"
+  },
+  "defillamaPoolId": "c77ca0bf-41cd-48d9-8b25-9804ee98b142",
+  "feeRate": 0.0016,
+  "windowDays": 90,
+  "hourlyWindowDays": 90,
+  "priceDeflator": "sqrt of the daily FART close, as a rough CLMM value proxy; SOL is not adjusted",
+  "sources": {
+    "geckoterminal": "https://api.geckoterminal.com/api/v2",
+    "defillama": "https://yields.llama.fi"
+  }
+}
