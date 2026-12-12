@@ -142,6 +142,17 @@ calibration used in the projection waterfall.
 Not wired: our liquidity share by tick range (needs the position NFT) and the
 vol-implied LVR in the waterfall (Jakub's decision).
 
+The overview and the strategy lab share an Orca-style range desk (`js/range.js`):
+the selected band, current-price line, entry, the 3-hour re-centre trigger and
+the Hyperliquid liquidation level on one price axis, plus a position strip with
+the deposit split, uncollected fees, estimated net APR, hedge cover and
+liquidation distance. The lab adds draggable low/high handles, min/max price
+inputs with +/- steps, preset chips and a FART/SOL versus SOL/FART quote toggle.
+Everything is plain HTML/CSS from precomputed values: no chart library, no
+polling, no new fetch. The tick-level liquidity histogram is still not drawn
+because the repo has no on-chain tick arrays or position NFT; the panel states
+that instead of inventing depth.
+
 ## The first strategy
 
 FART/SOL concentrated LP on Orca, hedged with a FART short on Hyperliquid.

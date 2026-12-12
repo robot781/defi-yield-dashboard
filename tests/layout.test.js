@@ -364,7 +364,10 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "btn: document.getElementById('preset-save').getBoundingClientRect().height," +
       "range: document.getElementById('c-capital').getBoundingClientRect().height," +
       "check: document.getElementById('c-autodelever').getBoundingClientRect().height," +
-      "select: document.getElementById('c-rule').getBoundingClientRect().height" +
+      "select: document.getElementById('c-rule').getBoundingClientRect().height," +
+      "rpChip: document.querySelector('.rp-chip') ? document.querySelector('.rp-chip').getBoundingClientRect().height : 0," +
+      "rpToggle: document.querySelector('[data-quote-toggle]') ? document.querySelector('[data-quote-toggle]').getBoundingClientRect().height : 0," +
+      "rpHandle: (function () { var h = document.querySelector('.rp-handle'); if (!h) return 0; var s = getComputedStyle(h, '::before'); return Math.min(parseFloat(s.width) || 0, parseFloat(s.height) || 0); })()" +
     "});" +
     "})()";
     const sr = await send("Runtime.evaluate", { expression: sizeScript, returnByValue: true });
@@ -375,6 +378,9 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(sizes.range >= 44, "slider is " + sizes.range + "px");
       assert.ok(sizes.select >= 44, "select is " + sizes.select + "px");
       assert.ok(sizes.check >= 20, "checkbox is " + sizes.check + "px");
+      assert.ok(sizes.rpChip >= 44, "range preset chip is " + sizes.rpChip + "px");
+      assert.ok(sizes.rpToggle >= 44, "quote toggle is " + sizes.rpToggle + "px");
+      assert.ok(sizes.rpHandle >= 44, "range handle hit area is " + sizes.rpHandle + "px");
     });
 
     await send("Page.navigate", { url: pageUrl("index.html") });
@@ -394,6 +400,87 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(/FART/.test(markR.result.value), markR.result.value);
       assert.ok(/SOL/.test(markR.result.value), markR.result.value);
       assert.ok(markR.result.value.indexOf(expectedFart) >= 0, "expected " + expectedFart + " in " + markR.result.value);
+    });
+
+    // Orca-style range desk: presets, quote direction, price steps and drag.
+    await send("Emulation.setDeviceMetricsOverride", {
+      width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
+    });
+    await goto("strategy.html");
+    const rangeScript = "(() => {" +
+      "function val(id) { return document.getElementById(id).value; }" +
+      "function band() { var b = document.querySelector('.rp-band'); return b ? b.style.left + '|' + b.style.width : ''; }" +
+      "var out = { low0: val('c-lower'), up0: val('c-upper'), band0: band() };" +
+      "document.querySelector('[data-range-preset=pm5]').click();" +
+      "out.low5 = val('c-lower'); out.up5 = val('c-upper'); out.band5 = band();" +
+      "var active = document.querySelector('.rp-chip.is-active');" +
+      "out.active = active ? active.textContent : '';" +
+      "out.quote0 = document.querySelector('.rp-current-ratio').textContent;" +
+      "document.querySelector('[data-quote-toggle]').click();" +
+      "out.quote1 = document.querySelector('.rp-current-ratio').textContent;" +
+      "var input = document.getElementById('rp-low');" +
+      "input.value = String(Number(input.value) + 0.0001);" +
+      "input.dispatchEvent(new Event('change', { bubbles: true }));" +
+      "out.lowStep = val('c-lower');" +
+      "var high = document.querySelector('[data-edge=high]');" +
+      "high.focus();" +
+      "out.keyBefore = val('c-upper');" +
+      "high.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));" +
+      "out.keyAfter = val('c-upper');" +
+      "out.activeAfter = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-edge') : '';" +
+      "var high2 = document.querySelector('[data-edge=high]');" +
+      "high2.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));" +
+      "out.keyAfter2 = val('c-upper');" +
+      "var stepBtn = document.querySelector('[data-step=\"high:1\"]');" +
+      "stepBtn.focus();" +
+      "stepBtn.click();" +
+      "out.stepActive = document.activeElement && document.activeElement.getAttribute ? document.activeElement.getAttribute('data-step') : '';" +
+      "out.keyAfter3 = val('c-upper');" +
+      "return JSON.stringify(out);" +
+    "})()";
+    const rangeR = await send("Runtime.evaluate", { expression: rangeScript, returnByValue: true });
+    const rd = JSON.parse(rangeR.result.value);
+
+    ok("range desk presets, quote direction and price steps drive the lab", () => {
+      assert.strictEqual(rd.low5, "5", "the ±5% preset did not set the lower width");
+      assert.strictEqual(rd.up5, "5", "the ±5% preset did not set the upper width");
+      assert.ok(/±5%/.test(rd.active), "the active chip is " + rd.active);
+      assert.notStrictEqual(rd.quote0, rd.quote1, "the quote toggle did not change the readout");
+      assert.ok(/SOL \/ FART/.test(rd.quote1), rd.quote1);
+      assert.notStrictEqual(rd.lowStep, rd.low5, "the min price step did not move the range");
+      assert.notStrictEqual(rd.band5, rd.band0, "the preset did not move the drawn band");
+      assert.ok(Number(rd.keyAfter) > Number(rd.keyBefore), "arrow keys did not step the high handle");
+      assert.strictEqual(rd.activeAfter, "high", "focus left the high handle after a keyboard step");
+      assert.ok(Number(rd.keyAfter2) > Number(rd.keyAfter), "the second arrow press did nothing");
+      assert.strictEqual(rd.stepActive, "high:1", "focus left the step button after activation");
+      assert.ok(Number(rd.keyAfter3) > Number(rd.keyAfter2), "the step button did not move the range");
+    });
+
+    const dragScript = "(async () => {" +
+      "function val(id) { return document.getElementById(id).value; }" +
+      "function pe(type, x) { return new PointerEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: r.top + r.height / 2, pointerId: 7, pointerType: 'mouse', isPrimary: true }); }" +
+      "var before = val('c-upper');" +
+      "var axis = document.getElementById('range-axis');" +
+      "var handle = document.querySelector('[data-edge=high]');" +
+      "var handleBefore = handle.style.left;" +
+      "var r = axis.getBoundingClientRect();" +
+      "var hr = handle.getBoundingClientRect();" +
+      "handle.dispatchEvent(pe('pointerdown', hr.left + hr.width / 2));" +
+      "await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });" +
+      "window.dispatchEvent(pe('pointermove', r.left + r.width * 0.85));" +
+      "await new Promise(function (res) { requestAnimationFrame(function () { requestAnimationFrame(res); }); });" +
+      "window.dispatchEvent(pe('pointerup', r.left + r.width * 0.85));" +
+      "var moved = document.querySelector('[data-edge=high]');" +
+      "return JSON.stringify({ before: before, after: val('c-upper'), handleBefore: handleBefore, handleAfter: moved ? moved.style.left : '' });" +
+    "})()";
+    const dragR = await send("Runtime.evaluate", { expression: dragScript, returnByValue: true, awaitPromise: true });
+    const dragged = JSON.parse(dragR.result.value);
+
+    ok("dragging the high handle moves the upper range control", () => {
+      assert.ok(Number(dragged.before) > 0, "upper width missing before drag");
+      assert.notStrictEqual(dragged.after, dragged.before, "drag did not change the upper width");
+      assert.ok(Number(dragged.after) > Number(dragged.before), "dragging right should widen the upper range");
+      assert.notStrictEqual(dragged.handleAfter, dragged.handleBefore, "the high handle did not follow the pointer");
     });
 
     ws.close();

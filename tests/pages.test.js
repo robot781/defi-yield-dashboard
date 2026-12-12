@@ -12,7 +12,7 @@ const pages = {
   "data.html": { script: "js/data-page.js", root: "data-root", active: "data" }
 };
 const scripts = [
-  "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/paper.js",
+  "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/range.js", "js/paper.js",
   "js/presets.js", "js/paper-state.js", "js/provenance.js", "js/live-data.js",
   "js/yield-history.js", "js/data.js", "js/overview.js", "js/strategy.js", "js/scanner.js", "js/data-page.js"
 ];
@@ -126,8 +126,10 @@ ok("the scanner is stripped to a work-in-progress state", () => {
 ok("the pages load the deterministic model and paper state where needed", () => {
   assert.ok(html["index.html"].includes("js/model.js"));
   assert.ok(html["index.html"].includes("js/paper-state.js"));
+  assert.ok(html["index.html"].includes("js/range.js"));
   assert.ok(html["strategy.html"].includes("js/model.js"));
   assert.ok(html["strategy.html"].includes("js/paper-state.js"));
+  assert.ok(html["strategy.html"].includes("js/range.js"));
   assert.ok(!html["scanner.html"].includes("js/model.js"), "scanner does not use the model");
   assert.ok(!html["scanner.html"].includes("js/paper-state.js"), "scanner does not use the paper state");
 });
@@ -168,7 +170,7 @@ ok("the paper state file parses and carries the paper labels", () => {
 });
 
 ok("the deterministic modules do not touch the DOM or the network", () => {
-  for (const f of ["js/model.js", "js/chart.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js"]) {
+  for (const f of ["js/model.js", "js/chart.js", "js/range.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js"]) {
     const s = read(f);
     assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(s), f + " reaches outside pure code");
   }

@@ -83,10 +83,6 @@
     }
   });
 
-  var nowLeft = Math.max(0, Math.min(100, (state.marks.ratio - s.config.rangeLow) / (s.config.rangeHigh - s.config.rangeLow) * 100));
-  var entryLeft = Math.max(0, Math.min(100, (s.config.entryRatio - s.config.rangeLow) / (s.config.rangeHigh - s.config.rangeLow) * 100));
-  var lowPrice = s.config.rangeLow * state.marks.solUsd;
-  var highPrice = s.config.rangeHigh * state.marks.solUsd;
 
   var root = document.getElementById("overview-root");
   root.innerHTML =
@@ -201,19 +197,8 @@
         "</div>" +
         '<div class="paper-grid">' +
           '<div class="paper-cell paper-cell--wide">' +
-            '<div class="label">LP range vs current ratio</div>' +
-            '<div class="range-labels"><span>Low ' + ratio(s.config.rangeLow) + " / " + price(lowPrice) + '</span><span>High ' + ratio(s.config.rangeHigh) + " / " + price(highPrice) + "</span></div>" +
-            '<div class="range-track compact" role="img" aria-label="Current ratio ' + ratio(state.marks.ratio) + " is " + (s.toLowPct * 100).toFixed(1) + " percent above the low. Range low " + ratio(s.config.rangeLow) + ", range high " + ratio(s.config.rangeHigh) + '.">' +
-              '<span class="range-zone"></span>' +
-              '<span class="marker marker-entry" style="left:' + entryLeft.toFixed(2) + '%" aria-hidden="true"></span>' +
-              '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now ' + price(state.marks.poolFartUsd, 5) + "</span></span>" +
-            "</div>" +
-            '<div class="range-foot"><span class="foot-entry">Ratio ' + ratio(state.marks.ratio) + '</span><span><b class="warn">' + (s.toLowPct * 100).toFixed(1) + '%</b> to low</span><span><b>+' + (s.toHighPct * 100).toFixed(1) + "%</b> to high</span></div>" +
-            '<div class="paper-kv-row">' +
-              '<span><b>' + usd(s.pool.valueUsd) + '</b><small>LP value</small></span>' +
-              '<span><b>' + (s.pool.fartPct * 100).toFixed(0) + " / " + (s.pool.solPct * 100).toFixed(0) + '</b><small>FART / SOL</small></span>' +
-              '<span><b class="' + (s.pool.pnlUsd >= 0 ? "green" : "red") + '">' + usd(s.pool.pnlUsd, { sign: true }) + '</b><small>LP unrealised</small></span>' +
-            "</div>" +
+            '<div class="label">Position / range</div>' +
+            '<div id="range-card"></div>' +
           "</div>" +
           '<div class="paper-cell">' +
             '<div class="label">Hyperliquid short</div>' +
@@ -285,6 +270,41 @@
         '<p class="about-links"><a class="blue" href="strategy.html">Strategy lab</a> / <a class="blue" href="data.html">Data status</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a> / <a class="blue" href="ROADMAP.md">ROADMAP</a></p>' +
       "</div>" +
     "</details>";
+
+  var rangeQuote = "fart-sol";
+  function renderRangeCard() {
+    var host = document.getElementById("range-card");
+    if (!host) return;
+    host.innerHTML = YDRange.deskHtml({
+      low: s.config.rangeLow,
+      high: s.config.rangeHigh,
+      now: state.marks.ratio,
+      entry: s.config.entryRatio,
+      solUsd: state.marks.solUsd,
+      quote: rangeQuote,
+      lowerWidthPct: (1 - s.config.rangeLow / s.config.entryRatio) * 100,
+      upperWidthPct: (s.config.rangeHigh / s.config.entryRatio - 1) * 100,
+      liqPrice: s.short.liqPrice,
+      triggerHours: s.recentreTriggerHours,
+      triggerLabel: s.recentreTriggerHours + "h below re-centres",
+      recentres: state.recentres || [],
+      fartPct: s.pool.fartPct,
+      solPct: s.pool.solPct,
+      feesUsd: s.feesEarnedUsd,
+      netApr: proj.netPct,
+      hedgeCover: s.hedgeRatio,
+      liqDistance: s.short.liqDistanceFromNow
+    });
+  }
+
+  root.addEventListener("click", function (e) {
+    var btn = e.target && e.target.closest ? e.target.closest("[data-quote-toggle]") : null;
+    if (!btn) return;
+    rangeQuote = rangeQuote === "fart-sol" ? "sol-fart" : "fart-sol";
+    renderRangeCard();
+  });
+
+  renderRangeCard();
 
   function renderEquity() {
     var host = document.getElementById("equity-chart");

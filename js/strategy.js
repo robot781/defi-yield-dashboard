@@ -107,10 +107,10 @@
   ];
 
   var GROUPS = [
-    { id: "size", index: "01", title: "Size and hedge", meta: "Capital / LP / short", open: true, footer: '<div class="control-readout" id="hedge-readout">Coverage now <b id="hedge-cover"></b>, entry basis <b id="hedge-target"></b>, drift <b id="hedge-drift"></b>. <b id="hedge-action"></b></div>' },
-    { id: "range", index: "02", title: "Range and re-centre", meta: "When to move", open: true, footer: '<div class="control-readout" id="trigger-readout">Projected trigger: <b id="trigger-state">In range</b> <span id="trigger-note"></span></div>' },
-    { id: "costs", index: "03", title: "Cost assumptions", meta: "Fees / funding / slippage", open: false, footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>. Funding <b id="eff-funding"></b>.</div>' },
-    { id: "safety", index: "04", title: "Margin safety", meta: "Top-up / auto-deleverage", open: false, footer: "" }
+    { id: "size", index: "02", title: "Size and hedge", meta: "Capital / LP / short", open: true, footer: '<div class="control-readout" id="hedge-readout">Coverage now <b id="hedge-cover"></b>, entry basis <b id="hedge-target"></b>, drift <b id="hedge-drift"></b>. <b id="hedge-action"></b></div>' },
+    { id: "range", index: "03", title: "Range and re-centre", meta: "When to move", open: true, footer: '<div class="control-readout" id="trigger-readout">Projected trigger: <b id="trigger-state">In range</b> <span id="trigger-note"></span></div>' },
+    { id: "costs", index: "04", title: "Cost assumptions", meta: "Fees / funding / slippage", open: false, footer: '<div class="control-readout">At this width: fee <b id="eff-fee"></b> in range, IL <b id="eff-il"></b> per day, time in range <b id="eff-inrange"></b>. Funding <b id="eff-funding"></b>.</div>' },
+    { id: "safety", index: "05", title: "Margin safety", meta: "Top-up / auto-deleverage", open: false, footer: "" }
   ];
 
   function controlHtml(def) {
@@ -374,7 +374,7 @@
     var H = window.YD_HISTORY;
     if (!H || !H.stats || !H.stats.daily) {
       return '<section class="section" aria-labelledby="waves-title">' +
-        '<div class="sec-head"><span class="sec-index">07</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">No history snapshot</span></div>' +
+        '<div class="sec-head"><span class="sec-index">08</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">No history snapshot</span></div>' +
         '<div class="panel pad"><div class="panel-note">js/yield-history.js is missing. Run <code>node services/yield-history/fetch.js</code> and <code>node services/yield-history/build.js</code>.</div></div>' +
         "</section>";
     }
@@ -411,7 +411,7 @@
       "): daily TVL moves with FART price at " + fixed3(c.tvlPriceCorr) +
       ", so flow is not separable at this resolution. That is what the collector exists to fix.";
     return '<section class="section" aria-labelledby="waves-title">' +
-      '<div class="sec-head"><span class="sec-index">07</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Realized pool fees / ' + d.n + ' completed days ' + badge + '</span></div>' +
+      '<div class="sec-head"><span class="sec-index">08</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Realized pool fees / ' + d.n + ' completed days ' + badge + '</span></div>' +
       '<div class="chart-grid">' +
         '<div class="panel chart-panel">' +
           '<div class="chart-head"><h3>Daily fee yield</h3><span class="sec-meta">APR / log scale</span></div>' +
@@ -542,6 +542,121 @@
     }
   }
 
+  var rangeQuote = "fart-sol";
+  var rangeView = null;
+  var drag = null;
+  var dragRaf = 0;
+  var pendingPrice = null;
+
+  function renderRangeDesk(cfg, p, ctr) {
+    var host = byId("range-desk");
+    if (!host) return;
+    var comp = YDModel.composition(positionFrom(cfg), cfg.markRatio, cfg.markSolUsd);
+    var lowPrice = cfg.rangeLow * cfg.markSolUsd;
+    var highPrice = cfg.rangeHigh * cfg.markSolUsd;
+    var nowPrice = cfg.markRatio * cfg.markSolUsd;
+    var entryPrice = cfg.entryRatio * cfg.markSolUsd;
+    var win = drag && drag.window ? drag.window : YDRange.axisWindow(lowPrice, highPrice, nowPrice, entryPrice);
+    rangeView = { window: win, lowPrice: lowPrice, highPrice: highPrice, solUsd: cfg.markSolUsd };
+    var rule = ctr && ctr.rule === "price" ? "price" : "out";
+    var triggerHours = rule === "out" && ctr && isFinite(ctr.confirmHours) ? ctr.confirmHours : null;
+    var triggerLabel = rule === "out"
+      ? (triggerHours + "h below re-centres")
+      : ("Price trigger ±" + Number(ctr.priceTriggerPct).toFixed(1) + "% from centre");
+    host.innerHTML = YDRange.deskHtml({
+      low: cfg.rangeLow,
+      high: cfg.rangeHigh,
+      now: cfg.markRatio,
+      entry: cfg.entryRatio,
+      solUsd: cfg.markSolUsd,
+      quote: rangeQuote,
+      window: win,
+      lowerWidthPct: (1 - cfg.rangeLow / cfg.entryRatio) * 100,
+      upperWidthPct: (cfg.rangeHigh / cfg.entryRatio - 1) * 100,
+      paper: { low: paperState.config.rangeLow, high: paperState.config.rangeHigh },
+      liqPrice: p.liq.price,
+      triggerHours: triggerHours,
+      triggerLabel: triggerLabel,
+      recentres: paperState.recentres || [],
+      interactive: true,
+      showPresets: true,
+      fartPct: comp.fartPct,
+      solPct: comp.solPct,
+      feesUsd: paperState.accruals ? paperState.accruals.feesEarnedUsd : null,
+      netApr: p.netPct,
+      hedgeCover: p.hedge.currentCoverage,
+      liqDistance: p.liq.moveFromNow,
+      stripTitle: "Selected config / not applied",
+      depositLabel: "Selected split",
+      feesLabel: "Paper fees",
+      feesSub: "applied position",
+      aprSub: "selected config"
+    });
+  }
+
+  // The desk is rebuilt from innerHTML on every change, so the focused
+  // slider or button would be replaced and keyboard stepping would stop after
+  // one press. Remember what had focus, rebuild, put focus back.
+  function focusKey() {
+    var el = document.activeElement;
+    if (!el || !el.getAttribute) return null;
+    if (el.hasAttribute("data-edge")) return { edge: el.getAttribute("data-edge") };
+    if (el.hasAttribute("data-step")) return { step: el.getAttribute("data-step") };
+    if (el.hasAttribute("data-range-preset")) return { preset: el.getAttribute("data-range-preset") };
+    if (el.hasAttribute("data-quote-toggle")) return { quote: true };
+    if (el.id === "rp-low" || el.id === "rp-high") return { input: el.id };
+    return null;
+  }
+
+  function restoreFocus(key) {
+    if (!key) return;
+    var selector = key.edge ? '[data-edge="' + key.edge + '"]'
+      : key.step ? '[data-step="' + key.step + '"]'
+        : key.preset ? '[data-range-preset="' + key.preset + '"]'
+          : key.quote ? "[data-quote-toggle]"
+            : key.input ? "#" + key.input : null;
+    var el = selector ? root.querySelector(selector) : null;
+    if (el) el.focus();
+  }
+
+  function renderKeepingFocus() {
+    var key = focusKey();
+    render();
+    restoreFocus(key);
+  }
+
+  function setRangeWidths(lower, upper) {
+    byId("c-lower").value = String(Number(YDRange.clamp(lower, 0.5, 10).toFixed(2)));
+    byId("c-upper").value = String(Number(YDRange.clamp(upper, 0.5, 20).toFixed(2)));
+    renderKeepingFocus();
+  }
+
+  function setRangeEdge(edge, priceUsd) {
+    if (!isFinite(priceUsd) || priceUsd <= 0) return;
+    var sol = rangeView ? rangeView.solUsd : paperState.marks.solUsd;
+    var entry = paperState.config.entryRatio;
+    var ratio = priceUsd / sol;
+    if (edge === "low") setRangeWidths((1 - ratio / entry) * 100, num("c-upper"));
+    else setRangeWidths(num("c-lower"), (ratio / entry - 1) * 100);
+  }
+
+  function scheduleEdge(edge, price) {
+    pendingPrice = price;
+    if (dragRaf) return;
+    dragRaf = requestAnimationFrame(function () {
+      dragRaf = 0;
+      var value = pendingPrice;
+      pendingPrice = null;
+      if (value !== null) setRangeEdge(edge, value);
+    });
+  }
+
+  function endDrag() {
+    if (!drag) return;
+    drag = null;
+    document.documentElement.classList.remove("rp-dragging");
+  }
+
   function render() {
     var ctr = read();
     var fundField = field("market.fundingApr7d");
@@ -558,18 +673,13 @@
     updateTrigger(p);
     updateWaterfall(p);
     updateCharts(cfg, p);
+    renderRangeDesk(cfg, p, ctr);
     renderYieldChart();
     updateSafety(p);
   }
 
   function renderPaper() {
     var s = YDPaper.snapshot(paperState);
-    var low = s.config.rangeLow;
-    var high = s.config.rangeHigh;
-    var nowLeft = Math.max(0, Math.min(100, (paperState.marks.ratio - low) / (high - low) * 100));
-    var entryLeft = Math.max(0, Math.min(100, (s.config.entryRatio - low) / (high - low) * 100));
-    var lowPrice = low * paperState.marks.solUsd;
-    var highPrice = high * paperState.marks.solUsd;
     var local = !!store.getPaperOverride();
     var cut = paperState.config.autoDeleveredFromNotional;
     var engine = paperState.engine || null;
@@ -582,11 +692,6 @@
     var priceBadgeClass = markStatus === "live" ? "paper-badge--live"
       : markStatus === "stale" ? "paper-badge--stale"
       : markStatus === "mixed" ? "paper-badge--mixed" : "paper-badge--price";
-    var edge = s.toLowPct < 0
-      ? (-s.toLowPct * 100).toFixed(1) + "% below low"
-      : s.toHighPct < 0
-        ? (-s.toHighPct * 100).toFixed(1) + "% above high"
-        : (s.toLowPct * 100).toFixed(1) + "% above low";
 
     setHtml("paper-position-body",
       '<div class="paper-head">' +
@@ -599,13 +704,7 @@
       '<div class="paper-grid">' +
         '<div class="paper-cell paper-cell--wide">' +
           '<div class="label">LP range vs current ratio</div>' +
-          '<div class="range-labels"><span>Low ' + ratio(low) + " / " + price(lowPrice) + '</span><span>High ' + ratio(high) + " / " + price(highPrice) + "</span></div>" +
-          '<div class="range-track compact" role="img" aria-label="Current ratio ' + ratio(paperState.marks.ratio) + " is " + edge + '. Range low ' + ratio(low) + ", range high " + ratio(high) + '.">' +
-            '<span class="range-zone"></span>' +
-            '<span class="marker marker-entry" style="left:' + entryLeft.toFixed(2) + '%" aria-hidden="true"></span>' +
-            '<span class="marker marker-now" style="left:' + nowLeft.toFixed(2) + '%" aria-hidden="true"><span class="now-tag">Now ' + price(paperState.marks.fartUsd) + "</span></span>" +
-          "</div>" +
-          '<div class="range-foot"><span class="foot-entry">Ratio ' + ratio(paperState.marks.ratio) + '</span><span><b class="' + (s.inRange ? "warn" : "red") + '">' + edge + "</b></span></div>" +
+          '<div id="paper-range-axis"></div>' +
           '<div class="paper-kv-row">' +
             '<span><b>' + usd(s.pool.valueUsd) + '</b><small>LP value</small></span>' +
             '<span><b>' + (s.pool.fartPct * 100).toFixed(0) + " / " + (s.pool.solPct * 100).toFixed(0) + '</b><small>FART / SOL</small></span>' +
@@ -657,6 +756,31 @@
           ? "Mock mode requested. Market marks are labelled mock; the accruals and re-centre log are from the last live engine tick."
           : "Marked from " + (markStatus === "mock" ? "the fixed mock snapshot" : "a timestamped public snapshot") + " at " + esc(paperState.marks.asOf) + " (" + esc(paperState.marks.source || "MOCK") + "). No order, wallet or exchange call.") +
         " <b>Apply selected config</b> restarts this paper position at the current marks with the selected control values. <a class=\"blue\" href=\"data.html\">Data ledger</a></div>");
+
+    renderPaperAxis(s);
+  }
+
+  function renderPaperAxis(s) {
+    var host = byId("paper-range-axis");
+    if (!host) return;
+    var sol = paperState.marks.solUsd;
+    var entry = s.config.entryRatio;
+    host.innerHTML = YDRange.axisHtml({
+      low: s.config.rangeLow,
+      high: s.config.rangeHigh,
+      now: paperState.marks.ratio,
+      entry: entry,
+      solUsd: sol,
+      quote: rangeQuote,
+      window: YDRange.axisWindow(s.config.rangeLow * sol, s.config.rangeHigh * sol, paperState.marks.ratio * sol, entry * sol),
+      lowerWidthPct: (1 - s.config.rangeLow / entry) * 100,
+      upperWidthPct: (s.config.rangeHigh / entry - 1) * 100,
+      liqPrice: s.short.liqPrice,
+      triggerHours: s.recentreTriggerHours,
+      triggerLabel: s.recentreTriggerHours + "h below re-centres",
+      axisId: null,
+      recentres: paperState.recentres || []
+    });
   }
 
   function presetStatus(text, kind) {
@@ -925,10 +1049,15 @@
       "</div>" +
     "</section>" +
 
+    '<section class="section" aria-labelledby="rangedesk-title">' +
+      '<div class="sec-head"><span class="sec-index">01</span><h2 id="rangedesk-title">Range desk</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Selected band / event markers / price axis</span></div>' +
+      '<div class="panel pad"><div id="range-desk"></div></div>' +
+    "</section>" +
+
     GROUPS.map(groupHtml).join("") +
 
     '<section class="section" aria-labelledby="projection-title">' +
-      '<div class="sec-head"><span class="sec-index">05</span><h2 id="projection-title">Annual projection</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Live / mock assumptions</span></div>' +
+      '<div class="sec-head"><span class="sec-index">06</span><h2 id="projection-title">Annual projection</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Live / mock assumptions</span></div>' +
       '<div class="projection-grid">' +
         '<div class="panel pad">' +
           '<div class="wf">' +
@@ -957,7 +1086,7 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="charts-title">' +
-      '<div class="sec-head"><span class="sec-index">06</span><h2 id="charts-title">Charts</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">P&L vs price / risk vs return</span></div>' +
+      '<div class="sec-head"><span class="sec-index">07</span><h2 id="charts-title">Charts</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">P&L vs price / risk vs return</span></div>' +
       '<div class="chart-grid">' +
         '<div class="panel chart-panel">' +
           '<div class="chart-head"><h3>P&L vs FART price</h3><span class="sec-meta">Instant / before fees</span></div>' +
@@ -977,7 +1106,7 @@
     yieldSectionHtml() +
 
     '<section class="section" aria-labelledby="safety-title">' +
-      '<div class="sec-head"><span class="sec-index">08</span><h2 id="safety-title">Liquidation safety</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">The number that matters when FART spikes</span></div>' +
+      '<div class="sec-head"><span class="sec-index">09</span><h2 id="safety-title">Liquidation safety</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">The number that matters when FART spikes</span></div>' +
       '<div class="panel">' +
         '<div class="safety-grid">' +
           '<div class="safety-cell"><span class="label">Liq distance</span><span class="safety-value red" id="safety-liq">n/a</span><span class="safety-sub" id="safety-liq-sub"></span></div>' +
@@ -991,12 +1120,12 @@
     "</section>" +
 
     '<section class="section" aria-labelledby="applied-title">' +
-      '<div class="sec-head"><span class="sec-index">09</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + marksLabel() + '</span></div>' +
+      '<div class="sec-head"><span class="sec-index">10</span><h2 id="applied-title">Applied paper position</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + marksLabel() + '</span></div>' +
       '<div class="panel" id="paper-position-body"></div>' +
     "</section>" +
 
     '<section class="section" aria-labelledby="presets-title">' +
-      '<div class="sec-head"><span class="sec-index">10</span><h2 id="presets-title">Presets and apply</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Browser storage only</span></div>' +
+      '<div class="sec-head"><span class="sec-index">11</span><h2 id="presets-title">Presets and apply</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Browser storage only</span></div>' +
       '<div class="panel">' +
         '<div class="preset-bar">' +
           '<div class="preset-field"><label class="label" for="preset-select">Saved config</label><select class="select" id="preset-select"></select></div>' +
@@ -1045,9 +1174,80 @@
   root.addEventListener("input", function (e) {
     if (e.target && String(e.target.id || "").indexOf("c-") === 0) render();
   });
+
   root.addEventListener("change", function (e) {
-    if (e.target && String(e.target.id || "").indexOf("c-") === 0) render();
+    if (!e.target) return;
+    if (String(e.target.id || "").indexOf("c-") === 0) render();
+    if (e.target.classList && e.target.classList.contains("rp-input")) {
+      var edge = e.target.id === "rp-low" ? "low" : "high";
+      var value = parseFloat(e.target.value);
+      if (isFinite(value) && value > 0) setRangeEdge(edge, value);
+      else renderKeepingFocus();
+    }
   });
+
+  root.addEventListener("click", function (e) {
+    var target = e.target;
+    if (!target || !target.closest) return;
+    var quoteBtn = target.closest("[data-quote-toggle]");
+    if (quoteBtn) {
+      rangeQuote = rangeQuote === "fart-sol" ? "sol-fart" : "fart-sol";
+      renderKeepingFocus();
+      renderPaper();
+      return;
+    }
+    var presetBtn = target.closest("[data-range-preset]");
+    if (presetBtn) {
+      var preset = YDRange.presetById(presetBtn.getAttribute("data-range-preset"));
+      if (preset) setRangeWidths(preset.lowerPct, preset.upperPct);
+      return;
+    }
+    var stepBtn = target.closest("[data-step]");
+    if (stepBtn && rangeView) {
+      var spec = String(stepBtn.getAttribute("data-step")).split(":");
+      var edge = spec[0];
+      var direction = Number(spec[1]);
+      var current = edge === "low" ? rangeView.lowPrice : rangeView.highPrice;
+      setRangeEdge(edge, YDRange.stepPrice(current, direction, 0.0001));
+    }
+  });
+
+  root.addEventListener("pointerdown", function (e) {
+    var handle = e.target && e.target.closest ? e.target.closest("[data-edge]") : null;
+    if (!handle || !rangeView) return;
+    e.preventDefault();
+    drag = { edge: handle.getAttribute("data-edge"), window: rangeView.window };
+    document.documentElement.classList.add("rp-dragging");
+    if (handle.setPointerCapture) {
+      try { handle.setPointerCapture(e.pointerId); } catch (err) { /* browser refused */ }
+    }
+  });
+
+  root.addEventListener("keydown", function (e) {
+    var handle = e.target && e.target.closest ? e.target.closest("[data-edge]") : null;
+    if (!handle || !rangeView) return;
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    var edge = handle.getAttribute("data-edge");
+    var current = edge === "low" ? rangeView.lowPrice : rangeView.highPrice;
+    setRangeEdge(edge, YDRange.stepPrice(current, e.key === "ArrowRight" ? 1 : -1, 0.0001));
+  });
+
+  window.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var axis = byId("range-axis");
+    if (!axis) return;
+    var rect = axis.getBoundingClientRect();
+    if (!(rect.width > 0)) return;
+    var fraction = (e.clientX - rect.left) / rect.width;
+    fraction = Math.max(0, Math.min(1, fraction));
+    var price = drag.window.min + fraction * (drag.window.max - drag.window.min);
+    if (e.cancelable) e.preventDefault();
+    scheduleEdge(drag.edge, price);
+  }, { passive: false });
+
+  window.addEventListener("pointerup", endDrag);
+  window.addEventListener("pointercancel", endDrag);
 
   var resizeTimer;
   window.addEventListener("resize", function () {
