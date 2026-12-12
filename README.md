@@ -32,7 +32,7 @@ Pages:
 | File | What it is |
 |---|---|
 | `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
-| `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, presets and apply, provenance badges. |
+| `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, the fee-yield wave study, presets and apply, provenance badges. |
 | `scanner.html` | Parked. Work in progress while the first position gets honest. |
 | `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
 
@@ -46,7 +46,9 @@ wallet:
 - **Hyperliquid** for FART and SOL marks, current and 7-day funding, and 30-day
   hourly candles. Volatility is computed from the candles.
 - **Orca** for the pool fee tier. The adapter fails closed if the API shape is
-  unknown.
+  unknown. The derived pool-wide fee APR applies the base 0.16% rate, so it is
+  a floor: realized fees include the adaptive component and run about 10%
+  higher (measured in `docs/data-sources.md`).
 
 Outputs:
 
@@ -69,6 +71,34 @@ node services/market-data/snapshot.js --dry-run
 node services/market-data/snapshot.js --fixture services/market-data/test/fixtures --dry-run
 node services/market-data/test/snapshot.test.js
 node services/market-data/test/eval-live.js
+```
+
+## Historical fee yield
+
+`services/yield-history/` turns public history into a distribution instead of
+one APR number. It fetches GeckoTerminal hourly and daily volume and DefiLlama
+daily TVL and APY, then writes `js/yield-history.js`, which the strategy page
+reads for the "Fee yield waves" section.
+
+The 90-day study (2026-09-13 to 2026-12-11) reports:
+
+- Realized daily fee yield: p10 9.8% APR, median 30.1%, p90 74.2%.
+- 39% of days at or above 0.10%/day (37% APR); 11% at or above 0.20%/day.
+- Half of all fees came from 16 of the 90 days.
+- Hourly fee-yield half-life 2.2 hours, volume-spike half-life 1.3 hours.
+- No measurable TVL inflow after high-yield days. Volume is what decays.
+
+`docs/data-sources.md` records every source tested, its limits and the tested
+response. Hourly TVL has no free source, so `scripts/collect_pool_snapshots.py`
+starts our own hourly record. It writes TVL, active liquidity, tick, token
+balances and cumulative fee growth to SQLite every 10 minutes. It is not
+scheduled by this repo.
+
+```bash
+node services/yield-history/fetch.js
+node services/yield-history/build.js
+node services/yield-history/test/stats.test.js
+python scripts/collect_pool_snapshots.py --once
 ```
 
 ## What is paper, what is mock
@@ -152,6 +182,10 @@ node tests/render.test.js      # headless Chrome DOM smoke, skips without Chrome
 node tests/layout.test.js      # 1440/860/640/390 + browser controls/presets
 node services/market-data/test/snapshot.test.js  # offline service gate
 node services/market-data/test/eval-live.js      # live network eval
+node services/yield-history/test/stats.test.js   # quantiles, AR(1), spike study
+node services/yield-history/test/series.test.js  # daily/hourly joins and TVL interpolation
+node services/yield-history/test/output.test.js  # committed history snapshot sanity
+python -m unittest scripts/test_collect_pool_snapshots.py  # collector, offline
 ```
 
 The browser suites use `?mock=1`, so a generated live snapshot cannot make them
@@ -164,6 +198,7 @@ index.html, strategy.html, scanner.html, data.html
 css/terminal.css                    single stylesheet, terminal design
 js/provenance.js                    status contract and badges
 js/live-data.js                     generated snapshot (committed)
+js/yield-history.js                 generated fee-yield study (committed)
 js/data.js                          overlay, fallback, derived views, ledger
 js/model.js                         deterministic math
 js/mock-data.js                     fallback inputs
@@ -174,6 +209,10 @@ js/presets.js                       localStorage presets and paper override
 js/ui.js                            shared shell, formatters, status helpers
 js/overview.js, js/strategy.js, js/scanner.js, js/data-page.js
 services/market-data/               fetch adapters, schema, CLI, tests, fixtures
+services/yield-history/             fee-yield study: fetch, build, stats, tests
+scripts/collect_pool_snapshots.py   SQLite pool-state collector (not scheduled)
+scripts/test_collect_pool_snapshots.py
+docs/data-sources.md                tested free sources and the collect decision
 contracts/                          snapshot JSON Schema and status contract
 data/paper-position.json            canonical paper state
 tools/build-paper-state.js

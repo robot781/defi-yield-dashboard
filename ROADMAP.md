@@ -64,6 +64,19 @@ The goal is one strategy where every number on the page can be defended.
 - Separate pool and Hyperliquid marks: the LP uses the pool price, the short
   PnL and liquidation distance use the Hyperliquid mark.
 
+### Fee yield waves (2026-12-12)
+
+- `services/yield-history/` computes the pool's fee-yield distribution from
+  GeckoTerminal hourly and daily volume plus DefiLlama daily TVL and APY.
+- The strategy page shows the 90-day distribution, the percentile bands and the
+  decay half-lives instead of one average APR.
+- `docs/data-sources.md` records what each free source returns, tested. Hourly
+  TVL is not available free, so `scripts/collect_pool_snapshots.py` starts our
+  own 10-minute SQLite record of TVL, liquidity, tick and fee growth.
+- Measured: median realized fee yield 30.1% APR over 90 days, hourly half-life
+  2.2h, volume-spike half-life 1.3h, no measurable TVL response at daily
+  resolution.
+
 Still open in Phase 1: our liquidity share by tick range (needs the position
 NFT), the waterfall switch from study IL to vol-implied LVR, the append-only
 paper ledger for re-centres, fees and funding, the alert path, and reproducing

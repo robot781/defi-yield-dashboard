@@ -1,24 +1,33 @@
 # STATUS
 
-Branch: `robot781/real-prices` (worktree `.../real-prices`). Verified 2026-12-12: 159 local checks pass, real snapshot fetched, live eval green.
+Branch: `robot781/yield-waves` (worktree `.../yield-waves`). Updated 2026-12-12.
+Suites green: 153 offline checks (node + python) and 39 browser checks
+(render 15, layout 24).
 
-## Live (js/live-data.js, 2026-12-12T03:18Z)
-- Orca FARTCOIN/SOL pool `Tuy6gM...`: $400.6k TVL, $60.7k 24h volume, FART $0.05584.
-- Fee tier 0.0016 (Orca feeRate 1600, adaptive tier 1030) = 0.0242%/day pool-wide, 8.84% APR. Eval cross-checks Orca's own 24h yield (4.5% apart, fails past 50%).
-- Hyperliquid FART/SOL marks, current and 7d funding (8.13%/yr), 30d vols.
-
-## Still mock
-- Paper accruals, equity history, re-centre log, tail probabilities, scanner rows: no source exists, labelled MOCK.
-- Inputs: deposit, entry, range, short, margin, fee/IL calibrations.
-- Not wired: liquidity share by tick range (needs the NFT); vol-implied LVR in the waterfall (Jakub's decision).
-
-## Refresh
-node services/market-data/snapshot.js
-node services/market-data/test/eval-live.js
-node tests/data.test.js
+## This task, fee yield waves
+- `docs/data-sources.md`: every source tested with real requests. Hourly TVL has
+  no free source; hourly volume and price go back 208 days (GeckoTerminal),
+  daily TVL 259 rows with gaps (DefiLlama).
+- `services/yield-history/`: fetch + build + stats. Writes `js/yield-history.js`.
+  90 days, 2026-09-13..2026-12-11, realized APR p10 9.8 / median 30.1 / p90 74.2.
+  Half of fees from 16 of 90 days. Current 10.6% APR = 13th percentile.
+- Crowding: hourly yield half-life 2.2h, volume-spike half-life 1.3h, daily
+  yield half-life 1.5d. No measurable TVL inflow: +3d TVL +1.3% while volume
+  -33%. Daily TVL vs FART price correlation 0.997.
+- `scripts/collect_pool_snapshots.py`: Orca snapshot to SQLite every 10 min
+  (TVL, liquidity, tick, balances, cumulative fee growth). One live row taken.
+  NOT scheduled. Kurt should start it.
 
 ## Gotchas
-- DexScreener pads "Fartcoin "; upper() trims or the real Orca pool is lost.
-- Script order: provenance, live-data, model, mock-data, paper, paper-state, data, ui, renderer.
-- ?mock=1 ignores the snapshot (render/layout tests).
-- data/market-snapshot.json is the ignored audit copy; only js/live-data.js ships.
+- GeckoTerminal: 180-day cap, 1000 rows/page, 429s; fetch backs off. Do not
+  hammer it. DefiLlama hourly chart is paid; daily only.
+- Realized fees (DL apyBase) run ~10% above the dashboard's base-rate 8.8% APR.
+  The strategy page still uses the base rate in the main projection.
+- TVL history is mostly price, not flow. Only the collector can separate them.
+- Refresh: `node services/yield-history/fetch.js` then `build.js`.
+- `data/pool-snapshots.db` and `services/yield-history/cache/` are gitignored.
+
+## Still open
+- Start the collector and keep it running (Kurt).
+- Switch the waterfall fee calibration to the realized rate (Jakub's call).
+- Position share by tick range needs the position NFT.
