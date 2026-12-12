@@ -13,6 +13,7 @@ const { loadConfig } = require("../src/config");
 const { createHttp } = require("../src/http");
 const { collect } = require("../src/collect");
 const { validateSnapshot } = require("../src/schema");
+const orca = require("../src/sources/orca");
 
 const SERVICE = path.resolve(__dirname, "..");
 const ESSENTIAL = [
@@ -77,6 +78,32 @@ async function main() {
     const f = snapshot.fields[path];
     lines.push(path + " = " + f.value + " [" + f.status + "] " + f.source);
   });
+
+  // Cross-check the derived fee yield against the pool's own 24h number. This
+  // is the check that catches a wrong fee-tier unit (for example 1600 parsed
+  // as 1600% instead of 0.16%), which a live field alone cannot catch.
+  const perDayField = snapshot.fields["market.poolFeePerDay"];
+  if (perDayField) {
+    lines.push("derived pool fee APR = " + (perDayField.value * 365 * 100).toFixed(2) + "% at today's volume/TVL");
+  }
+  if (snapshot.venue && snapshot.venue.poolAddress && perDayField) {
+    try {
+      const fee = await orca.fetchPoolFee(http, snapshot.venue.poolAddress, cfg.services.orca);
+      if (fee.yieldOverTvl24h === null) {
+        problems.push("fee cross-check: Orca response has no 24h yieldOverTvl");
+      } else {
+        const ours = perDayField.value;
+        const theirs = fee.yieldOverTvl24h;
+        const dev = Math.abs(ours - theirs) / theirs;
+        const line = "fee cross-check: ours " + (ours * 100).toFixed(4) + "%/day vs Orca " +
+          (theirs * 100).toFixed(4) + "%/day (" + (dev * 100).toFixed(1) + "% apart)";
+        if (dev > 0.5) problems.push(line + " - more than 50% apart, check the fee tier unit");
+        else pass([line]);
+      }
+    } catch (err) {
+      problems.push("fee cross-check failed: " + err.message);
+    }
+  }
 
   if (problems.length) {
     fail(problems);
