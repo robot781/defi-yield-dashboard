@@ -311,11 +311,33 @@
   }
 
   function aprPct(v) {
-    return isFinite(v) ? (v * 100).toFixed(1) + "%" : "n/a";
+    return typeof v === "number" && isFinite(v) ? (v * 100).toFixed(1) + "%" : "n/a";
   }
 
   function perDayPct(v) {
-    return isFinite(v) ? (v * 100 / 365).toFixed(3) + "%" : "n/a";
+    return typeof v === "number" && isFinite(v) ? (v * 100 / 365).toFixed(3) + "%" : "n/a";
+  }
+
+  function hoursText(v) {
+    return typeof v === "number" && isFinite(v) ? v.toFixed(1) + "h" : "n/a";
+  }
+
+  function daysText(v) {
+    return typeof v === "number" && isFinite(v) ? v.toFixed(1) + "d" : "n/a";
+  }
+
+  function signedPct(v, decimals) {
+    if (typeof v !== "number" || !isFinite(v)) return "n/a";
+    return (v >= 0 ? "+" : "") + (v * 100).toFixed(decimals) + "%";
+  }
+
+  function changePct(v) {
+    if (typeof v !== "number" || !isFinite(v)) return "n/a";
+    return (v * 100).toFixed(0) + "%";
+  }
+
+  function fixed3(v) {
+    return typeof v === "number" && isFinite(v) ? v.toFixed(3) : "n/a";
   }
 
   function historyField() {
@@ -358,18 +380,18 @@
     };
     var spent = d.concentration.daysForHalf;
     var current = d.current;
-    var spikeH = isFinite(hr.spikeHalfLifeHours) ? hr.spikeHalfLifeHours.toFixed(1) + "h" : "n/a";
-    var yieldH = isFinite(hr.yieldHalfLifeHours) ? hr.yieldHalfLifeHours.toFixed(1) + "h" : "n/a";
-    var dailyH = isFinite(c.yieldHalfLifeDaysRealized) ? c.yieldHalfLifeDaysRealized.toFixed(1) + "d" : "n/a";
+    var spikeH = hoursText(hr.spikeHalfLifeHours);
+    var yieldH = hoursText(hr.yieldHalfLifeHours);
+    var dailyH = daysText(c.yieldHalfLifeDaysRealized);
     var tvl3 = c.afterTopQuartile3d.tvlLog;
     var vol3 = c.afterTopQuartile3d.volumeLog;
     var decayNote = "A volume burst is mostly gone in about " + spikeH +
       "; the hourly fee yield itself reverts with a half-life of " + yieldH +
-      ". After a top-quartile day the median day kept " + (c.medianYieldRatio1d * 100).toFixed(0) +
-      "% of its fee yield the next day and " + (c.medianYieldRatio3d * 100).toFixed(0) +
-      "% after three days. Almost all of that decay is volume (" + (vol3 * 100).toFixed(0) +
-      "%), not TVL (" + (tvl3 >= 0 ? "+" : "") + (tvl3 * 100).toFixed(0) +
-      "%): daily TVL moves with FART price at " + c.tvlPriceCorr.toFixed(3) +
+      ". After a top-quartile day the median day kept " + changePct(c.medianYieldRatio1d) +
+      " of its fee yield the next day and " + changePct(c.medianYieldRatio3d) +
+      " after three days. Almost all of that decay is volume (" + changePct(vol3) +
+      "), not TVL (" + signedPct(tvl3, 0) +
+      "): daily TVL moves with FART price at " + fixed3(c.tvlPriceCorr) +
       ", so flow is not separable at this resolution. That is what the collector exists to fix.";
     return '<section class="section" aria-labelledby="waves-title">' +
       '<div class="sec-head"><span class="sec-index">07</span><h2 id="waves-title">Fee yield waves</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Realized pool fees / ' + d.n + ' completed days ' + badge + '</span></div>' +
@@ -398,9 +420,9 @@
           "<div><span>Hourly fee-yield half-life</span><b>" + yieldH + "</b></div>" +
           "<div><span>Volume spike half-life</span><b>" + spikeH + "</b></div>" +
           "<div><span>Daily yield half-life</span><b>" + dailyH + "</b></div>" +
-          "<div><span>TVL 3d after a top-quartile day</span><b>" + (isFinite(tvl3) ? (tvl3 >= 0 ? "+" : "") + (tvl3 * 100).toFixed(1) + "%" : "n/a") + "</b></div>" +
-          "<div><span>Volume 3d after a top-quartile day</span><b class=\"red\">" + (vol3 * 100).toFixed(1) + "%</b></div>" +
-          "<div><span>TVL vs FART price, 90d</span><b>" + c.tvlPriceCorr.toFixed(3) + "</b></div>" +
+          "<div><span>TVL 3d after a top-quartile day</span><b>" + signedPct(tvl3, 1) + "</b></div>" +
+          "<div><span>Volume 3d after a top-quartile day</span><b class=\"red\">" + changePct(vol3) + "</b></div>" +
+          "<div><span>TVL vs FART price, 90d</span><b>" + fixed3(c.tvlPriceCorr) + "</b></div>" +
         "</div>" +
         '<div class="panel-note">' + decayNote + "</div>" +
       "</div>" +

@@ -68,6 +68,9 @@ function main() {
   const latestHour = raw.gtHourly.length ? Number(raw.gtHourly[raw.gtHourly.length - 1][0]) * 1000 : Date.now();
   const hourlyStart = latestHour - cfg.hourlyWindowDays * 86400000;
   const hourly = SER.hourlySeries(raw.gtHourly, raw.llama, raw.feeRate, { startMs: hourlyStart });
+  if (hourly.length < 24) {
+    throw new Error("Only " + hourly.length + " hourly rows in the window; refetch before building.");
+  }
 
   const realizedApr = daily.map((r) => r.apyBase / 100);
   const proxyApr = daily.map((r) => r.feeYieldBase * 365);
