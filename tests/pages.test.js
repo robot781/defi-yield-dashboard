@@ -14,7 +14,8 @@ const pages = {
 const scripts = [
   "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/range.js", "js/paper.js",
   "js/presets.js", "js/paper-state.js", "js/provenance.js", "js/live-data.js",
-  "js/yield-history.js", "js/data.js", "js/overview.js", "js/strategy.js", "js/scanner.js", "js/data-page.js"
+  "js/yield-history.js", "js/data.js", "js/overview.js", "js/strategy.js",
+  "js/scanner-data.js", "js/scanner-model.js", "js/scanner.js", "js/data-page.js"
 ];
 const docs = ["README.md", "ROADMAP.md", "STATUS.md"];
 
@@ -116,12 +117,40 @@ ok("the strategy page exposes live controls, charts and presets", () => {
   assert.ok(!/id="submit"/.test(s), "strategy page must recalculate without a submit button");
 });
 
-ok("the scanner is stripped to a work-in-progress state", () => {
+ok("the scanner is a sourced pool screen with filters and a reference row", () => {
   const s = read("js/scanner.js");
-  for (const needle of ["One strategy first", "WIP", "parked"]) {
+  for (const needle of [
+    "Pool scanner", "Where the next hedge lives", "HL listed", "Solana only",
+    "Dying only", "Vol / liq", "Known reference", "node services/scanner/scan.js",
+    "data-min-tvl"
+  ]) {
     assert.ok(s.includes(needle), "scanner.js missing " + needle);
   }
-  assert.ok(!/scannerRows|f-ratio|f-dn|f-hedge/.test(s), "scanner still carries the mock table or filters");
+  assert.ok(!/One strategy first|parked|scannerRows|f-ratio|f-dn|f-hedge/.test(s), "scanner still carries the parked page or the old mock table");
+  const html = read("scanner.html");
+  const order = ["js/ui.js", "js/scanner-data.js", "js/scanner-model.js", "js/scanner.js"];
+  let at = -1;
+  for (const script of order) {
+    const next = html.indexOf(script);
+    assert.ok(next > at, "scanner.html loads " + script + " out of order or missing");
+    at = next;
+  }
+  assert.ok(html.includes("Hyperliquid-listed Solana pools"), "scanner meta description missing");
+});
+
+ok("the scanner model is pure and its data is presorted by score", () => {
+  const model = read("js/scanner-model.js");
+  assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(model), "scanner-model reaches outside pure code");
+  const data = read("js/scanner-data.js");
+  assert.ok(data.includes("window.YD_SCANNER"), "scanner-data.js does not expose the snapshot");
+  const body = data.slice(data.indexOf("window.YD_SCANNER = ") + "window.YD_SCANNER = ".length).replace(/;\s*$/, "");
+  const snapshot = JSON.parse(body);
+  assert.strictEqual(snapshot.schema, "yd.scanner-snapshot/1");
+  assert.ok(snapshot.rows.length > 0, "the committed scanner snapshot has no rows");
+  for (let i = 1; i < snapshot.rows.length; i++) {
+    assert.ok(snapshot.rows[i - 1].pool.score >= snapshot.rows[i].pool.score, "rows are not sorted by score");
+  }
+  assert.ok(snapshot.rows.some((row) => row.token === "FARTCOIN"), "the FARTCOIN reference row is missing");
 });
 
 ok("the pages load the deterministic model and paper state where needed", () => {
@@ -171,7 +200,7 @@ ok("the paper state file parses and carries the paper labels", () => {
 });
 
 ok("the deterministic modules do not touch the DOM or the network", () => {
-  for (const f of ["js/model.js", "js/chart.js", "js/range.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js"]) {
+  for (const f of ["js/model.js", "js/chart.js", "js/range.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js", "js/scanner-model.js"]) {
     const s = read(f);
     assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(s), f + " reaches outside pure code");
   }

@@ -279,11 +279,17 @@ ok("every ledger entry has a status and live entries name their source and time"
   });
 });
 
-ok("every badge path used by the two main pages exists in the resolved data", () => {
+ok("every badge path used by the main pages exists in the resolved data", () => {
   const data = resolve(base(), null, { now: NOW, mock });
   ["overview", "strategy"].forEach((page) => {
     const src = fs.readFileSync(path.join(__dirname, "../js/" + page + ".js"), "utf8");
     const used = [...src.matchAll(/\bbadge\("([^"]+)"/g)].map((m) => m[1]);
+    // The 2026-12-14 overview redesign removed the per-field badges; the
+    // strategy lab still carries them. The data page is the full ledger.
+    if (page === "overview") {
+      assert.strictEqual(used.length, 0, "overview should not carry provenance badges after the redesign");
+      return;
+    }
     assert.ok(used.length > 0, page + " uses no provenance badges");
     used.forEach((key) => {
       assert.ok(data.fields[key], page + ".js references missing provenance path " + key);

@@ -27,7 +27,7 @@ if (!chrome) {
 const pages = {
   "index.html": ["Yield manager", "Paper position", "Paper equity", "Position range", "Market inputs"],
   "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
-  "scanner.html": ["One strategy first", "Work in progress", "parked"],
+  "scanner.html": ["Pool scanner", "Where the next hedge lives", "Known reference", "FARTCOIN", "Vol / liq"],
   "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
 };
 
@@ -82,7 +82,9 @@ for (const [page, needles] of Object.entries(pages)) {
 
   ok(page + " injects the shared shell around the page", () => {
     assert.ok(dom.includes("YIELD DESK"), page + " missing masthead");
-    assert.ok(dom.includes("PAPER / MOCK"), page + " missing paper badge");
+    const scannerBadge = /PUBLIC SNAPSHOT|STALE SNAPSHOT|OLD SNAPSHOT|NO SNAPSHOT/.test(dom);
+    assert.ok(dom.includes("PAPER / MOCK") || (page === "scanner.html" && scannerBadge),
+      page + " missing status badge");
     assert.ok(dom.includes('<footer class="footer"'), page + " missing footer");
     assert.ok(dom.includes('aria-current="page"'), page + " missing active nav state");
     assert.ok(/<nav class="mast-nav"/.test(dom), page + " missing primary nav");

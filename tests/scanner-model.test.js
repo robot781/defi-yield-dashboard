@@ -1,0 +1,146 @@
+/* Scanner view-model checks. Pure functions only, no DOM or network.
+   Run: node tests/scanner-model.test.js */
+const assert = require("assert");
+const M = require("../js/scanner-model.js");
+
+let n = 0;
+function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
+
+function row(over) {
+  return Object.assign({
+    rank: 1,
+    token: "DYING",
+    mint: "Mint111",
+    flags: ["dying"],
+    hl: {
+      markPx: 0.5,
+      fundingHourly: -0.00005,
+      fundingApr: -0.438,
+      openInterestUsd: 1000000,
+      dayNtlVlmUsd: 400000,
+      maxLeverage: 5
+    },
+    trend: {
+      flag: "dying",
+      samples: 90,
+      change7d: -0.03,
+      change30d: -0.25,
+      drawdown90d: -0.5,
+      vol30d: 0.8
+    },
+    pool: {
+      dex: "orca",
+      name: "DYING/SOL",
+      quoteSymbol: "SOL",
+      tvlUsd: 200000,
+      volume24hUsd: 80000,
+      feeTier: 0.003,
+      feeApr: 0.438,
+      score: 0.4,
+      liquidityBasis: "tvl",
+      liquidityNote: "Total pool TVL.",
+      sourceUrl: "https://example.invalid/orca",
+      pairUrl: "https://example.invalid/pair",
+      feeTierStatus: "live",
+      feeTierSource: "Orca pools API",
+      fetchedAt: "2026-12-14T00:00:00.000Z"
+    },
+    risk: {
+      shortLeverage: 3,
+      maintenanceMargin: 0.167,
+      liquidationDistance: 0.1663,
+      sigma1d: 0.0419,
+      bufferSigmas: 3.7,
+      move2sigma1d: 0.0875
+    },
+    notes: []
+  }, over || {});
+}
+
+ok("formatters show n/a for missing values and compact USD", () => {
+  assert.strictEqual(M.fmtUsd(null), "n/a");
+  assert.strictEqual(M.fmtUsd(420000), "$420.0k");
+  assert.strictEqual(M.fmtUsd(2500000), "$2.50M");
+  assert.strictEqual(M.fmtPct(-0.25, { sign: true }), "-25.0%");
+  assert.strictEqual(M.fmtPct(0.1, { sign: true }), "+10.0%");
+  assert.strictEqual(M.fmtX(0.4), "0.40x");
+  assert.strictEqual(M.fmtFeeTier(0.0016), "0.16%");
+  assert.strictEqual(M.fmtFeeTier(0.000303), "0.030%");
+});
+
+ok("sortRows sorts numbers, puts null last and is stable on rank", () => {
+  const a = row({ rank: 1, pool: Object.assign(row().pool, { score: 0.2 }) });
+  const b = row({ rank: 2, pool: Object.assign(row().pool, { score: 0.4 }) });
+  const c = row({ rank: 3, trend: null, pool: Object.assign(row().pool, { score: null }) });
+  assert.deepStrictEqual(M.sortRows([a, b, c], "score", "desc").map((r) => r.rank), [2, 1, 3]);
+  assert.deepStrictEqual(M.sortRows([a, b, c], "score", "asc").map((r) => r.rank), [1, 2, 3]);
+});
+
+ok("applyFilters enforces the TVL floor and the dying-only switch", () => {
+  const low = row({ rank: 2, token: "LOW", pool: Object.assign(row().pool, { tvlUsd: 50000, score: 1 }) });
+  const flat = row({ rank: 3, token: "FLAT", trend: Object.assign(row().trend, { flag: "flat" }), pool: Object.assign(row().pool, { score: 0.3 }) });
+  const main = row();
+  const all = M.applyFilters([low, flat, main], { minTvl: 100000 });
+  assert.deepStrictEqual(all.map((r) => r.token), ["DYING", "FLAT"]);
+  const dying = M.applyFilters([low, flat, main], { minTvl: 100000, dyingOnly: true });
+  assert.deepStrictEqual(dying.map((r) => r.token), ["DYING"]);
+});
+
+ok("summary counts rows, tokens, dying rows and the best score", () => {
+  const second = row({ rank: 2, token: "OTHER", pool: Object.assign(row().pool, { score: 0.2 }) });
+  const s = M.summary([row(), second]);
+  assert.strictEqual(s.rows, 2);
+  assert.strictEqual(s.tokens, 2);
+  assert.strictEqual(s.dying, 2);
+  assert.strictEqual(s.best.token, "DYING");
+});
+
+ok("trend and funding tones map to readable labels and colours", () => {
+  assert.strictEqual(M.trendLabel("dying"), "Dying");
+  assert.strictEqual(M.trendLabel("unknown"), "No history");
+  assert.strictEqual(M.trendTone("dying"), "good");
+  assert.strictEqual(M.trendTone("crash"), "crit");
+  assert.strictEqual(M.fundingTone(-0.2), "crit");
+  assert.strictEqual(M.fundingTone(-0.01), "warn");
+  assert.strictEqual(M.fundingTone(0.11), "good");
+  assert.strictEqual(M.fundingTone(0), "muted");
+});
+
+ok("why explains the score, trend, funding and liquidation with real numbers", () => {
+  const text = M.why(row());
+  assert.ok(text.indexOf("Score 0.40x") >= 0, text);
+  assert.ok(text.indexOf("$80.0k") >= 0, text);
+  assert.ok(text.indexOf("$200.0k") >= 0, text);
+  assert.ok(text.indexOf("0.30%") >= 0, text);
+  assert.ok(text.indexOf("43.8%") >= 0, text);
+  assert.ok(text.indexOf("slow bleed") >= 0, text);
+  assert.ok(text.indexOf("short pays") >= 0, text);
+  assert.ok(text.indexOf("3x short liquidates") >= 0, text);
+  assert.ok(text.indexOf("daily sigmas") >= 0, text);
+  assert.ok(text.indexOf("Total pool TVL") < 0, "why should not repeat the liquidity note raw");
+  assert.ok(!/NaN|undefined/.test(text), text);
+});
+
+ok("why survives a row with no trend and no fee tier", () => {
+  const sparse = row({ trend: null, flags: ["trend-unknown", "fee-missing"] });
+  sparse.pool = Object.assign(sparse.pool, { feeTier: null, feeApr: null });
+  const text = M.why(sparse);
+  assert.ok(text.indexOf("unknown") >= 0, text);
+  assert.ok(text.indexOf("not sourced") >= 0, text);
+  assert.ok(!/NaN|undefined/.test(text), text);
+});
+
+ok("referenceRows returns only the pinned reference rows", () => {
+  const ref = row({ rank: 2, flags: ["reference"] });
+  assert.deepStrictEqual(M.referenceRows([row(), ref]).map((r) => r.rank), [2]);
+});
+
+ok("freshness uses explicit now and separates fresh, stale and old", () => {
+  const t = Date.parse("2026-12-14T00:00:00.000Z");
+  assert.strictEqual(M.freshness("2026-12-14T00:00:00.000Z", t + 3600000), "fresh");
+  assert.strictEqual(M.freshness("2026-12-14T00:00:00.000Z", t + 48 * 3600000), "stale");
+  assert.strictEqual(M.freshness("2026-12-14T00:00:00.000Z", t + 96 * 3600000), "old");
+  assert.strictEqual(M.freshness("not a date", t), "missing");
+});
+
+console.log("\n" + n + " scanner model checks passed");
