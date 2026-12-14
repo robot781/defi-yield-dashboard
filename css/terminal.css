@@ -2049,3 +2049,13 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 .rp-pos-cell:last-child {border-bottom: 0;}
 .rp-pos-cell:last-child:nth-child(odd) {grid-column: 1 / -1; border-right: 0;}
 }
+
+/* Grok Imagine background tiles (try-out, js/bg-picker.js). A dark veil keeps panels readable. */
+body[data-bg] { background-repeat: repeat; background-size: 512px 512px; background-attachment: fixed; }
+body[data-bg="1"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(11,11,11,.35)), url("bg/pattern-1.jpg"); }
+body[data-bg="2"] { background-image: linear-gradient(rgba(11,11,11,.55), rgba(11,11,11,.55)), url("bg/pattern-2.jpg"); }
+body[data-bg="3"] { background-image: url("bg/pattern-3.jpg"); }
+body[data-bg="4"] { background-image: linear-gradient(rgba(11,11,11,.55), rgba(11,11,11,.55)), url("bg/pattern-4.jpg"); }
+#bg-picker { position: fixed; left: 12px; bottom: 12px; z-index: 9999; font: inherit; font-size: 12px;
+  padding: 6px 10px; min-height: 32px; background: rgba(20,20,20,.85); color: var(--text, #ddd);
+  border: 1px solid rgba(255,255,255,.18); border-radius: 4px; cursor: pointer; }
