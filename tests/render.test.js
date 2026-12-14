@@ -116,9 +116,11 @@ const overview = render("index.html");
 ok("overview renders the hero, range desk, PnL bars and equity chart", () => {
   const main = mainOf(overview);
   assert.ok(/class="yd-hero"/.test(main), "hero tiles missing");
-  assert.ok(/FART\/SOL hedged LP/.test(main), "strategy name missing");
-  assert.ok(/class="panel yd-range-panel"/.test(main), "range desk missing");
-  assert.ok(/class="panel yd-pnl-panel"/.test(main), "PnL panel missing");
+  assert.ok(/FARTCOIN\/SOL hedged LP/.test(main), "strategy name missing");
+  assert.ok(/class="panel yd-coin-card"/.test(main), "coin card missing");
+  assert.ok(/rp-band/.test(main), "range desk missing");
+  assert.ok(/class="yd-stack"/.test(main), "PnL stack missing");
+  assert.ok(/Realised/.test(main) && /Unrealised/.test(main) && /Yield/.test(main), "portfolio PnL rows missing");
   assert.ok(/Below range/.test(main), "below-range readout missing");
   assert.ok(/IL estimate/.test(main) && /Hedge \/ short/.test(main), "engine PnL lines missing");
   assert.ok(/Re-centre log/.test(main), "re-centre log missing");

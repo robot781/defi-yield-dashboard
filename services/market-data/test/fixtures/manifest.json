@@ -2,10 +2,14 @@
   "hyperliquid": {
     "metaAndAssetCtxs": "hyperliquid-meta.json",
     "fundingHistory": "hyperliquid-funding.json",
+    "fundingHistory:TRUMP": "hyperliquid-funding-trump.json",
+    "fundingHistory:USELESS": "hyperliquid-funding-useless.json",
     "candleSnapshot:FARTCOIN": "hyperliquid-candles-fart.json",
     "candleSnapshot:SOL": "hyperliquid-candles-sol.json"
   },
   "get": [
+    { "prefix": "https://api.dexscreener.com/latest/dex/tokens/6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN", "file": "dexscreener-trump.json" },
+    { "prefix": "https://api.dexscreener.com/latest/dex/tokens/Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk", "file": "dexscreener-useless.json" },
     { "prefix": "https://api.dexscreener.com/latest/dex/tokens/", "file": "dexscreener-tokens.json" },
     { "prefix": "https://api.dexscreener.com/latest/dex/search?", "file": "dexscreener-tokens.json" },
     { "prefix": "https://api.orca.so/v2/solana/pools/", "file": "orca-pools.json" },

@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-uselesssol",
+      "pairAddress": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+      "baseToken": {
+        "address": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+        "name": "USELESS",
+        "symbol": "USELESS"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "name": "Wrapped SOL",
+        "symbol": "SOL"
+      },
+      "priceNative": "0.0013914",
+      "priceUsd": "0.07959",
+      "txns": { "h24": { "buys": 100, "sells": 90 } },
+      "volume": { "h24": 58763, "h6": 18000, "h1": 3000, "m5": 300 },
+      "priceChange": { "h24": 3.01, "h6": 1.2, "h1": 0.4, "m5": 0.1 },
+      "liquidity": { "usd": 380849, "base": 2390000, "quote": 3326 },
+      "fdv": 79590000,
+      "marketCap": 79590000,
+      "pairCreatedAt": 1750000000000
+    }
+  ]
+}

@@ -114,8 +114,8 @@ Rules enforced by `src/schema.js` and `js/data.js`:
 - **Paper accruals, re-centre log, equity history.** Synthetic layout data. They
   are visibly labelled and are not produced by this service.
 - **Scanner rows.** The separate `services/scanner/` service now writes
-  `js/scanner-data.js` from its own sources. This service still covers only the
-  FART/SOL paper position.
+  `js/scanner-data.js` from its own sources. This service covers the three paper-coin markets:
+  FARTCOIN/SOL, TRUMP/USDC and USELESS/SOL.
 
 ## Tests and the eval
 
@@ -128,7 +128,7 @@ network:
 - Orca-over-Raydium pool selection and reversed orientation.
 - Orca fee parsing in fractions, bps and the on-chain unit.
 - Pool fee arithmetic.
-- Full fixture refresh: 19 live fields, each with source and timestamp.
+- Full fixture refresh: 31 live fields (three coins: pool prices, HL marks, funding), each with source and timestamp.
 - Previous-value carry-forward as stale after a failure.
 - Schema rejection of bad values.
 - Generated-script round trip.

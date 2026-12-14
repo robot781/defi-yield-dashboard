@@ -2,7 +2,9 @@
   {
     "universe": [
       { "name": "FARTCOIN", "szDecimals": 0 },
-      { "name": "SOL", "szDecimals": 2 }
+      { "name": "SOL", "szDecimals": 2 },
+      { "name": "TRUMP", "szDecimals": 1 },
+      { "name": "USELESS", "szDecimals": 0 }
     ]
   },
   [
@@ -21,6 +23,22 @@
       "dayNtlVlm": "500000000",
       "openInterest": "1000000",
       "prevDayPx": "62.5"
+    },
+    {
+      "markPx": "0.81506",
+      "oraclePx": "0.814",
+      "funding": "-0.0000829524",
+      "dayNtlVlm": "7576317",
+      "openInterest": "10264847",
+      "prevDayPx": "0.75"
+    },
+    {
+      "markPx": "0.078529",
+      "oraclePx": "0.0784",
+      "funding": "0.0000125",
+      "dayNtlVlm": "226248",
+      "openInterest": "2739881",
+      "prevDayPx": "0.079"
     }
   ]
 ]

@@ -27,7 +27,17 @@ const ESSENTIAL = [
   "market.poolTvlUsd",
   "market.poolVolume24hUsd",
   "market.poolFeeTier",
-  "market.poolFeePerDay"
+  "market.poolFeePerDay",
+  "market.trumpUsd",
+  "market.usdcUsd",
+  "market.hlTrumpUsd",
+  "market.trumpFundingAprCurrent",
+  "market.trumpFundingApr7d",
+  "market.uselessUsd",
+  "market.uselessSolUsd",
+  "market.hlUselessUsd",
+  "market.uselessFundingAprCurrent",
+  "market.uselessFundingApr7d"
 ];
 
 function fail(lines) {

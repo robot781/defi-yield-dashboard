@@ -101,8 +101,10 @@
     return Number(ratio).toFixed(6);
   }
 
-  function quoteUnit(quote) {
-    return quote === "sol-fart" ? "SOL / FART" : "FART / SOL";
+  function quoteUnit(quote, baseSymbol, quoteSymbol) {
+    var base = baseSymbol || "FART";
+    var quoteLabel = quoteSymbol || "SOL";
+    return quote === "sol-fart" ? quoteLabel + " / " + base : base + " / " + quoteLabel;
   }
 
   function fmtUsd(n, decimals) {
@@ -151,6 +153,8 @@
 
   function headHtml(o, st) {
     var nowPrice = o.now * o.solUsd;
+    var base = o.baseSymbol || "FART";
+    var quoteSymbol = o.quoteSymbol || "SOL";
     var badge = st.inRange
       ? tag("IN RANGE", st.nearEdge ? "warn" : "good")
       : tag("OUT OF RANGE", "crit");
@@ -158,10 +162,10 @@
     return '<div class="rp-head">' +
       '<div class="rp-state">' + badge + '<span class="rp-state-text">' + esc(st.text) + "</span></div>" +
       '<div class="rp-current">' +
-        '<span class="rp-current-label">FART price</span>' +
+        '<span class="rp-current-label">' + esc(base) + ' price</span>' +
         '<b class="rp-current-price">' + fmtPrice(nowPrice) + "</b>" +
-        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, o.quote) + "</b> " + quoteUnit(o.quote) + "</span>" +
-        '<button class="rp-toggle" type="button" data-quote-toggle aria-label="Switch the quote direction">Show ' + quoteUnit(other) + "</button>" +
+        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, o.quote) + "</b> " + quoteUnit(o.quote, base, quoteSymbol) + "</span>" +
+        '<button class="rp-toggle" type="button" data-quote-toggle aria-label="Switch the quote direction">Show ' + quoteUnit(other, base, quoteSymbol) + "</button>" +
       "</div>" +
     "</div>";
   }
@@ -270,7 +274,7 @@
     }
 
     var aria = "Selected range " + fmtPrice(lowPrice) + " to " + fmtPrice(highPrice) +
-      " (" + widthText(o.lowerWidthPct, o.upperWidthPct) + "). FART price now " + fmtPrice(nowPrice) + ", " + st.text + "." +
+      " (" + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + (o.baseSymbol || "FART") + " price now " + fmtPrice(nowPrice) + ", " + st.text + "." +
       (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
       (finite(o.liqPrice) ? " Hyperliquid liquidation at " + fmtPrice(o.liqPrice) + "." : "");
 
@@ -294,10 +298,10 @@
 
     return '<div class="rp-limits">' +
         '<span class="rp-limit"><span class="rp-limit-label">Range low</span><b>' + fmtPrice(lowPrice) + "</b><span class=\"rp-limit-sub\">" +
-          fmtQuote(o.low, o.quote) + " " + quoteUnit(o.quote) + "</span></span>" +
+          fmtQuote(o.low, o.quote) + " " + quoteUnit(o.quote, o.baseSymbol, o.quoteSymbol) + "</span></span>" +
         '<span class="rp-limits-mid">' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>" +
         '<span class="rp-limit rp-limit--right"><span class="rp-limit-label">Range high</span><b>' + fmtPrice(highPrice) + "</b><span class=\"rp-limit-sub\">" +
-          fmtQuote(o.high, o.quote) + " " + quoteUnit(o.quote) + "</span></span>" +
+          fmtQuote(o.high, o.quote) + " " + quoteUnit(o.quote, o.baseSymbol, o.quoteSymbol) + "</span></span>" +
       "</div>" +
       '<div class="rp-scale" aria-hidden="true">' + ticks.join("") + "</div>" +
       '<div class="rp-axis"' + (o.axisId === null ? "" : ' id="' + (o.axisId || "range-axis") + '"') +
@@ -320,23 +324,25 @@
   function stripHtml(o) {
     var fart = finite(o.fartPct) ? Math.round(o.fartPct * 100) : null;
     var sol = finite(o.solPct) ? Math.round(o.solPct * 100) : null;
+    var base = o.baseSymbol || "FART";
+    var quoteSymbol = o.quoteSymbol || "SOL";
     var cells = [];
     cells.push(cell(o.depositLabel || "Deposit now", fart !== null && sol !== null ? fart + " / " + sol : "n/a",
-      fart !== null && sol !== null ? "FART / SOL" : "composition unavailable"));
+      fart !== null && sol !== null ? base + " / " + quoteSymbol : "composition unavailable"));
     cells.push(cell(o.feesLabel || "Uncollected fees", fmtUsd(o.feesUsd), o.feesSub || "paper, not compounded"));
     cells.push(cell("Est. net APR", fmtPct(o.netApr), o.aprSub || "after modelled costs"));
-    cells.push(cell("Hedge cover", fmtPct(o.hedgeCover, 0), "vs the FART leg"));
+    cells.push(cell("Hedge cover", fmtPct(o.hedgeCover, 0), "vs the " + base + " leg"));
     cells.push(cell("HL liq distance", finite(o.liqDistance) ? fmtSignedPct(o.liqDistance, 1) : "n/a", "from now", "red"));
 
     var split = "";
     if (fart !== null && sol !== null) {
       split = '<div class="rp-split-row">' +
         '<span class="rp-split-label">Deposit</span>' +
-        '<div class="rp-split" role="img" aria-label="Deposit split ' + fart + " percent FART, " + sol + ' percent SOL">' +
+        '<div class="rp-split" role="img" aria-label="Deposit split ' + fart + " percent " + base + ", " + sol + " percent " + quoteSymbol + '">' +
           '<span class="rp-split-fart" style="width:' + fart + '%"></span>' +
           '<span class="rp-split-sol" style="width:' + sol + '%"></span>' +
         "</div>" +
-        '<span class="rp-split-values"><b>' + fart + "%</b> FART / <b>" + sol + "%</b> SOL</span>" +
+        '<span class="rp-split-values"><b>' + fart + "%</b> " + esc(base) + " / <b>" + sol + "%</b> " + esc(quoteSymbol) + "</span>" +
       "</div>";
     }
 
@@ -395,6 +401,8 @@
       entry: o.entry,
       solUsd: o.solUsd,
       quote: o.quote === "sol-fart" ? "sol-fart" : "fart-sol",
+      baseSymbol: o.baseSymbol || "FART",
+      quoteSymbol: o.quoteSymbol || "SOL",
       window: o.window || axisWindow(o.low * o.solUsd, o.high * o.solUsd, o.now * o.solUsd, finite(o.entry) ? o.entry * o.solUsd : null),
       lowerWidthPct: o.lowerWidthPct,
       upperWidthPct: o.upperWidthPct,
@@ -454,6 +462,8 @@
       var ctx = {
         low: o.low, high: o.high, now: o.now, entry: o.entry, solUsd: o.solUsd,
         quote: o.quote === "sol-fart" ? "sol-fart" : "fart-sol",
+        baseSymbol: o.baseSymbol || "FART",
+        quoteSymbol: o.quoteSymbol || "SOL",
         window: o.window || axisWindow(o.low * o.solUsd, o.high * o.solUsd, o.now * o.solUsd, finite(o.entry) ? o.entry * o.solUsd : null),
         lowerWidthPct: o.lowerWidthPct, upperWidthPct: o.upperWidthPct,
         paper: o.paper, liqPrice: o.liqPrice, triggerHours: o.triggerHours,

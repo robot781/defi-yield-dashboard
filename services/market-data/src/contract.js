@@ -23,7 +23,19 @@ const LIVE_PATHS = [
   "market.fundingApr7d",
   "market.fartVolAnnual",
   "market.solVolAnnual",
-  "market.ratioVolAnnual"
+  "market.ratioVolAnnual",
+  "market.trumpUsd",
+  "market.usdcUsd",
+  "market.hlTrumpUsd",
+  "market.hlTrumpFundingHourly",
+  "market.trumpFundingAprCurrent",
+  "market.trumpFundingApr7d",
+  "market.uselessUsd",
+  "market.uselessSolUsd",
+  "market.hlUselessUsd",
+  "market.hlUselessFundingHourly",
+  "market.uselessFundingAprCurrent",
+  "market.uselessFundingApr7d"
 ];
 
 const AFFECTS = {

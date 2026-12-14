@@ -13,7 +13,8 @@ const cfg = require("../config.json");
 
 const root = path.resolve(__dirname, "../../..");
 const legacy = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/legacy-paper-state.json"), "utf8"));
-const params = cfg.params;
+const params = Object.assign({}, cfg.params, { capitalUsd: 15000, poolUsd: 10000 });
+delete params.poolShare;
 const T0 = Date.parse("2026-12-12T00:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
 const SOL = 100;
@@ -164,6 +165,49 @@ ok("a corrupt state file fails closed instead of silently reopening", () => {
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+ok("multi-coin portfolio export keeps FART on top and every coin in portfolio.coins", () => {
+  const P2 = P;
+  const coins = cfg.coins;
+  const entries = coins.map((coin, i) => {
+    const p = E.coinParams(cfg.params, coin);
+    const ratio = coin.id === "fart-sol" ? RATIO : coin.id === "trump-usdc" ? 0.82 : 0.0014;
+    const st = E.openPositionState(p, sample(T0, ratio), { strategyId: coin.strategyId || coin.id }).state;
+    const paper = S.paperStateFromEngine(st, sample(T0, ratio), { template: legacy, coin });
+    return { coin, state: st, paper, ratio };
+  });
+  const portfolio = S.portfolioStateFromCoins(entries.map((e) => ({ coin: e.coin, paper: e.paper })));
+  assert.deepStrictEqual(P.validateState(portfolio), []);
+  assert.strictEqual(portfolio.strategy.id, "fart-sol-hedged-lp");
+  assert.strictEqual(portfolio.portfolio.schema, "yd.paper-portfolio/1");
+  assert.strictEqual(portfolio.portfolio.coins.length, 3);
+  assert.deepStrictEqual(portfolio.portfolio.coins.map((c) => c.symbol), ["FARTCOIN", "TRUMP", "USELESS"]);
+  assert.strictEqual(portfolio.portfolio.coins[1].state.strategy.name, "TRUMP/USDC hedged LP");
+  assert.strictEqual(portfolio.config.capitalUsd, 5000);
+  near(portfolio.portfolio.capitalUsd, 15000, 1e-6);
+  const sum = P2.portfolioSnapshot(portfolio);
+  assert.strictEqual(sum.coins.length, 3);
+  near(sum.totals.equityUsd, 15000, 0.02);
+  near(sum.totals.capitalUsd, 15000, 0.02);
+  sum.coins.forEach((c) => {
+    near(c.state.config.capitalUsd, 5000, 1e-9);
+    near(c.snapshot.equityUsd, 5000, 0.02);
+  });
+  sum.coins.forEach((c) => {
+    near(c.snapshot.realisedPnlUsd + c.snapshot.unrealisedPnlUsd, c.snapshot.netPnlUsd, 1e-6);
+  });
+  near(sum.totals.realisedPnlUsd + sum.totals.unrealisedPnlUsd, sum.totals.netPnlUsd, 1e-6);
+});
+
+ok("old single-coin FART states stay readable without a portfolio block", () => {
+  const legacyState = E.openPositionState(params, sample(T0, RATIO), { strategyId: "fart-sol-hedged-lp" }).state;
+  const paper = S.paperStateFromEngine(legacyState, sample(T0, RATIO), { template: legacy });
+  assert.strictEqual(paper.portfolio, undefined);
+  assert.deepStrictEqual(P.validateState(paper), []);
+  const sum = P.portfolioSnapshot(paper);
+  assert.strictEqual(sum.coins.length, 1);
+  near(sum.totals.equityUsd, 15000, 0.02);
 });
 
 console.log("\n" + n + " paper state checks passed");

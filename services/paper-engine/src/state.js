@@ -114,9 +114,23 @@ function sampleFromMark(mark) {
   };
 }
 
+function coinStrategy(coin) {
+  if (!coin) return null;
+  const symbol = coin.symbol || coin.id;
+  const quote = coin.quote || "SOL";
+  return {
+    id: coin.strategyId || coin.id,
+    name: symbol + "/" + quote + " hedged LP",
+    venue: "Orca Whirlpool + Hyperliquid " + symbol + " short",
+    structure: "Semi delta-neutral: full pool value short, re-centred when the " +
+      symbol + "/" + quote + " ratio stays below the range"
+  };
+}
+
 function paperStateFromEngine(state, sample, opts) {
   opts = opts || {};
   const template = opts.template && opts.template.schemaVersion === 1 ? opts.template : DEFAULT_TEMPLATE;
+  const strategy = coinStrategy(opts.coin) || template.strategy;
   const p = state.position;
   const a = state.accruals;
   const last = state.lastTick;
@@ -162,17 +176,26 @@ function paperStateFromEngine(state, sample, opts) {
     asOf: displayTs(last.at),
     status: snapSample.status || "live"
   };
-  const recentres = state.recentres.map((r) => ({
-    date: r.date,
-    at: displayTs(r.at),
-    ratio: r.ratio,
-    costUsd: round(r.costUsd, 2),
-    reason: r.reason,
-    poolUsdBefore: round(r.poolUsdBefore, 2),
-    poolUsdAfter: round(r.poolUsdAfter, 2),
-    shortNotionalBefore: round(r.shortNotionalBefore, 2),
-    shortNotionalAfter: round(r.shortNotionalAfter, 2)
-  }));
+  const recentres = state.recentres.map((r) => {
+    const out = {
+      date: r.date,
+      at: displayTs(r.at),
+      ratio: r.ratio,
+      costUsd: round(r.costUsd, 2),
+      reason: r.reason,
+      poolUsdBefore: round(r.poolUsdBefore, 2),
+      poolUsdAfter: round(r.poolUsdAfter, 2),
+      shortNotionalBefore: round(r.shortNotionalBefore, 2),
+      shortNotionalAfter: round(r.shortNotionalAfter, 2)
+    };
+    if (r.resized) {
+      out.resized = true;
+      out.capitalUsdBefore = round(r.capitalUsdBefore, 2);
+      out.capitalUsdAfter = round(r.capitalUsdAfter, 2);
+      out.withdrawnUsd = round(r.withdrawnUsd, 2);
+    }
+    return out;
+  });
   const accruals = {
     feesEarnedUsd: round(a.feesEarnedUsd, 2),
     fundingReceivedUsd: round(a.fundingReceivedUsd, 2),
@@ -213,7 +236,7 @@ function paperStateFromEngine(state, sample, opts) {
     openedAt: displayTs(state.openedAt),
     label: "PAPER",
     priceSource: (snapSample.status || "live") === "live" ? "LIVE" : "STALE",
-    strategy: template.strategy,
+    strategy,
     config,
     marks,
     accruals,
@@ -221,6 +244,50 @@ function paperStateFromEngine(state, sample, opts) {
     recentres,
     engine
   };
+}
+
+function defaultMarketFields(coin) {
+  if (coin && coin.market) return coin.market;
+  return {
+    baseUsd: "market.fartUsd",
+    quoteUsd: "market.solUsd",
+    hlBaseUsd: "market.hlFartUsd",
+    hlQuoteUsd: "market.hlSolUsd",
+    poolFeePerDay: "market.poolFeePerDay",
+    poolTvlUsd: "market.poolTvlUsd"
+  };
+}
+
+/* Dashboard contract for the portfolio. The top level stays the original
+   single-position shape for the legacy FART/SOL strategy and data pages, and
+   portfolio.coins carries every coin (including FART) with its own state. */
+function portfolioStateFromCoins(entries, opts) {
+  opts = opts || {};
+  if (!entries || !entries.length) throw new Error("paper engine: portfolio needs at least one coin");
+  const legacy = entries.find((e) => e.coin && e.coin.legacy) || entries[0];
+  const top = JSON.parse(JSON.stringify(legacy.paper));
+  const sources = entries.map((e) => e.paper && e.paper.priceSource);
+  let priceSource = "LIVE";
+  if (sources.some((s) => s === "MOCK")) priceSource = "MOCK";
+  else if (sources.some((s) => s !== "LIVE")) priceSource = "MIXED";
+  top.portfolio = {
+    schema: "yd.paper-portfolio/1",
+    asOf: top.asOf,
+    label: "PAPER",
+    priceSource,
+    capitalUsd: round(entries.reduce((sum, e) => sum + e.paper.config.capitalUsd, 0), 2),
+    coins: entries.map((e) => ({
+      id: e.coin.id,
+      strategyId: e.coin.strategyId || e.coin.id,
+      symbol: e.coin.symbol,
+      quote: e.coin.quote,
+      name: e.coin.symbol + "/" + e.coin.quote + " hedged LP",
+      venue: "Orca Whirlpool + Hyperliquid " + e.coin.symbol + " short",
+      marketFields: defaultMarketFields(e.coin),
+      state: JSON.parse(JSON.stringify(e.paper))
+    }))
+  };
+  return top;
 }
 
 function toPaperScript(paperState) {
@@ -273,6 +340,9 @@ module.exports = {
   saveState,
   appendEvents,
   paperStateFromEngine,
+  portfolioStateFromCoins,
+  coinStrategy,
+  defaultMarketFields,
   toPaperScript,
   exportPaperState,
   acquireLock,

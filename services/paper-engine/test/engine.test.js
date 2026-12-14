@@ -7,7 +7,8 @@ const path = require("path");
 const E = require("../src/engine");
 const cfg = require("../config.json");
 
-const params = cfg.params;
+const params = Object.assign({}, cfg.params, { capitalUsd: 15000, poolUsd: 10000 });
+delete params.poolShare;
 const T0 = Date.parse("2026-12-12T00:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
 const MIN = 60 * 1000;
@@ -270,6 +271,51 @@ ok("fee pricing follows the pool's A/B orientation, not an assumed FART=B", () =
   E.tick(state, next, { mode: "live", tickMinutes: 10, force: true });
   const expected = Number(delta) * state.position.Lraw / 2 ** 64 * 1e-6 * FART;
   near(state.accruals.feesEarnedUsd, expected, 1e-12);
+});
+
+ok("coinParams gives every 5000 coin the same 2/3 pool size and rules", () => {
+  const coin = cfg.coins.find((c) => c.id === "trump-usdc");
+  const p = E.coinParams(cfg.params, coin);
+  near(p.capitalUsd, 5000, 1e-9);
+  near(p.poolUsd, 5000 * 2 / 3, 1e-6);
+  near(p.leverage, 3, 1e-12);
+  near(p.below, 0.02, 1e-12);
+  near(p.above, 0.08, 1e-12);
+  near(p.recentreHours, 3, 1e-12);
+  near(p.taker, 0.00045, 1e-12);
+  const { state } = E.openPositionState(p, sample(T0, RATIO));
+  near(state.reserveUsd, 5000 - 5000 * 2 / 3 - 5000 * 2 / 9, 1e-6);
+  const eq = E.equityOf(state, sample(T0, RATIO));
+  near(eq.equityUsd, 5000, 1e-6);
+});
+
+ok("a scheduled resize waits for the next re-centre and keeps net PnL", () => {
+  const { state } = opened(RATIO);
+  // Spend one in-range hour on fees, then move below the range.
+  tickAt(state, T0 + HOUR, RATIO, { mode: "backtest", feeApr: 0.30, tickMinutes: 60 });
+  state.pendingResize = { params: E.coinParams(cfg.params, cfg.coins[0]) };
+  const historyBefore = JSON.parse(JSON.stringify(state.daily));
+  const below = RATIO * 0.97;
+  tickAt(state, T0 + 2 * HOUR, below, { mode: "backtest", feeApr: 0.30, tickMinutes: 60 });
+  tickAt(state, T0 + 3 * HOUR, below, { mode: "backtest", feeApr: 0.30, tickMinutes: 60 });
+  // Still open and full size before the third consecutive hour fires.
+  assert.strictEqual(state.recentres.length, 0);
+  near(state.params.capitalUsd, 15000, 1e-9);
+  const eqBefore = E.equityOf(state, sample(T0 + 3 * HOUR, below)).equityUsd;
+  const netBefore = eqBefore - 15000;
+  const res = tickAt(state, T0 + 4 * HOUR, below, { mode: "backtest", feeApr: 0.30, tickMinutes: 60 });
+  assert.strictEqual(state.recentres.length, 1);
+  assert.strictEqual(state.recentres[0].resized, true);
+  assert.ok(res.events.some((e) => e.type === "recentre" && e.resized));
+  assert.strictEqual(state.pendingResize, undefined);
+  near(state.params.capitalUsd, 5000, 1e-9);
+  near(state.position.poolUsd, 5000 * 2 / 3, 1e-6);
+  near(state.position.marginUsd, 5000 * 2 / 3 / 3, 1e-6);
+  const eqAfter = E.equityOf(state, sample(T0 + 4 * HOUR, below)).equityUsd;
+  const netAfter = eqAfter - 5000;
+  const cost = state.recentres[0].costUsd;
+  near(netAfter, netBefore - cost, 1e-6, "net PnL must only lose the re-centre cost");
+  assert.strictEqual(state.daily[0].date, historyBefore[0].date, "history must survive the resize");
 });
 
 console.log("\n" + n + " paper engine checks passed");

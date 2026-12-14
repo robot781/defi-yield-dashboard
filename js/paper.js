@@ -125,6 +125,81 @@
     };
   }
 
+  // Mark the whole portfolio: every coin marked with snapshot(), plus the sum.
+  // Realised + unrealised = net must hold per coin and for the total.
+  function portfolioSnapshot(input) {
+    var pf = input && input.portfolio ? input.portfolio : input;
+    var entries = pf && Array.isArray(pf.coins) && pf.coins.length
+      ? pf.coins
+      : (input && input.config ? [{ id: input.strategy && input.strategy.id, symbol: "FARTCOIN", quote: "SOL", name: input.strategy && input.strategy.name, state: input }] : []);
+    var coins = entries.map(function (e) {
+      var st = e.state || e;
+      var s = snapshot(st);
+      return {
+        id: e.id || (st.strategy && st.strategy.id) || "coin",
+        symbol: e.symbol || "COIN",
+        quote: e.quote || "USD",
+        name: e.name || (st.strategy && st.strategy.name) || "Paper position",
+        marketFields: e.marketFields || null,
+        state: st,
+        snapshot: s
+      };
+    });
+    var totals = {
+      capitalUsd: 0,
+      equityUsd: 0,
+      realisedPnlUsd: 0,
+      unrealisedPnlUsd: 0,
+      netPnlUsd: 0,
+      feesEarnedUsd: 0,
+      fundingReceivedUsd: 0,
+      recentreCostUsd: 0,
+      injectedUsd: 0,
+      recentres: 0,
+      inRangeCount: 0,
+      coinCount: coins.length
+    };
+    coins.forEach(function (c) {
+      var s = c.snapshot;
+      totals.capitalUsd += s.config.capitalUsd;
+      totals.equityUsd += s.equityUsd;
+      totals.realisedPnlUsd += s.realisedPnlUsd;
+      totals.unrealisedPnlUsd += s.unrealisedPnlUsd;
+      totals.netPnlUsd += s.netPnlUsd;
+      totals.feesEarnedUsd += s.feesEarnedUsd;
+      totals.fundingReceivedUsd += s.fundingReceivedUsd;
+      totals.recentreCostUsd += s.recentreCostUsd;
+      totals.injectedUsd += s.injectedUsd;
+      totals.recentres += s.recentres;
+      if (s.inRange) totals.inRangeCount += 1;
+    });
+    totals.netPct = totals.capitalUsd > 0 ? totals.netPnlUsd / totals.capitalUsd : 0;
+    totals.yieldPct = totals.netPct;
+    return {
+      coins: coins,
+      totals: totals,
+      asOf: input.asOf || null,
+      priceSource: (pf && pf.priceSource) || (input.priceSource) || "MOCK"
+    };
+  }
+
+  // Capital-weighted forward projection across the coins.
+  function portfolioProjection(input) {
+    var res = portfolioSnapshot(input);
+    var sumNetUsd = 0;
+    var capital = 0;
+    res.coins.forEach(function (c) {
+      var p = projection(c.state);
+      sumNetUsd += p.netUsd;
+      capital += c.state.config.capitalUsd;
+    });
+    return {
+      netUsd: sumNetUsd,
+      netPct: capital > 0 ? sumNetUsd / capital : res.totals.netPct,
+      capitalUsd: capital
+    };
+  }
+
   // Defaults for the strategy controls, derived from the paper config.
   function controls(state) {
     var c = state.config;
@@ -325,6 +400,8 @@
 
   return {
     snapshot: snapshot,
+    portfolioSnapshot: portfolioSnapshot,
+    portfolioProjection: portfolioProjection,
     reserveUsd: reserveUsd,
     controls: controls,
     projectionConfig: projectionConfig,

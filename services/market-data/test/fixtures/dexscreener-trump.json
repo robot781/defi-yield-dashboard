@@ -1,0 +1,30 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/fixture-orca-trumpusdc",
+      "pairAddress": "5WrgXzWiz93g4L5XBmr3ggMybW5gfL7drNAKoQMgpDHc",
+      "baseToken": {
+        "address": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+        "name": "OFFICIAL TRUMP",
+        "symbol": "TRUMP"
+      },
+      "quoteToken": {
+        "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "name": "USD Coin",
+        "symbol": "USDC"
+      },
+      "priceNative": "0.8185",
+      "priceUsd": "0.8185",
+      "txns": { "h24": { "buys": 100, "sells": 90 } },
+      "volume": { "h24": 109959, "h6": 30000, "h1": 5000, "m5": 500 },
+      "priceChange": { "h24": 9.13, "h6": 2.1, "h1": 0.4, "m5": 0.1 },
+      "liquidity": { "usd": 606250, "base": 370000, "quote": 303125 },
+      "fdv": 818500000,
+      "marketCap": 818500000,
+      "pairCreatedAt": 1737000000000
+    }
+  ]
+}

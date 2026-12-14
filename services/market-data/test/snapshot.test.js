@@ -147,8 +147,17 @@ async function ok(name, fn) {
     near(f["market.poolFeePerDay"].value, 52000 * 0.01 / 61000, 1e-12);
     assert.ok(f["market.fartVolAnnual"].value > 0);
     assert.ok(f["market.ratioVolAnnual"].value > 0);
+    near(f["market.trumpUsd"].value, 0.8185, 1e-12);
+    near(f["market.usdcUsd"].value, 1, 1e-9);
+    near(f["market.hlTrumpUsd"].value, 0.81506, 1e-12);
+    near(f["market.trumpFundingAprCurrent"].value, -0.0000829524 * 8760, 1e-9);
+    near(f["market.trumpFundingApr7d"].value, -0.00001 * 8760, 1e-9);
+    near(f["market.uselessUsd"].value, 0.07959, 1e-12);
+    near(f["market.uselessSolUsd"].value, 0.07959 / 0.0013914, 1e-6);
+    near(f["market.hlUselessUsd"].value, 0.078529, 1e-12);
+    near(f["market.uselessFundingApr7d"].value, 0.0000125 * 8760, 1e-9);
     assert.strictEqual(f["market.asOf"].value, NOW_ISO);
-    assert.strictEqual(Object.keys(f).length, 19);
+    assert.strictEqual(Object.keys(f).length, 31);
     for (const path of Object.keys(f)) {
       assert.ok(f[path].source, path + " has no source");
       assert.strictEqual(f[path].fetchedAt, NOW_ISO, path + " timestamp");

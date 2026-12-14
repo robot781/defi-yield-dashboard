@@ -1,16 +1,19 @@
 #!/usr/bin/env node
 "use strict";
 
-/* One paper-engine tick. Safe to run every 5-10 minutes from Task Scheduler.
+/* One paper-engine tick for every configured coin. Safe to run every 5-10
+   minutes from Task Scheduler.
 
    node services/paper-engine/run.js                 # refresh marks, tick, write
    node services/paper-engine/run.js --no-refresh    # use js/live-data.js as-is
    node services/paper-engine/run.js --dry-run       # print, write nothing
    node services/paper-engine/run.js --replay        # POOL hourly parity slice
 
-   First run opens the position at the current live ratio. Later runs apply
-   Jakub's rule: wait above the range, re-centre below it after three hours.
-   No wallet, no order, no key. */
+   Every coin follows the same rules (shared params): Orca Whirlpool range
+   around the base/quote ratio, Hyperliquid 3x short of the base token, wait
+   above the range, re-centre below it after three hours. Each coin has its
+   own state and event files and a 5,000 USD capital budget. No wallet, no
+   order, no key. */
 
 const fs = require("fs");
 const path = require("path");
@@ -32,8 +35,8 @@ function usage() {
     "  --start <n>        replay slice start index (default 0)",
     "  --count <n>        replay slice hour count (default 721)",
     "  --fee-apr <x>      replay fee APR while in range (default 0.30)",
-    "  --state <file>     engine state file override",
-    "  --events <file>    event log override",
+    "  --state <file>     legacy FART state file override",
+    "  --events <file>    legacy FART event log override",
     "  --paper <file>     dashboard JSON override",
     "  --script <file>    dashboard mirror override",
     "  --config <file>    config override",
@@ -67,7 +70,14 @@ function parseArgs(argv) {
 function loadConfig(file) {
   const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
   if (!cfg.params || !cfg.feed) throw new Error("paper engine: config needs params and feed");
-  E.validateParams(cfg.params);
+  if (!Array.isArray(cfg.coins) || !cfg.coins.length) throw new Error("paper engine: config needs a non-empty coins list");
+  const seen = {};
+  cfg.coins.forEach((coin) => {
+    if (!coin.id) throw new Error("paper engine: every coin needs an id");
+    if (seen[coin.id]) throw new Error("paper engine: duplicate coin id " + coin.id);
+    seen[coin.id] = true;
+    E.coinParams(cfg.params, coin);
+  });
   return cfg;
 }
 
@@ -99,11 +109,47 @@ function printSummary(tag, state, sample, extra) {
     "IL " + fmtUsd(snap.ilUsd),
     "hedge " + fmtUsd(snap.hedgePnlUsd),
     "net " + fmtUsd(snap.netPnlUsd),
+    "equity " + fmtUsd(snap.equityUsd),
     "recentres " + snap.recentres
   ];
   if (snap.injectedUsd > 0) parts.push("injected " + fmtUsd(snap.injectedUsd));
   if (extra) parts.push(extra);
   console.log("[paper-engine] " + parts.join(" | "));
+}
+
+function iso(ts) {
+  return new Date(ts).toISOString();
+}
+
+function scheduleResizeIfNeeded(state, effective, coin, nowTs, events) {
+  const params = state.params || {};
+  const differs = Math.abs((params.capitalUsd || 0) - effective.capitalUsd) > 1e-9 ||
+    Math.abs((params.poolUsd || 0) - effective.poolUsd) > 1e-6;
+  if (differs) {
+    const pending = state.pendingResize && state.pendingResize.params;
+    const samePending = pending &&
+      Math.abs(pending.capitalUsd - effective.capitalUsd) <= 1e-9 &&
+      Math.abs(pending.poolUsd - effective.poolUsd) <= 1e-6 &&
+      Math.abs(pending.leverage - effective.leverage) <= 1e-9;
+    if (!samePending) {
+      state.pendingResize = {
+        params: JSON.parse(JSON.stringify(effective)),
+        since: iso(nowTs)
+      };
+      events.push({
+        at: iso(nowTs),
+        type: "resize_scheduled",
+        coin: coin.id,
+        capitalUsdBefore: params.capitalUsd,
+        capitalUsdAfter: effective.capitalUsd,
+        poolUsdBefore: params.poolUsd,
+        poolUsdAfter: effective.poolUsd,
+        note: "Capital change applies at the next re-centre; the open position is not touched before then."
+      });
+      return true;
+    }
+  }
+  return false;
 }
 
 async function main(argv) {
@@ -132,8 +178,6 @@ async function main(argv) {
     return 0;
   }
 
-  const stateFile = resolve(ROOT, args.state || cfg.stateFile);
-  const eventsFile = resolve(ROOT, args.events || cfg.eventsFile);
   const paperFile = resolve(ROOT, args.paper || cfg.paperStateFile);
   const scriptFile = resolve(ROOT, args.script || cfg.paperScriptFile);
   const lockFile = resolve(ROOT, cfg.lockFile);
@@ -145,62 +189,136 @@ async function main(argv) {
   }
   try {
     const refresh = args.refresh && cfg.feed.refresh !== false;
-    const collected = await F.collectSample(cfg, { root: ROOT, refresh });
-    const sample = collected.sample;
-    if (collected.refresh && !collected.refresh.ok) {
-      console.error("[paper-engine] market-data refresh failed: " + collected.refresh.error);
-    }
-    if (collected.orcaError) {
-      console.error("[paper-engine] Orca fee-growth read failed: " + collected.orcaError);
-    }
-
-    const existing = S.loadState(stateFile);
-    let state;
-    let events;
-    let tag;
-    if (!existing) {
-      const opened = E.openPositionState(cfg.params, sample, { strategyId: cfg.strategyId });
-      state = opened.state;
-      events = opened.events;
-      tag = "OPENED";
-    } else {
-      state = existing;
-      const res = E.tick(state, sample, {
-        mode: "live",
-        tickMinutes: cfg.params.tickMinutes,
-        force: args.force
-      });
-      events = res.events;
-      tag = res.skipped ? "SKIPPED" : "TICK";
-      if (res.skipped) {
-        printSummary(tag + " (" + res.reason + ")", state, sample);
-        return 0;
+    let refreshRes = null;
+    if (refresh && cfg.feed.marketDataCommand) {
+      refreshRes = F.refreshMarketData(cfg.feed.marketDataCommand, ROOT, cfg.feed.refreshTimeoutMs);
+      if (!refreshRes.ok) {
+        console.error("[paper-engine] market-data refresh failed: " + refreshRes.error);
       }
     }
 
-    var engineError = null;
-    if (collected.refresh && !collected.refresh.ok) engineError = "Market-data refresh failed: " + collected.refresh.error;
-    if (collected.orcaError) engineError = "Orca fee-growth read failed: " + collected.orcaError;
-    if (!engineError && state.lastTick && state.lastTick.feeSource === "no-fee-source") {
-      engineError = "No fee source this tick: Orca fee growth and pool liquidity are unavailable.";
+    const template = S.readJson(paperFile);
+    const results = [];
+    for (const coin of cfg.coins) {
+      const legacy = !!coin.legacy;
+      const stateFile = legacy && args.state
+        ? resolve(ROOT, args.state)
+        : resolve(ROOT, coin.stateFile || cfg.stateFile);
+      const eventsFile = legacy && args.events
+        ? resolve(ROOT, args.events)
+        : resolve(ROOT, coin.eventsFile || cfg.eventsFile);
+      const label = coin.symbol + "/" + coin.quote;
+      const effective = E.coinParams(cfg.params, coin);
+
+      let collected;
+      try {
+        collected = await F.collectSample(cfg, coin, {
+          root: ROOT,
+          refresh: false,
+          refreshResult: refreshRes
+        });
+      } catch (err) {
+        console.error("[paper-engine] " + label + " skipped: " + err.message);
+        const existing = S.loadState(stateFile);
+        if (existing) {
+          const paper = S.paperStateFromEngine(existing, null, {
+            template,
+            stateFile: path.relative(ROOT, stateFile),
+            eventsFile: path.relative(ROOT, eventsFile),
+            coin
+          });
+          results.push({ coin, state: existing, paper, sample: null, failed: true, error: err.message });
+        }
+        continue;
+      }
+
+      const sample = collected.sample;
+      const existing = S.loadState(stateFile);
+      let state;
+      let events = [];
+      let tag;
+      let skipped = false;
+      let skipReason = null;
+      let migrated = false;
+      if (!existing) {
+        const opened = E.openPositionState(effective, sample, { strategyId: coin.strategyId || coin.id });
+        state = opened.state;
+        events = opened.events;
+        tag = "OPENED";
+      } else {
+        state = existing;
+        migrated = scheduleResizeIfNeeded(state, effective, coin, sample.ts, events);
+        const res = E.tick(state, sample, {
+          mode: "live",
+          tickMinutes: cfg.params.tickMinutes,
+          force: args.force
+        });
+        events = events.concat(res.events);
+        tag = res.skipped ? "SKIPPED" : "TICK";
+        skipped = !!res.skipped;
+        skipReason = res.reason || null;
+      }
+
+      var engineError = null;
+      if (refreshRes && !refreshRes.ok) engineError = "Market-data refresh failed: " + refreshRes.error;
+      if (collected.orcaError) engineError = "Orca fee-growth read failed: " + collected.orcaError;
+      if (!engineError && state.lastTick && state.lastTick.feeSource === "no-fee-source") {
+        engineError = "No fee source this tick: Orca fee growth and pool liquidity are unavailable.";
+      }
+      if (!skipped) state.status.lastError = engineError;
+
+      const paperSample = skipped ? null : sample;
+      const paper = S.paperStateFromEngine(state, paperSample, {
+        template,
+        stateFile: path.relative(ROOT, stateFile),
+        eventsFile: path.relative(ROOT, eventsFile),
+        coin
+      });
+
+      const changed = !skipped || migrated;
+      if (!args.dryRun && changed) {
+        S.saveState(stateFile, state);
+        S.appendEvents(eventsFile, events);
+      }
+
+      if (skipped) {
+        printSummary(tag + " " + label + " (" + skipReason + ")", state, sample);
+      } else {
+        printSummary(tag + " " + label, state, sample,
+          (collected.orcaError ? "fee source unavailable" : "fee source " + (state.lastTick.feeSource || "n/a")) +
+          (migrated ? " | resize scheduled for next re-centre ($" + effective.capitalUsd + " capital)" : ""));
+      }
+      if (state.status.lastError) console.error("[paper-engine] " + label + " last error: " + state.status.lastError);
+
+      results.push({ coin, state, paper, sample: skipped ? null : sample, skipped, migrated, error: engineError });
     }
-    state.status.lastError = engineError;
 
-    const paper = S.paperStateFromEngine(state, sample, {
-      template: S.readJson(paperFile),
-      stateFile: path.relative(ROOT, stateFile),
-      eventsFile: path.relative(ROOT, eventsFile)
-    });
+    if (!results.length) {
+      console.error("[paper-engine] no coin produced a paper state; dashboard files left untouched");
+      return 1;
+    }
 
+    const portfolio = S.portfolioStateFromCoins(results.map((r) => ({ coin: r.coin, paper: r.paper })));
     if (!args.dryRun) {
-      S.saveState(stateFile, state);
-      S.appendEvents(eventsFile, events);
-      S.writeAtomic(paperFile, JSON.stringify(paper, null, 2) + "\n");
-      S.writeAtomic(scriptFile, S.toPaperScript(paper));
+      S.writeAtomic(paperFile, JSON.stringify(portfolio, null, 2) + "\n");
+      S.writeAtomic(scriptFile, S.toPaperScript(portfolio));
     }
 
-    printSummary(tag, state, sample, collected.orcaError ? "fee source unavailable" : "fee source " + (state.lastTick.feeSource || "n/a"));
-    if (state.status.lastError) console.error("[paper-engine] last error: " + state.status.lastError);
+    let totalEquity = 0;
+    let totalNet = 0;
+    let totalCapital = 0;
+    results.forEach((r) => {
+      const markSample = r.sample || r.state.lastTick;
+      if (!markSample) return;
+      const snap = E.snapshot(r.state, markSample);
+      totalEquity += snap.equityUsd;
+      totalNet += snap.netPnlUsd;
+      totalCapital += r.state.params.capitalUsd;
+    });
+    if (results.length) {
+      console.log("[paper-engine] PORTFOLIO | coins " + results.length + " | capital " + fmtUsd(totalCapital) +
+        " | equity " + fmtUsd(totalEquity) + " | net " + fmtUsd(totalNet));
+    }
     return 0;
   } finally {
     if (!args.dryRun) S.releaseLock(lock);

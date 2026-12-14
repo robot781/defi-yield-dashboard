@@ -42,6 +42,22 @@ function day(ts) {
   return iso(ts).slice(0, 10);
 }
 
+/* Shared rules live in config.params (no capital); each coin supplies its
+   own capitalUsd and gets poolUsd = capitalUsd * poolShare, keeping the
+   original 10,000 / 15,000 = 2/3 pool-to-capital ratio. */
+function coinParams(shared, coin) {
+  if (!coin || !isFiniteNumber(coin.capitalUsd) || coin.capitalUsd <= 0) {
+    throw new Error("paper engine: coin.capitalUsd must be a positive finite number");
+  }
+  const share = shared && shared.poolShare !== undefined ? shared.poolShare : 2 / 3;
+  const params = Object.assign({}, shared, {
+    capitalUsd: coin.capitalUsd,
+    poolUsd: coin.capitalUsd * share
+  });
+  delete params.poolShare;
+  return validateParams(params);
+}
+
 function validateParams(params) {
   if (!params || typeof params !== "object") throw new Error("paper engine: params required");
   requireFinite(params, "capitalUsd");
@@ -266,7 +282,124 @@ function topUpIfNeeded(state, sample, events, atIso) {
   return 0;
 }
 
+/* A configured capital or pool-size change takes effect at the next
+   re-centre, never while a position is open. The open position keeps its
+   full size until the rule fires, so FART history and marks survive the
+   migration intact. At the re-centre the old book is closed, costs are
+   charged, capital above the new budget is withdrawn (equity and capital
+   fall by the same amount, so net PnL is unchanged) and the new position
+   opens at the target size. */
+function resizeAtRecentre(state, sample, atIso, events, target) {
+  const p = state.position;
+  const oldParams = state.params;
+  const ratio = sample.fartUsd / sample.solUsd;
+  const solUsd = sample.solUsd;
+  const fartUsd = sample.fartUsd;
+  const hl = shortMark(sample);
+  const poolValue = poolValueAt(state, ratio, solUsd);
+
+  const pre = C.openPosition(poolValue / solUsd, ratio, oldParams.below, oldParams.above);
+  const preComp = C.composition(pre.L, ratio, pre.rangeLow, pre.rangeHigh, solUsd);
+  const swapCost = preComp.solUsd * oldParams.swapCost;
+  const realisedShort = p.qtyFart * (p.shortEntryFartUsd - hl);
+  const targetQty = target.poolUsd / fartUsd;
+  const cost = swapCost + Math.abs(targetQty - p.qtyFart) * fartUsd * target.taker;
+
+  const realisedPool = poolValue - p.poolUsd;
+  const hodl = p.entryFartQty * fartUsd + p.entrySolQty * solUsd;
+  const il = poolValue - hodl;
+
+  const eqBefore = equityOf(state, sample).equityUsd;
+  const withdraw = Math.max(0, oldParams.capitalUsd - target.capitalUsd);
+  const fees = state.accruals.feesEarnedUsd;
+  const available = eqBefore - cost - withdraw - fees;
+
+  let targetPool = target.poolUsd;
+  let margin = targetPool / target.leverage;
+  if (available < targetPool + margin) {
+    // Extreme loss case: keep the new capital budget, scale the position to
+    // what the remaining equity can actually fund, leave no negative cash.
+    targetPool = Math.max(0, available * target.leverage / (target.leverage + 1));
+    margin = targetPool / target.leverage;
+  }
+  const reserveNew = available - targetPool - margin;
+  const newQty = targetPool / fartUsd;
+
+  state.accruals.realisedPnlUsd += realisedPool + realisedShort;
+  state.accruals.realisedPoolPnlUsd += realisedPool;
+  state.accruals.realisedHedgePnlUsd += realisedShort;
+  state.accruals.realisedIlUsd += il;
+  state.accruals.recentreCostUsd += cost;
+
+  const op = C.openPosition(targetPool / solUsd, ratio, target.below, target.above);
+  const comp = C.composition(op.L, ratio, op.rangeLow, op.rangeHigh, solUsd);
+  const beforeNotional = p.qtyFart * p.shortEntryFartUsd;
+  const entry = {
+    at: atIso,
+    ts: sample.ts,
+    date: day(sample.ts),
+    ratio,
+    reason: "Below range " + target.recentreHours + "h / resize to $" + Math.round(target.capitalUsd) + " capital",
+    costUsd: cost,
+    swapCostUsd: swapCost,
+    poolUsdBefore: poolValue,
+    poolUsdAfter: targetPool,
+    shortNotionalBefore: beforeNotional,
+    shortNotionalAfter: newQty * hl,
+    realisedShortPnlUsd: realisedShort,
+    realisedPoolPnlUsd: realisedPool,
+    ilUsd: il,
+    resized: true,
+    capitalUsdBefore: oldParams.capitalUsd,
+    capitalUsdAfter: target.capitalUsd,
+    withdrawnUsd: withdraw,
+    sampleStatus: sample.status || null
+  };
+  state.recentres.push(entry);
+  state.params = JSON.parse(JSON.stringify(target));
+  delete state.pendingResize;
+  state.reserveUsd = reserveNew;
+  state.position = {
+    openedAt: atIso,
+    entryRatio: ratio,
+    entryFartUsd: fartUsd,
+    entrySolUsd: solUsd,
+    rangeLow: op.rangeLow,
+    rangeHigh: op.rangeHigh,
+    L: op.L,
+    Lraw: rawLiquidity(op.L, sample),
+    poolUsd: targetPool,
+    qtyFart: newQty,
+    shortEntryFartUsd: hl,
+    marginUsd: margin,
+    injectedUsd: p.injectedUsd,
+    entryFartQty: comp.fart,
+    entrySolQty: comp.sol
+  };
+  events.push({
+    at: atIso,
+    type: "recentre",
+    resized: true,
+    ratio,
+    costUsd: cost,
+    swapCostUsd: swapCost,
+    poolUsdBefore: poolValue,
+    poolUsdAfter: targetPool,
+    shortNotionalBefore: beforeNotional,
+    shortNotionalAfter: newQty * hl,
+    capitalUsdBefore: oldParams.capitalUsd,
+    capitalUsdAfter: target.capitalUsd,
+    withdrawnUsd: withdraw,
+    reason: entry.reason,
+    sampleStatus: sample.status || null
+  });
+}
+
 function recentre(state, sample, atIso, events) {
+  if (state.pendingResize && state.pendingResize.params) {
+    resizeAtRecentre(state, sample, atIso, events, state.pendingResize.params);
+    return;
+  }
   const p = state.position;
   const params = state.params;
   const ratio = sample.fartUsd / sample.solUsd;
@@ -511,5 +644,6 @@ module.exports = {
   equityOf,
   currentIl,
   poolValueAt,
-  validateParams
+  validateParams,
+  coinParams
 };

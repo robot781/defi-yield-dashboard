@@ -24,7 +24,19 @@ const RULES = {
   "market.fundingApr7d": { type: "number", min: -10, max: 10 },
   "market.fartVolAnnual": { type: "number", min: 0, max: 20 },
   "market.solVolAnnual": { type: "number", min: 0, max: 20 },
-  "market.ratioVolAnnual": { type: "number", min: 0, max: 20 }
+  "market.ratioVolAnnual": { type: "number", min: 0, max: 20 },
+  "market.trumpUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.usdcUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.hlTrumpUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.hlTrumpFundingHourly": { type: "number", min: -0.01, max: 0.01 },
+  "market.trumpFundingAprCurrent": { type: "number", min: -10, max: 10 },
+  "market.trumpFundingApr7d": { type: "number", min: -10, max: 10 },
+  "market.uselessUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.uselessSolUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.hlUselessUsd": { type: "number", min: 1e-9, max: 1e6 },
+  "market.hlUselessFundingHourly": { type: "number", min: -0.01, max: 0.01 },
+  "market.uselessFundingAprCurrent": { type: "number", min: -10, max: 10 },
+  "market.uselessFundingApr7d": { type: "number", min: -10, max: 10 }
 };
 
 function isIso(value) {

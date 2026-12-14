@@ -70,34 +70,52 @@ function optionalNumber(snapshot, key) {
   return Number.isFinite(n) && n >= 0 ? n : null;
 }
 
-function readMarks(snapshot, opts) {
+const FART_MARKET_FIELDS = {
+  baseUsd: "market.fartUsd",
+  quoteUsd: "market.solUsd",
+  hlBaseUsd: "market.hlFartUsd",
+  hlQuoteUsd: "market.hlSolUsd",
+  poolFeePerDay: "market.poolFeePerDay",
+  poolTvlUsd: "market.poolTvlUsd"
+};
+
+/* Engine field names are legacy: fartUsd is the pool base token price,
+   solUsd is the quote token price (SOL or USDC), hlFartUsd is the base
+   token Hyperliquid short mark. Keep them so saved state and the dashboard
+   contract do not change shape across coins. */
+function readCoinMarks(snapshot, fields, opts) {
+  fields = fields || FART_MARKET_FIELDS;
   opts = opts || {};
   const now = opts.now || Date.now();
   const maxStaleMs = opts.maxStaleMs || 15 * 60 * 1000;
-  const fart = requireMark(snapshot, "market.fartUsd", now, maxStaleMs);
-  const sol = requireMark(snapshot, "market.solUsd", now, maxStaleMs);
-  const hl = requireMark(snapshot, "market.hlFartUsd", now, maxStaleMs);
-  const hlSol = fieldValue(snapshot, "market.hlSolUsd");
-  const status = [fart, sol, hl].every((m) => m.status === "live" && m.fresh) ? "live" : "stale";
+  const base = requireMark(snapshot, fields.baseUsd, now, maxStaleMs);
+  const quote = requireMark(snapshot, fields.quoteUsd, now, maxStaleMs);
+  const hl = requireMark(snapshot, fields.hlBaseUsd, now, maxStaleMs);
+  const hlQuote = fields.hlQuoteUsd ? fieldValue(snapshot, fields.hlQuoteUsd) : null;
+  const status = [base, quote, hl].every((m) => m.status === "live" && m.fresh) ? "live" : "stale";
   return {
-    fartUsd: fart.value,
-    solUsd: sol.value,
+    fartUsd: base.value,
+    solUsd: quote.value,
     hlFartUsd: hl.value,
-    hlSolUsd: hlSol ? Number(hlSol.value) : sol.value,
-    poolFartUsd: fart.value,
-    poolSolUsd: sol.value,
-    poolFeePerDay: optionalNumber(snapshot, "market.poolFeePerDay"),
-    poolTvlUsd: optionalNumber(snapshot, "market.poolTvlUsd"),
+    hlSolUsd: hlQuote ? Number(hlQuote.value) : quote.value,
+    poolFartUsd: base.value,
+    poolSolUsd: quote.value,
+    poolFeePerDay: fields.poolFeePerDay ? optionalNumber(snapshot, fields.poolFeePerDay) : null,
+    poolTvlUsd: fields.poolTvlUsd ? optionalNumber(snapshot, fields.poolTvlUsd) : null,
     asOf: snapshot.generatedAt || new Date(now).toISOString(),
-    fetchedAt: fart.fetchedAt,
+    fetchedAt: base.fetchedAt,
     status,
     source: DEX_SOURCE + " + " + HL_SOURCE,
     fieldSources: {
-      fartUsd: fart.source,
-      solUsd: sol.source,
+      fartUsd: base.source,
+      solUsd: quote.source,
       hlFartUsd: hl.source
     }
   };
+}
+
+function readMarks(snapshot, opts) {
+  return readCoinMarks(snapshot, FART_MARKET_FIELDS, opts);
 }
 
 function numberFrom(obj, key, label) {
@@ -137,7 +155,7 @@ function parseOrcaPool(payload, opts) {
   let fartIsA;
   if (mintA === baseMint) fartIsA = true;
   else if (mintB === baseMint) fartIsA = false;
-  else throw new Error("Orca: neither token is the configured FART mint");
+  else throw new Error("Orca: neither token is the configured base mint");
   const feeGrowthA = bigintString(data, "feeGrowthGlobalA", "feeGrowthGlobalA");
   const feeGrowthB = bigintString(data, "feeGrowthGlobalB", "feeGrowthGlobalB");
   const liquidity = numberFrom(data, "liquidity", "liquidity");
@@ -218,23 +236,45 @@ function refreshMarketData(command, cwd, timeoutMs) {
   return { ok: true, stdout: res.stdout || "", stderr: res.stderr || "" };
 }
 
-async function collectSample(cfg, opts) {
+function legacyCoin(cfg) {
+  return {
+    id: "fart-sol",
+    strategyId: cfg.strategyId || "fart-sol-hedged-lp",
+    symbol: "FARTCOIN",
+    quote: "SOL",
+    baseMint: cfg.feed.baseMint,
+    orcaPoolUrl: cfg.feed.orcaPoolUrl,
+    market: FART_MARKET_FIELDS
+  };
+}
+
+async function collectSample(cfg, coin, opts) {
+  if (!opts && coin && (coin.root !== undefined || coin.now !== undefined || coin.refresh !== undefined || coin.marketDataCommand)) {
+    opts = coin;
+    coin = null;
+  }
   opts = opts || {};
+  if (!coin) {
+    if (cfg.coins && cfg.coins.length) coin = cfg.coins[0];
+    else coin = legacyCoin(cfg);
+  }
   const root = opts.root || path.resolve(__dirname, "../../..");
   const now = opts.now || Date.now();
   const snapshotFile = path.resolve(root, cfg.feed.snapshotFile);
-  let refresh = null;
+  let refresh = opts.refreshResult || null;
   if (opts.refresh && cfg.feed.marketDataCommand) {
     refresh = refreshMarketData(cfg.feed.marketDataCommand, root, cfg.feed.refreshTimeoutMs);
   }
   const snapshot = readLiveSnapshot(snapshotFile);
-  const marks = readMarks(snapshot, { now, maxStaleMs: cfg.feed.maxStaleMs });
+  const marks = readCoinMarks(snapshot, coin.market || FART_MARKET_FIELDS, { now, maxStaleMs: cfg.feed.maxStaleMs });
   let orca = null;
   let orcaError = null;
-  if (cfg.feed.orcaPoolUrl) {
+  const orcaUrl = coin.orcaPoolUrl || cfg.feed.orcaPoolUrl;
+  const baseMint = coin.baseMint || cfg.feed.baseMint;
+  if (orcaUrl) {
     try {
-      orca = await fetchOrcaPool(cfg.feed.orcaPoolUrl, {
-        baseMint: cfg.feed.baseMint,
+      orca = await fetchOrcaPool(orcaUrl, {
+        baseMint,
         timeoutMs: cfg.feed.timeoutMs,
         retries: cfg.feed.retries
       });
@@ -280,7 +320,10 @@ module.exports = {
   ORCA_SOURCE,
   parseLiveScript,
   readLiveSnapshot,
+  FART_MARKET_FIELDS,
+  readCoinMarks,
   readMarks,
+  legacyCoin,
   parseOrcaPool,
   fetchOrcaPool,
   refreshMarketData,

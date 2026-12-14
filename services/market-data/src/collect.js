@@ -18,7 +18,7 @@ const {
 
 const DAY = 24 * 60 * 60 * 1000;
 
-async function run(label, fn, errors, nowIso) {
+async function run(label, fn, errors, nowIso, affectsOverride) {
   try {
     return { ok: true, value: await fn() };
   } catch (err) {
@@ -27,7 +27,7 @@ async function run(label, fn, errors, nowIso) {
       endpoint: null,
       message: err.message,
       at: nowIso,
-      affects: AFFECTS[label] || []
+      affects: affectsOverride || AFFECTS[label] || []
     });
     return { ok: false, error: err };
   }
@@ -126,8 +126,39 @@ async function collect(cfg, deps = {}) {
     errors, nowIso
   );
 
-  const [meta, funding, fartCandles, solCandles, pool] = await Promise.all([
-    metaR, fundingR, fartCandleR, solCandleR, poolR
+  const extraCoins = (cfg.coins || []).filter((c) => !c.legacy && c.fields);
+  const extraTasks = extraCoins.map((coin) => {
+    const f = coin.fields;
+    const coinVenue = {
+      chain: cfg.venue.chain,
+      dex: cfg.venue.dex,
+      baseSymbol: coin.symbol,
+      quoteSymbol: coin.quoteSymbol,
+      baseAliases: coin.baseAliases,
+      quoteAliases: coin.quoteAliases,
+      baseMint: coin.baseMint,
+      quoteMint: coin.quoteMint,
+      fallbackDexes: cfg.venue.fallbackDexes
+    };
+    const coinCfg = Object.assign({}, cfg, { venue: coinVenue });
+    const pool = run(
+      "dexscreener.pool." + coin.id,
+      () => ds.findPool(http, coinCfg),
+      errors, nowIso, [f.baseUsd, f.quoteUsd]
+    );
+    const funding = run(
+      "hyperliquid.funding." + coin.id,
+      () => hl.fetchFundingHistory(
+        http, infoUrl, coin.hlCoin,
+        now - cfg.hyperliquid.fundingHistoryDays * DAY, now
+      ),
+      errors, nowIso, [f.fundingApr7d]
+    );
+    return Promise.all([pool, funding]).then(([p, fu]) => ({ coin, pool: p, funding: fu }));
+  });
+
+  const [meta, funding, fartCandles, solCandles, pool, extras] = await Promise.all([
+    metaR, fundingR, fartCandleR, solCandleR, poolR, Promise.all(extraTasks)
   ]);
 
   if (meta.ok) {
@@ -180,6 +211,64 @@ async function collect(cfg, deps = {}) {
         at: nowIso,
         affects: AFFECTS["hyperliquid.funding"]
       });
+    }
+  }
+
+  for (const ex of extras) {
+    const coin = ex.coin;
+    const f = coin.fields;
+    if (meta.ok) {
+      try {
+        const ctx = hl.perp(meta.value, coin.hlCoin);
+        addRange(f.hlBaseUsd, ctx.markPx, limits.minPrice, 1e6, {
+          source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs
+        });
+        addRange(f.hlFundingHourly, ctx.funding, -0.01, 0.01, {
+          source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs
+        });
+        addRange(f.fundingAprCurrent, annualizeFunding(ctx.funding), limits.minFundingApr, limits.maxFundingApr, {
+          source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs
+        });
+      } catch (err) {
+        errors.push({
+          source: "hyperliquid.meta",
+          endpoint: infoUrl,
+          message: coin.hlCoin + ": " + err.message,
+          at: nowIso,
+          affects: [f.hlBaseUsd, f.hlFundingHourly, f.fundingAprCurrent]
+        });
+      }
+    }
+    if (ex.funding.ok) {
+      try {
+        addRange(f.fundingApr7d, meanFundingApr(ex.funding.value), limits.minFundingApr, limits.maxFundingApr, {
+          source: hl.FUNDING_SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.fundingMs
+        });
+      } catch (err) {
+        errors.push({
+          source: "hyperliquid.funding." + coin.id,
+          endpoint: infoUrl,
+          message: err.message,
+          at: nowIso,
+          affects: [f.fundingApr7d]
+        });
+      }
+    }
+    if (ex.pool.ok) {
+      const p = ex.pool.value;
+      addRange(f.baseUsd, p.baseUsd, limits.minPrice, 1e6, {
+        source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
+      });
+      addRange(f.quoteUsd, p.quoteUsd, limits.minPrice, 1e6, {
+        source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
+      });
+      if (p.venueFallback) {
+        warnings.push({
+          code: "venue-fallback",
+          message: "No Orca " + coin.symbol + "/" + coin.quoteSymbol +
+            " pool found. Using " + p.dexId + " pool " + p.pairAddress + "."
+        });
+      }
     }
   }
 

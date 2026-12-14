@@ -12,7 +12,7 @@ const pages = {
   "data.html": { script: "js/data-page.js", root: "data-root", active: "data" }
 };
 const scripts = [
-  "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/range.js", "js/paper.js",
+  "js/ui.js", "js/model.js", "js/mock-data.js", "js/chart.js", "js/range.js", "js/portfolio.js", "js/paper.js",
   "js/presets.js", "js/paper-state.js", "js/provenance.js", "js/live-data.js",
   "js/yield-history.js", "js/data.js", "js/overview.js", "js/strategy.js",
   "js/scanner-data.js", "js/scanner-model.js", "js/scanner.js", "js/data-page.js"
@@ -96,9 +96,14 @@ ok("the mock and paper labels are present in the shared header and footer", () =
 
 ok("the overview is a yield manager with hero tiles, a range desk and paper position", () => {
   const s = read("js/overview.js");
-  for (const needle of ["Yield manager", "yd-hero", "yd-range-panel", "Paper position", "Paper equity", "What is real"]) {
+  for (const needle of ["Yield manager", "YDPortfolio.totalsHtml", "Paper position", "What is real"]) {
     assert.ok(s.includes(needle), "overview.js missing " + needle);
   }
+  const p = read("js/portfolio.js");
+  for (const needle of ["YDPortfolio", "yd-coin-card", "Paper equity", "Realised", "Unrealised", "Yield"]) {
+    assert.ok(p.includes(needle), "portfolio.js missing " + needle);
+  }
+  assert.ok(html["index.html"].includes("js/portfolio.js"), "index.html does not load js/portfolio.js");
   assert.ok(!/strategy-table/.test(s), "overview still carries the duplicated strategy table");
   assert.ok(!/Phases/.test(s), "overview still carries the old phase block");
   assert.ok(!/The contract/.test(s), "overview still carries the old contract block");
@@ -202,7 +207,7 @@ ok("the paper state file parses and carries the paper labels", () => {
 });
 
 ok("the deterministic modules do not touch the DOM or the network", () => {
-  for (const f of ["js/model.js", "js/chart.js", "js/range.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js", "js/scanner-model.js"]) {
+  for (const f of ["js/model.js", "js/chart.js", "js/range.js", "js/portfolio.js", "js/paper.js", "js/presets.js", "js/provenance.js", "js/data.js", "js/scanner-model.js"]) {
     const s = read(f);
     assert.ok(!/document\.|window\.localStorage|fetch\(|XMLHttpRequest|WebSocket/.test(s), f + " reaches outside pure code");
   }
