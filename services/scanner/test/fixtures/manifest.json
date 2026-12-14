@@ -1,0 +1,53 @@
+{
+  "hyperliquid": {
+    "metaAndAssetCtxs": "hyperliquid-meta.json",
+    "candleSnapshot:FARTCOIN": "hyperliquid-candles-fartcoin.json",
+    "candleSnapshot:DYING": "hyperliquid-candles-dying.json"
+  },
+  "get": [
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=FARTCOIN",
+      "file": "dexscreener-fartcoin.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=FART",
+      "file": "dexscreener-fart-alias.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=DYING",
+      "file": "dexscreener-dying.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=WASH",
+      "file": "dexscreener-wash.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=MISMATCH",
+      "file": "dexscreener-mismatch.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=NOPOOL",
+      "file": "dexscreener-nopool.json"
+    },
+    {
+      "prefix": "https://api.orca.so/v2/solana/pools/OrcaFartSol111111111111111111111111111111",
+      "file": "orca-fart.json"
+    },
+    {
+      "prefix": "https://api.orca.so/v2/solana/pools/OrcaDyingSol111111111111111111111111111111",
+      "file": "orca-dying.json"
+    },
+    {
+      "prefix": "https://api.orca.so/v2/solana/pools/OrcaWashSol111111111111111111111111111111",
+      "file": "orca-wash.json"
+    },
+    {
+      "prefix": "https://api-v3.raydium.io/pools/info/ids?ids=RayFartClmm111111111111111111111111111111",
+      "file": "raydium-fart-clmm.json"
+    },
+    {
+      "prefix": "https://dlmm.datapi.meteora.ag/pools/MetFartSol111111111111111111111111111111",
+      "file": "meteora-fart.json"
+    }
+  ]
+}

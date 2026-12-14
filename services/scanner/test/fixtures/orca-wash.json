@@ -1,0 +1,24 @@
+{
+  "data": {
+    "address": "OrcaWashSol111111111111111111111111111111",
+    "feeRate": 3000,
+    "tvlUsdc": 100000,
+    "stats": {
+      "24h": {
+        "volume": "6000000"
+      }
+    },
+    "liquidity": "1",
+    "sqrtPrice": "1",
+    "tickCurrentIndex": 0,
+    "tokenMintA": "So11111111111111111111111111111111111111112",
+    "tokenMintB": "WashMint1111111111111111111111111111111111",
+    "tokenA": {
+      "decimals": 9
+    },
+    "tokenB": {
+      "decimals": 6
+    },
+    "price": 1
+  }
+}

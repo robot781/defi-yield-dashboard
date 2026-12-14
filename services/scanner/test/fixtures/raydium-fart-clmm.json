@@ -1,0 +1,16 @@
+{
+  "id": "fixture",
+  "success": true,
+  "data": [
+    {
+      "type": "Concentrated",
+      "id": "RayFartClmm111111111111111111111111111111",
+      "feeRate": 0.01,
+      "tvl": 150000,
+      "day": {
+        "volume": 30000
+      },
+      "price": 1000
+    }
+  ]
+}

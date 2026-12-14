@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/orcawashsol111111111111111111111111111111",
+      "pairAddress": "OrcaWashSol111111111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "WashMint1111111111111111111111111111111111",
+        "symbol": "WASH",
+        "name": "WASH"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.016667",
+      "priceUsd": "1.0",
+      "liquidity": {
+        "usd": 100000
+      },
+      "volume": {
+        "h24": 6000000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    }
+  ]
+}

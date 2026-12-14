@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/orcadyingsol111111111111111111111111111111",
+      "pairAddress": "OrcaDyingSol111111111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "DyingMint111111111111111111111111111111111",
+        "symbol": "DYING",
+        "name": "DYING"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.008333",
+      "priceUsd": "0.5",
+      "liquidity": {
+        "usd": 200000
+      },
+      "volume": {
+        "h24": 80000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/orcafartsol111111111111111111111111111111",
+      "pairAddress": "OrcaFartSol111111111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "Fartcoin ",
+        "name": "Fartcoin "
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 420000
+      },
+      "volume": {
+        "h24": 60000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    },
+    {
+      "chainId": "solana",
+      "dexId": "raydium",
+      "url": "https://dexscreener.com/solana/rayfartclmm111111111111111111111111111111",
+      "pairAddress": "RayFartClmm111111111111111111111111111111",
+      "labels": [
+        "CLMM"
+      ],
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "Fartcoin ",
+        "name": "Fartcoin "
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 150000
+      },
+      "volume": {
+        "h24": 30000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    },
+    {
+      "chainId": "solana",
+      "dexId": "raydium",
+      "url": "https://dexscreener.com/solana/rayfartstd1111111111111111111111111111111",
+      "pairAddress": "RayFartStd1111111111111111111111111111111",
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "Fartcoin ",
+        "name": "Fartcoin "
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 3000000
+      },
+      "volume": {
+        "h24": 200000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    },
+    {
+      "chainId": "solana",
+      "dexId": "meteora",
+      "url": "https://dexscreener.com/solana/metfartsol111111111111111111111111111111",
+      "pairAddress": "MetFartSol111111111111111111111111111111",
+      "labels": [
+        "DLMM"
+      ],
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "Fartcoin ",
+        "name": "Fartcoin "
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 90000
+      },
+      "volume": {
+        "h24": 5000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    },
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/scamfartpool11111111111111111111111111111",
+      "pairAddress": "ScamFartPool11111111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "ScamFart11111111111111111111111111111111",
+        "symbol": "FARTCOIN",
+        "name": "FARTCOIN"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 900000
+      },
+      "volume": {
+        "h24": 100000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    }
+  ]
+}

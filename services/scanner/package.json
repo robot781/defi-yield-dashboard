@@ -1,0 +1,15 @@
+{
+  "name": "@yield-desk/scanner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hyperliquid-listed Solana pool scanner for the Yield Desk. Free sources, no keys.",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "scan": "node scan.js",
+    "scan:fixture": "node scan.js --fixture test/fixtures --dry-run",
+    "test": "node test/scanner.test.js",
+    "eval": "node test/eval-live.js"
+  }
+}

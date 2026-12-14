@@ -1,0 +1,87 @@
+[
+  {
+    "universe": [
+      {
+        "name": "FARTCOIN",
+        "szDecimals": 1,
+        "maxLeverage": 10
+      },
+      {
+        "name": "DYING",
+        "szDecimals": 2,
+        "maxLeverage": 5
+      },
+      {
+        "name": "WASH",
+        "szDecimals": 0,
+        "maxLeverage": 3
+      },
+      {
+        "name": "NOPOOL",
+        "szDecimals": 0,
+        "maxLeverage": 3
+      },
+      {
+        "name": "MISMATCH",
+        "szDecimals": 0,
+        "maxLeverage": 3
+      },
+      {
+        "name": "DELISTED",
+        "szDecimals": 0,
+        "maxLeverage": 3,
+        "isDelisted": true
+      }
+    ]
+  },
+  [
+    {
+      "funding": "0.0000125",
+      "openInterest": "100000000",
+      "prevDayPx": "0.061",
+      "dayNtlVlm": "2500000",
+      "markPx": "0.06",
+      "oraclePx": "0.06"
+    },
+    {
+      "funding": "-0.00005",
+      "openInterest": "2000000",
+      "prevDayPx": "0.52",
+      "dayNtlVlm": "400000",
+      "markPx": "0.5",
+      "oraclePx": "0.5"
+    },
+    {
+      "funding": "0",
+      "openInterest": "500000",
+      "prevDayPx": "1",
+      "dayNtlVlm": "300000",
+      "markPx": "1",
+      "oraclePx": "1"
+    },
+    {
+      "funding": "0",
+      "openInterest": "100000",
+      "prevDayPx": "1",
+      "dayNtlVlm": "200000",
+      "markPx": "1",
+      "oraclePx": "1"
+    },
+    {
+      "funding": "0",
+      "openInterest": "100000",
+      "prevDayPx": "10",
+      "dayNtlVlm": "100000",
+      "markPx": "10",
+      "oraclePx": "10"
+    },
+    {
+      "funding": "0",
+      "openInterest": "0",
+      "prevDayPx": "2",
+      "dayNtlVlm": "0",
+      "markPx": "2",
+      "oraclePx": "2"
+    }
+  ]
+]

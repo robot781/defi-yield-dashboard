@@ -1,0 +1,71 @@
+{
+  "schema": "yd.scanner-snapshot/1",
+  "hyperliquid": {
+    "infoUrl": "https://api.hyperliquid.xyz/info",
+    "candleInterval": "1d",
+    "candleDays": 90,
+    "minDayVolumeUsd": 50000
+  },
+  "dexscreener": {
+    "baseUrl": "https://api.dexscreener.com/latest/dex"
+  },
+  "orca": {
+    "baseUrl": "https://api.orca.so/v2/solana"
+  },
+  "raydium": {
+    "baseUrl": "https://api-v3.raydium.io"
+  },
+  "meteora": {
+    "baseUrl": "https://dlmm.datapi.meteora.ag"
+  },
+  "universe": {
+    "quoteSymbols": ["SOL", "WSOL", "USDC", "USDT"],
+    "supportedDexes": ["orca", "raydium", "meteora"],
+    "skipNameContains": [":"],
+    "referenceTokens": ["FARTCOIN"],
+    "tokenAliases": {
+      "FARTCOIN": ["FART"],
+      "SOL": ["WSOL"],
+      "BTC": ["WBTC"],
+      "ETH": ["WETH"]
+    },
+    "knownMints": {
+      "FARTCOIN": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump"
+    }
+  },
+  "filters": {
+    "minPoolTvlUsd": 100000,
+    "minPoolVolume24hUsd": 10000,
+    "maxVolumeToTvl": 50,
+    "maxPoolsPerToken": 3
+  },
+  "trend": {
+    "dying30d": -0.10,
+    "crash7d": -0.40,
+    "dyingDrawdown90d": -0.20,
+    "falling30d": -0.05,
+    "up30d": 0.10
+  },
+  "risk": {
+    "shortLeverage": 3,
+    "maintenanceMargin": 0.167
+  },
+  "http": {
+    "timeoutMs": 10000,
+    "retries": 1,
+    "maxResponseBytes": 5000000,
+    "userAgent": "yield-desk-scanner/0.1 (public data, no key)"
+  },
+  "throttle": {
+    "dexscreenerMs": 180,
+    "hyperliquidMs": 100,
+    "poolApiMs": 120
+  },
+  "cache": {
+    "dir": "services/scanner/.cache",
+    "metaMs": 60000,
+    "searchMs": 1800000,
+    "candlesMs": 21600000,
+    "poolMs": 300000
+  }
+}

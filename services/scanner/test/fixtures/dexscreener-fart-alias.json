@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/orcafartsol111111111111111111111111111111",
+      "pairAddress": "OrcaFartSol111111111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "Fartcoin ",
+        "name": "Fartcoin "
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.001",
+      "priceUsd": "0.06",
+      "liquidity": {
+        "usd": 420000
+      },
+      "volume": {
+        "h24": 60000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    }
+  ]
+}

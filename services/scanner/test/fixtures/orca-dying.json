@@ -1,0 +1,24 @@
+{
+  "data": {
+    "address": "OrcaDyingSol111111111111111111111111111111",
+    "feeRate": 3000,
+    "tvlUsdc": 200000,
+    "stats": {
+      "24h": {
+        "volume": "80000"
+      }
+    },
+    "liquidity": "1",
+    "sqrtPrice": "1",
+    "tickCurrentIndex": 0,
+    "tokenMintA": "So11111111111111111111111111111111111111112",
+    "tokenMintB": "DyingMint111111111111111111111111111111111",
+    "tokenA": {
+      "decimals": 9
+    },
+    "tokenB": {
+      "decimals": 6
+    },
+    "price": 0.5
+  }
+}

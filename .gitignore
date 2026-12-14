@@ -1,10 +1,13 @@
 data/*
 !data/paper-position.json
+!data/scanner-snapshot.json
 *.db
 *.sqlite
 *.parquet
 services/yield-history/cache/
+services/scanner/.cache/
 tmp-research/
+shots/
 .env
 *.env
 keys/

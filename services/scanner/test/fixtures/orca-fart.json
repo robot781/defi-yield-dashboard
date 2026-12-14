@@ -1,0 +1,24 @@
+{
+  "data": {
+    "address": "OrcaFartSol111111111111111111111111111111",
+    "feeRate": 1600,
+    "tvlUsdc": 420000,
+    "stats": {
+      "24h": {
+        "volume": "60000"
+      }
+    },
+    "liquidity": "1",
+    "sqrtPrice": "1",
+    "tickCurrentIndex": 0,
+    "tokenMintA": "So11111111111111111111111111111111111111112",
+    "tokenMintB": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+    "tokenA": {
+      "decimals": 9
+    },
+    "tokenB": {
+      "decimals": 6
+    },
+    "price": 1000
+  }
+}

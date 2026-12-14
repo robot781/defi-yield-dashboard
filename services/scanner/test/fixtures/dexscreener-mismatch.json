@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "1.0.0",
+  "pairs": [
+    {
+      "chainId": "solana",
+      "dexId": "orca",
+      "url": "https://dexscreener.com/solana/orcamismatchsol11111111111111111111111111",
+      "pairAddress": "OrcaMismatchSol11111111111111111111111111",
+      "labels": [
+        "wp"
+      ],
+      "baseToken": {
+        "address": "MismatchMint1111111111111111111111111111111",
+        "symbol": "MISMATCH",
+        "name": "MISMATCH"
+      },
+      "quoteToken": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "name": "SOL"
+      },
+      "priceNative": "0.0000167",
+      "priceUsd": "0.001",
+      "liquidity": {
+        "usd": 500000
+      },
+      "volume": {
+        "h24": 100000
+      },
+      "priceChange": {
+        "h24": 0.5
+      }
+    }
+  ]
+}

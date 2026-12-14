@@ -1,0 +1,13 @@
+{
+  "address": "MetFartSol111111111111111111111111111111",
+  "pool_config": {
+    "bin_step": 20,
+    "base_fee_pct": 0.2
+  },
+  "dynamic_fee_pct": 0,
+  "tvl": 90000,
+  "volume": {
+    "24h": 5000
+  },
+  "current_price": 1000
+}
