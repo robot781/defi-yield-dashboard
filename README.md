@@ -40,7 +40,7 @@ Pages:
 |---|---|
 | `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
 | `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, the fee-yield wave study, presets and apply, provenance badges. |
-| `scanner.html` | Pool scanner. Hyperliquid-listed Solana Orca, Raydium CLMM and Meteora DLMM pools ranked by 24h volume over TVL, with a dying-token filter, funding, open interest and a FARTCOIN/SOL reference row. |
+| `scanner.html` | Pool scanner. Hyperliquid-listed Solana Orca, Raydium CLMM and Meteora DLMM pools for meme tokens ranked by 24h volume over TVL, with ATH date, % below ATH, a dying-meme filter, funding, open interest and a FARTCOIN/SOL reference row. |
 | `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
 
 ## Live data
@@ -97,9 +97,11 @@ that can be shorted on Hyperliquid?
   0.25x and 0.50x). FARTCOIN is pinned to its known mint.
 - **Score:** 24h volume / pool TVL. The implied fee APR is `volume * fee tier /
   TVL * 365`, pool-wide and before IL.
-- **Dying:** 7d and 30d price change, drawdown from the 90d high and 30d
-  realised vol from Hyperliquid daily candles. `dying` means down 30d, deep
-  below the 90d high, but not a 40%+ 7d crash.
+- **Dying:** only meme tokens count, classified from CoinGecko categories plus
+  a config override list in both directions. The peak must be long gone
+  (all-time high at least six months old and the price at least 75% below it),
+  the 90d change must be at least -30%, and it must not be a 40%+ 7d crash.
+  ATH and ATH date are shown as columns; non-memes are excluded, not ranked.
 - **Risk:** HL open interest in USD, max leverage, funding, and a 3x short's
   liquidation distance in daily sigmas. The maintenance margin is the live
   per-token Hyperliquid rule, `0.5 / maxLeverage`, and the distance uses the

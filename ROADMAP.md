@@ -166,11 +166,14 @@ liquidity. Phase 2 turns that screen into a scored, hedge-aware scanner.
 `services/scanner/` is the sourced screen behind `scanner.html`. It scans the
 non-delisted Hyperliquid perp universe, finds each token's Solana Orca,
 Raydium CLMM and Meteora DLMM pools, and ranks them by 24h volume / TVL. Each
-row carries the pool fee tier, implied pool-wide fee APR, 7d and 30d price
-change, drawdown from the 90d high, 30d realised vol, HL funding, HL open
-interest and a 3x short liquidation buffer. A dying filter keeps tokens that
-are down 30d and deep below their high without a 7d crash. The FARTCOIN/SOL
-Orca pool is a pinned reference row.
+row carries the pool fee tier, implied pool-wide fee APR, ATH date, % below
+ATH, 7d/30d/90d price change, drawdown from the 90d high, 30d realised vol, HL
+funding, HL open interest and a 3x short liquidation buffer. Tokens are ranked
+only if CoinGecko (or a config override) classifies them as memes; product
+tokens such as BTC, ETH, SOL, PUMP, MET and JUP are excluded. The dying screen
+needs an ATH at least six months old, a price at least 75% below it, a 90d
+change of at least -30%, and no 40%+ 7d crash. The FARTCOIN/SOL Orca pool is a
+pinned reference row.
 
 Measured in the live snapshot after the critic pass: 235 HL perps, 56 delisted,
 146 eligible, 33 pool rows across 20 tokens, 0 errors, 0 warnings. The full

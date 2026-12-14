@@ -1,0 +1,23 @@
+{
+  "id": "dying-token",
+  "symbol": "DYING",
+  "name": "DYING",
+  "categories": [
+    "Meme",
+    "Solana Meme"
+  ],
+  "platforms": {
+    "solana": "DyingMint111111111111111111111111111111111"
+  },
+  "market_data": {
+    "current_price": {
+      "usd": 0.5
+    },
+    "ath": {
+      "usd": 12
+    },
+    "ath_date": {
+      "usd": "2024-06-01T00:00:00.000Z"
+    }
+  }
+}

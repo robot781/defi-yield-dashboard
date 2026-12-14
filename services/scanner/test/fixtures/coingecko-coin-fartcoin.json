@@ -1,0 +1,24 @@
+{
+  "id": "fartcoin",
+  "symbol": "FARTCOIN",
+  "name": "FARTCOIN",
+  "categories": [
+    "Solana Ecosystem",
+    "Meme",
+    "Solana Meme"
+  ],
+  "platforms": {
+    "solana": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump"
+  },
+  "market_data": {
+    "current_price": {
+      "usd": 0.06
+    },
+    "ath": {
+      "usd": 2.5
+    },
+    "ath_date": {
+      "usd": "2025-01-19T12:41:07.000Z"
+    }
+  }
+}

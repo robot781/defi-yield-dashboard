@@ -25,6 +25,9 @@ function validateSnapshot(snapshot) {
     errors.push("rows must be an array");
     return { ok: false, errors };
   }
+  if (!snapshot.tokens || typeof snapshot.tokens !== "object" || Array.isArray(snapshot.tokens)) {
+    errors.push("tokens must be an object keyed by symbol");
+  }
   snapshot.rows.forEach((row, i) => {
     const where = "rows[" + i + "]";
     if (!row || typeof row.token !== "string" || !row.token) errors.push(where + ".token");
@@ -39,9 +42,23 @@ function validateSnapshot(snapshot) {
     if (!row.hl || !Number.isFinite(row.hl.markPx)) errors.push(where + ".hl.markPx");
     if (row.hl && row.hl.fundingApr !== null && !Number.isFinite(row.hl.fundingApr)) errors.push(where + ".hl.fundingApr");
     if (row.trend) {
-      ["change7d", "change30d", "drawdown90d", "vol30d"].forEach((k) => {
-        if (row.trend[k] !== null && !Number.isFinite(row.trend[k])) errors.push(where + ".trend." + k);
+      ["change7d", "change30d", "change90d", "drawdown90d", "vol30d"].forEach((k) => {
+        if (row.trend[k] !== null && row.trend[k] !== undefined && !Number.isFinite(row.trend[k])) errors.push(where + ".trend." + k);
       });
+    }
+    if (!row.meme || (row.meme.isMeme !== null && typeof row.meme.isMeme !== "boolean") || typeof row.meme.source !== "string") {
+      errors.push(where + ".meme must carry isMeme (boolean or null) and source");
+    }
+    if (row.ath) {
+      if (!Number.isFinite(row.ath.usd) || row.ath.usd <= 0) errors.push(where + ".ath.usd must be positive");
+      if (!Number.isFinite(row.ath.ageDays) || row.ath.ageDays < 0) errors.push(where + ".ath.ageDays");
+      if (!Number.isFinite(row.ath.belowAth)) errors.push(where + ".ath.belowAth");
+      if (!row.ath.date || !Number.isFinite(Date.parse(row.ath.date))) errors.push(where + ".ath.date must be ISO");
+    }
+    if (!row.screen || ["yes", "no", "unknown"].indexOf(row.screen.status) < 0) {
+      errors.push(where + ".screen.status");
+    } else if (row.screen.dying !== null && typeof row.screen.dying !== "boolean") {
+      errors.push(where + ".screen.dying");
     }
   });
   return { ok: errors.length === 0, errors };

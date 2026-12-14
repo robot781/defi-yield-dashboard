@@ -70,6 +70,7 @@ function ttlFor(cfg) {
       return type === "candleSnapshot" ? cfg.cache.candlesMs : cfg.cache.metaMs;
     }
     if (url.indexOf("dexscreener") >= 0) return cfg.cache.searchMs;
+    if (url.indexOf("api.coingecko.com") >= 0) return cfg.cache.coinMs;
     return cfg.cache.poolMs;
   };
 }
@@ -78,6 +79,7 @@ function throttleFor(cfg) {
   return function (url) {
     if (url.indexOf("dexscreener") >= 0) return cfg.throttle.dexscreenerMs;
     if (url.indexOf("hyperliquid") >= 0) return cfg.throttle.hyperliquidMs;
+    if (url.indexOf("api.coingecko.com") >= 0) return cfg.throttle.coingeckoMs;
     return cfg.throttle.poolApiMs;
   };
 }
@@ -102,6 +104,9 @@ function printSummary(snapshot) {
     ", eligible: " + snapshot.universe.eligible +
     ", tokens with pools: " + snapshot.universe.tokensWithPools +
     ", rows: " + snapshot.universe.rows);
+  const dyingRows = snapshot.rows.filter((r) => r.flags && r.flags.indexOf("dying") >= 0).length;
+  console.log("tokens classified: " + Object.keys(snapshot.tokens || {}).length +
+    ", dying rows: " + dyingRows);
   const top = snapshot.rows.slice(0, 10);
   if (!top.length) {
     console.log("no rows passed the filters");

@@ -1,1105 +1,429 @@
 {
   "schema": "yd.scanner-snapshot/1",
-  "generatedAt": "2026-12-14T09:31:49.438Z",
+  "generatedAt": "2026-12-14T10:33:06.679Z",
   "universe": {
     "hlPerps": 235,
     "delisted": 56,
-    "eligible": 146,
-    "tokensWithPools": 20,
-    "rows": 33,
-    "excluded": 363
+    "eligible": 145,
+    "tokensWithPools": 5,
+    "rows": 8,
+    "excluded": 382
   },
   "thresholds": {
     "minHlDayVolumeUsd": 50000,
     "minPoolTvlUsd": 100000,
     "minPoolVolume24hUsd": 10000,
     "maxVolumeToTvl": 50,
-    "dying30d": -0.1,
     "crash7d": -0.4,
-    "dyingDrawdown90d": -0.2,
+    "dying90d": -0.3,
+    "athMinAgeDays": 180,
+    "athBelow": -0.75,
+    "dyingDefinition": "meme only; ATH at least 180 days old and at least 75% below ATH; 90d change at most -30%; 7d change above -40%",
     "shortLeverage": 3,
     "maintenanceMarginRule": "0.5 / maxLeverage"
+  },
+  "tokens": {
+    "BTC": {
+      "symbol": "BTC",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "ETH": {
+      "symbol": "ETH",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "HYPE": {
+      "symbol": "HYPE",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "NEAR": {
+      "symbol": "NEAR",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "TRUMP": {
+      "symbol": "TRUMP",
+      "status": "meme",
+      "isMeme": true,
+      "source": "override",
+      "coingeckoId": "official-trump",
+      "categories": [
+        "Solana Ecosystem",
+        "Meme",
+        "Solana Meme",
+        "PolitiFi",
+        "Made in USA",
+        "Trump-Affiliated"
+      ],
+      "athUsd": 73.43,
+      "athDate": "2025-01-19T03:50:34.000Z",
+      "athAgeDays": 694,
+      "belowAth": -0.9889001770393572,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "STRK": {
+      "symbol": "STRK",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "PUMP": {
+      "symbol": "PUMP",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "LIT": {
+      "symbol": "LIT",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "TAO": {
+      "symbol": "TAO",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "coingecko",
+      "coingeckoId": "forevermoney-wrapped-tao",
+      "categories": [
+        "Wrapped-Tokens",
+        "Base Ecosystem",
+        "Robinhood Ecosystem"
+      ],
+      "athUsd": 337.83,
+      "athDate": "2026-09-26T16:01:10.000Z",
+      "athAgeDays": 78,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "FARTCOIN": {
+      "symbol": "FARTCOIN",
+      "status": "meme",
+      "isMeme": true,
+      "source": "override",
+      "coingeckoId": "fartcoin",
+      "categories": [
+        "Solana Ecosystem",
+        "Meme",
+        "Solana Meme",
+        "AI Meme",
+        "Pump.fun Ecosystem",
+        "Terminal of Truths",
+        "Binance Alpha Spotlight"
+      ],
+      "athUsd": 2.48,
+      "athDate": "2025-01-19T12:41:07.000Z",
+      "athAgeDays": 693,
+      "belowAth": -0.976383064516129,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "JUP": {
+      "symbol": "JUP",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "CC": {
+      "symbol": "CC",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "RENDER": {
+      "symbol": "RENDER",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "MORPHO": {
+      "symbol": "MORPHO",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "PENGU": {
+      "symbol": "PENGU",
+      "status": "meme",
+      "isMeme": true,
+      "source": "coingecko",
+      "coingeckoId": "pudgy-penguins",
+      "categories": [
+        "BNB Chain Ecosystem",
+        "Solana Ecosystem",
+        "Meme",
+        "Ethereum Ecosystem",
+        "Solana Meme",
+        "Hyperliquid Ecosystem",
+        "Binance HODLer Airdrops",
+        "Airdropped Tokens by NFT Projects",
+        "Abstract Ecosystem",
+        "Made in USA",
+        "HyperEVM Ecosystem",
+        "IP Meme",
+        "Robinhood Ecosystem"
+      ],
+      "athUsd": 0.068447,
+      "athDate": "2024-12-17T05:05:22.000Z",
+      "athAgeDays": 727,
+      "belowAth": -0.9531462299297266,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "MET": {
+      "symbol": "MET",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "SPX": {
+      "symbol": "SPX",
+      "status": "meme",
+      "isMeme": true,
+      "source": "coingecko",
+      "coingeckoId": "spx6900",
+      "categories": [
+        "Solana Ecosystem",
+        "Avalanche Ecosystem",
+        "Meme",
+        "Ethereum Ecosystem",
+        "Base Ecosystem",
+        "Bridged-Tokens",
+        "Murad Picks",
+        "Stock market-themed",
+        "4chan-Themed",
+        "Base Native"
+      ],
+      "athUsd": 2.27,
+      "athDate": "2025-07-28T03:24:33.000Z",
+      "athAgeDays": 504,
+      "belowAth": -0.8966916299559471,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "USELESS": {
+      "symbol": "USELESS",
+      "status": "meme",
+      "isMeme": true,
+      "source": "coingecko",
+      "coingeckoId": "useless-3",
+      "categories": [
+        "BNB Chain Ecosystem",
+        "Solana Ecosystem",
+        "Meme",
+        "Solana Meme",
+        "BONK.fun Ecosystem"
+      ],
+      "athUsd": 0.434591,
+      "athDate": "2025-10-14T06:50:41.000Z",
+      "athAgeDays": 426,
+      "belowAth": -0.8193036671261025,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "2Z": {
+      "symbol": "2Z",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "SKR": {
+      "symbol": "SKR",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "PYTH": {
+      "symbol": "PYTH",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    },
+    "ME": {
+      "symbol": "ME",
+      "status": "not-meme",
+      "isMeme": false,
+      "source": "override-not-meme",
+      "coingeckoId": null,
+      "categories": [],
+      "athUsd": null,
+      "athDate": null,
+      "athAgeDays": null,
+      "belowAth": null,
+      "fetchedAt": "2026-12-14T10:32:30.409Z"
+    }
   },
   "sources": {
     "hyperliquid": "https://api.hyperliquid.xyz/info",
     "dexscreener": "https://api.dexscreener.com/latest/dex",
+    "coingecko": "https://api.coingecko.com/api/v3",
     "orca": "https://api.orca.so/v2/solana",
     "raydium": "https://api-v3.raydium.io",
     "meteora": "https://dlmm.datapi.meteora.ag"
   },
   "rows": [
     {
-      "token": "BTC",
-      "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-      "hl": {
-        "markPx": 46859,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 2094682186.01568,
-        "dayNtlVlmUsd": 2463606681.263749,
-        "maxLeverage": 40,
-        "szDecimals": 5
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.011978573537475223,
-        "change30d": -0.2693615295842301,
-        "drawdown90d": -0.464393913411302,
-        "vol30d": 0.8367165799057323,
-        "lastClose": 46850,
-        "high": 87471
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "WBTC/SOL",
-        "address": "4kdxjt8pKEW4qV4ji4HANixwswDJw3Egn8L4x2BEWQqT",
-        "baseMint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 246164.6790175388,
-        "volume24hUsd": 3526965.4116474176,
-        "feeTier": 0.000303,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 246164.6790175388,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 14.327666445583477,
-        "feeApr": 1.5845682705493047,
-        "volToTvl": 14.327666445583477,
-        "priceUsd": 47095.62,
-        "priceRatioVsHl": 1.004139439595382,
-        "priceChange24h": -0.0241,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/4kdxjt8pKEW4qV4ji4HANixwswDJw3Egn8L4x2BEWQqT",
-        "pairUrl": "https://dexscreener.com/solana/4kdxjt8pkew4qv4ji4hanixwswdjw3egn8l4x2bewqqt",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 40,
-        "maintenanceMargin": 0.0125,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.3168724279835391,
-        "sigma1d": 0.04379574743505264,
-        "bufferSigmas": 6.285074889095631,
-        "move2sigma1d": 0.09154213037970504
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 1
-    },
-    {
-      "token": "BTC",
-      "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-      "hl": {
-        "markPx": 46859,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 2094682186.01568,
-        "dayNtlVlmUsd": 2463606681.263749,
-        "maxLeverage": 40,
-        "szDecimals": 5
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.011978573537475223,
-        "change30d": -0.2693615295842301,
-        "drawdown90d": -0.464393913411302,
-        "vol30d": 0.8367165799057323,
-        "lastClose": 46850,
-        "high": 87471
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "WBTC/USDC",
-        "address": "55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy",
-        "baseMint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 121110.31043425541,
-        "volume24hUsd": 1637281.45413519,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 121110.31043425541,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 13.518927069582455,
-        "feeApr": 2.4672041901987978,
-        "volToTvl": 13.518927069582455,
-        "priceUsd": 47110.49,
-        "priceRatioVsHl": 1.004139439595382,
-        "priceChange24h": -0.024300000000000002,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/55BrDTCLWayM16GwrMEQU57o4PTm6ceF9wavSdNZcEiy",
-        "pairUrl": "https://dexscreener.com/solana/55brdtclwaym16gwrmequ57o4ptm6cef9wavsdnzceiy",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 40,
-        "maintenanceMargin": 0.0125,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.3168724279835391,
-        "sigma1d": 0.04379574743505264,
-        "bufferSigmas": 6.285074889095631,
-        "move2sigma1d": 0.09154213037970504
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 2
-    },
-    {
-      "token": "BTC",
-      "mint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-      "hl": {
-        "markPx": 46859,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 2094682186.01568,
-        "dayNtlVlmUsd": 2463606681.263749,
-        "maxLeverage": 40,
-        "szDecimals": 5
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.011978573537475223,
-        "change30d": -0.2693615295842301,
-        "drawdown90d": -0.464393913411302,
-        "vol30d": 0.8367165799057323,
-        "lastClose": 46850,
-        "high": 87471
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "WBTC/SOL",
-        "address": "B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
-        "baseMint": "3NZ9JMVBmGAqocybic2c7LQCJScmgsAZ6vQqTDzcqmJh",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 1468496.454876702,
-        "volume24hUsd": 4705908.97970191,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 1468496.454876702,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 3.204576329806004,
-        "feeApr": 0.5848351801895958,
-        "volToTvl": 3.204576329806004,
-        "priceUsd": 47052.97,
-        "priceRatioVsHl": 1.004139439595382,
-        "priceChange24h": -0.1875,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/B5EwJVDuAauzUEEdwvbuXzbFFgEYnUqqS37TUM1c4PQA",
-        "pairUrl": "https://dexscreener.com/solana/b5ewjvduaauzueedwvbuxzbffgeynuqqs37tum1c4pqa",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 40,
-        "maintenanceMargin": 0.0125,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.3168724279835391,
-        "sigma1d": 0.04379574743505264,
-        "bufferSigmas": 6.285074889095631,
-        "move2sigma1d": 0.09154213037970504
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 3
-    },
-    {
-      "token": "PUMP",
-      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-      "hl": {
-        "markPx": 0.002442,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 42307459.880532004,
-        "dayNtlVlmUsd": 6246007.631810999,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.05030094582975053,
-        "change30d": -0.1619210977701544,
-        "drawdown90d": -0.6415260454878944,
-        "vol30d": 1.0310018998367367,
-        "lastClose": 0.002443,
-        "high": 0.006815
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "PUMP/SOL",
-        "address": "45ssPkUQs1ssbeDqxD2mZrMdJYAXF7GyQyhS5xDXuWC5",
-        "baseMint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 384542.14,
-        "volume24hUsd": 693025.2492940028,
-        "feeTier": 0.001,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 384542.14,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 1.8022088536096532,
-        "feeApr": 0.6578062315675235,
-        "volToTvl": 1.8022088536096532,
-        "priceUsd": 0.002452,
-        "priceRatioVsHl": 0.9991809991809991,
-        "priceChange24h": 0.0032,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=45ssPkUQs1ssbeDqxD2mZrMdJYAXF7GyQyhS5xDXuWC5",
-        "pairUrl": "https://dexscreener.com/solana/45sspkuqs1ssbedqxd2mzrmdjyaxf7gyqyhs5xdxuwc5",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05396510586105074,
-        "bufferSigmas": 4.4267847615725495,
-        "move2sigma1d": 0.1139700006256883
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 4
-    },
-    {
-      "token": "JUP",
-      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-      "hl": {
-        "markPx": 0.19928,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 7231213.576,
-        "dayNtlVlmUsd": 1821347.1028600002,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.003450000000000064,
-        "change30d": -0.19662219355878918,
-        "drawdown90d": -0.48624822786441557,
-        "vol30d": 1.1862349253800704,
-        "lastClose": 0.19931,
-        "high": 0.38795
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "JUP/SOL",
-        "address": "C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
-        "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 408766.8395014322,
-        "volume24hUsd": 460331.116868625,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 408766.8395014322,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 1.1261459403851963,
-        "feeApr": 0.2055216341202983,
-        "volToTvl": 1.1261459403851963,
-        "priceUsd": 0.2001,
-        "priceRatioVsHl": 1.0026093938177438,
-        "priceChange24h": -0.0302,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/C1MgLojNLWBKADvu9BHdtgzz1oZX4dZ5zGdGcgvvW8Wz",
-        "pairUrl": "https://dexscreener.com/solana/c1mglojnlwbkadvu9bhdtgzz1ozx4dz5zgdgcgvvw8wz",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.06209037377559459,
-        "bufferSigmas": 3.847487037938373,
-        "move2sigma1d": 0.1322204985881763
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 5
-    },
-    {
-      "token": "ETH",
-      "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
-      "hl": {
-        "markPx": 1462.7,
-        "fundingHourly": 0.0000024355,
-        "fundingApr": 0.02133498,
-        "fundingTone": "positive",
-        "openInterestUsd": 1115015299.6155198,
-        "dayNtlVlmUsd": 624939619.43983,
-        "maxLeverage": 25,
-        "szDecimals": 4
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.013726169844020752,
-        "change30d": -0.17290723981900458,
-        "drawdown90d": -0.47951592810108556,
-        "vol30d": 0.7324039521440904,
-        "lastClose": 1462.3,
-        "high": 2809.5
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "WETH/SOL",
-        "address": "HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
-        "baseMint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 2786906.384603772,
-        "volume24hUsd": 2838579.32967135,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 2786906.384603772,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 1.0185413278870954,
-        "feeApr": 0.18588379233939492,
-        "volToTvl": 1.0185413278870954,
-        "priceUsd": 1468.48,
-        "priceRatioVsHl": 1.0039515963628904,
-        "priceChange24h": -0.0116,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/HktfL7iwGKT5QHjywQkcDnZXScoh811k7akrMZJkCcEF",
-        "pairUrl": "https://dexscreener.com/solana/hktfl7iwgkt5qhjywqkcdnzxscoh811k7akrmzjkccef",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 25,
-        "maintenanceMargin": 0.02,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.3071895424836599,
-        "sigma1d": 0.0383357749551835,
-        "bufferSigmas": 6.987714359987923,
-        "move2sigma1d": 0.0796873947266028
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 6
-    },
-    {
-      "token": "PUMP",
-      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-      "hl": {
-        "markPx": 0.002442,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 42307459.880532004,
-        "dayNtlVlmUsd": 6246007.631810999,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.05030094582975053,
-        "change30d": -0.1619210977701544,
-        "drawdown90d": -0.6415260454878944,
-        "vol30d": 1.0310018998367367,
-        "lastClose": 0.002443,
-        "high": 0.006815
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "PUMP/SOL",
-        "address": "2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
-        "baseMint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 250247.20674477387,
-        "volume24hUsd": 189090.81244035004,
-        "feeTier": 0.0010001410000000002,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 250247.20674477387,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.755616076199416,
-        "feeApr": 0.2758387555941485,
-        "volToTvl": 0.755616076199416,
-        "priceUsd": 0.002453,
-        "priceRatioVsHl": 0.9991809991809991,
-        "priceChange24h": 0.0022,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/2QDGj5BWMSNyEfmyDFx7eEvWWm4KujUPJ38Xdkntvxtd",
-        "pairUrl": "https://dexscreener.com/solana/2qdgj5bwmsnyefmydfx7eevwwm4kujupj38xdkntvxtd",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05396510586105074,
-        "bufferSigmas": 4.4267847615725495,
-        "move2sigma1d": 0.1139700006256883
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 7
-    },
-    {
-      "token": "ETH",
-      "mint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
-      "hl": {
-        "markPx": 1462.7,
-        "fundingHourly": 0.0000024355,
-        "fundingApr": 0.02133498,
-        "fundingTone": "positive",
-        "openInterestUsd": 1115015299.6155198,
-        "dayNtlVlmUsd": 624939619.43983,
-        "maxLeverage": 25,
-        "szDecimals": 4
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.013726169844020752,
-        "change30d": -0.17290723981900458,
-        "drawdown90d": -0.47951592810108556,
-        "vol30d": 0.7324039521440904,
-        "lastClose": 1462.3,
-        "high": 2809.5
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "WETH/USDC",
-        "address": "AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E",
-        "baseMint": "7vfCXTUXx5WJV5JADk17DUJ4ksgau7utNKj4b963voxs",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 134876.72916763157,
-        "volume24hUsd": 68025.1313870263,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 134876.72916763157,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.5043503931836992,
-        "feeApr": 0.0920439467560251,
-        "volToTvl": 0.5043503931836992,
-        "priceUsd": 1469.79,
-        "priceRatioVsHl": 1.0039515963628904,
-        "priceChange24h": -0.0111,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/AU971DrPyhhrpRnmEBp5pDTWL2ny7nofb5vYBjDJkR2E",
-        "pairUrl": "https://dexscreener.com/solana/au971drpyhhrprnmebp5pdtwl2ny7nofb5vybjdjkr2e",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 25,
-        "maintenanceMargin": 0.02,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.3071895424836599,
-        "sigma1d": 0.0383357749551835,
-        "bufferSigmas": 6.987714359987923,
-        "move2sigma1d": 0.0796873947266028
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 8
-    },
-    {
-      "token": "PUMP",
-      "mint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-      "hl": {
-        "markPx": 0.002442,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 42307459.880532004,
-        "dayNtlVlmUsd": 6246007.631810999,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.05030094582975053,
-        "change30d": -0.1619210977701544,
-        "drawdown90d": -0.6415260454878944,
-        "vol30d": 1.0310018998367367,
-        "lastClose": 0.002443,
-        "high": 0.006815
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "PUMP/SOL",
-        "address": "BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
-        "baseMint": "pumpCmXqMfrsAkQ5r49WcJnRayYRqmXz6ae8H7H9Dfn",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 1939043.8426759439,
-        "volume24hUsd": 950518.873655302,
-        "feeTier": 0.0016,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 1939043.8426759439,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.4901997844172285,
-        "feeApr": 0.28627667409966145,
-        "volToTvl": 0.4901997844172285,
-        "priceUsd": 0.002448,
-        "priceRatioVsHl": 0.9991809991809991,
-        "priceChange24h": 0.0006,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/BofA2ViUSudPBTUms2KRuG6AHNeMawjNfwqTJDgx5BKW",
-        "pairUrl": "https://dexscreener.com/solana/bofa2viusudpbtums2krug6ahnemawjnfwqtjdgx5bkw",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05396510586105074,
-        "bufferSigmas": 4.4267847615725495,
-        "move2sigma1d": 0.1139700006256883
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 9
-    },
-    {
-      "token": "JUP",
-      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-      "hl": {
-        "markPx": 0.19928,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 7231213.576,
-        "dayNtlVlmUsd": 1821347.1028600002,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.003450000000000064,
-        "change30d": -0.19662219355878918,
-        "drawdown90d": -0.48624822786441557,
-        "vol30d": 1.1862349253800704,
-        "lastClose": 0.19931,
-        "high": 0.38795
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "JUP/USDC",
-        "address": "HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
-        "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 172661.8891559172,
-        "volume24hUsd": 80933.19361904523,
-        "feeTier": 0.001,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 172661.8891559172,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.46873802907346224,
-        "feeApr": 0.17108938061181372,
-        "volToTvl": 0.46873802907346224,
-        "priceUsd": 0.1998,
-        "priceRatioVsHl": 1.0026093938177438,
-        "priceChange24h": -0.034300000000000004,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/HfgjZDmexhFVD28Vkb1NbQwWeXP3uDcVTLPjSGHmRHhL",
-        "pairUrl": "https://dexscreener.com/solana/hfgjzdmexhfvd28vkb1nbqwwexp3udcvtlpjsghmrhhl",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.06209037377559459,
-        "bufferSigmas": 3.847487037938373,
-        "move2sigma1d": 0.1322204985881763
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 10
-    },
-    {
-      "token": "MET",
-      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
-      "hl": {
-        "markPx": 0.15594,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 1549155.36576,
-        "dayNtlVlmUsd": 363475.00433,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.045721271393642904,
-        "change30d": -0.4010358718588144,
-        "drawdown90d": -0.7116684519632106,
-        "vol30d": 1.2911821149187928,
-        "lastClose": 0.15612,
-        "high": 0.54146
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "MET/SOL",
-        "address": "AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
-        "baseMint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 379592.37458563247,
-        "volume24hUsd": 140501.07040953243,
-        "feeTier": 0.0020005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 379592.37458563247,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.3701367040444505,
-        "feeApr": 0.270267343900937,
-        "volToTvl": 0.3701367040444505,
-        "priceUsd": 0.1564,
-        "priceRatioVsHl": 1.0016673079389509,
-        "priceChange24h": -0.0067,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/AsSyvUnbfaZJPRrNh3kUuvZTeHKoMVWEoHz86f4Q5D9x",
-        "pairUrl": "https://dexscreener.com/solana/assyvunbfazjprrnh3kuuvztehkomvweohz86f4q5d9x",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.06758356073691227,
-        "bufferSigmas": 1.97579694186772,
-        "move2sigma1d": 0.14472807700967194
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 11
-    },
-    {
-      "token": "NEAR",
-      "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
-      "hl": {
-        "markPx": 2.4927,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 69521641.30212,
-        "dayNtlVlmUsd": 14130706.572280003,
-        "maxLeverage": 10,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.14979536152796724,
-        "change30d": -0.17672314145117074,
-        "drawdown90d": -0.5854522475180017,
-        "vol30d": 1.0302999746118018,
-        "lastClose": 2.4928,
-        "high": 6.0133
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "NEAR/SOL",
-        "address": "B9kcGT9QgjjVwTbyurvhvNiEFi6aYxupXJBFbvdDRiL9",
-        "baseMint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 122126.22497746772,
-        "volume24hUsd": 43409.6008055372,
-        "feeTier": 0.002000004,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 122126.22497746772,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.3554486418748002,
-        "feeApr": 0.2594780275236213,
-        "volToTvl": 0.3554486418748002,
-        "priceUsd": 2.5,
-        "priceRatioVsHl": 1.0029285513700004,
-        "priceChange24h": -0.0029,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/B9kcGT9QgjjVwTbyurvhvNiEFi6aYxupXJBFbvdDRiL9",
-        "pairUrl": "https://dexscreener.com/solana/b9kcgt9qgjjvwtbyurvhvniefi6ayxupxjbfbvddril9",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05392836541559069,
-        "bufferSigmas": 4.4298006520569455,
-        "move2sigma1d": 0.11388814812491832
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 12
-    },
-    {
-      "token": "PYTH",
-      "mint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
-      "hl": {
-        "markPx": 0.041652,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 1230435.9840240001,
-        "dayNtlVlmUsd": 118583.098236,
-        "maxLeverage": 5,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.022742885181550543,
-        "change30d": -0.23842668712777226,
-        "drawdown90d": -0.5870938985736924,
-        "vol30d": 1.0344618646187989,
-        "lastClose": 0.041687,
-        "high": 0.10096
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "PYTH/SOL",
-        "address": "9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
-        "baseMint": "HZ1JovNiVvGrGNiiYvEozEVgZ58xaU3RKwX8eACQBCt3",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 252708.16,
-        "volume24hUsd": 86499.19507106661,
-        "feeTier": 0.0025,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 252708.16,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.34228888798472756,
-        "feeApr": 0.3123386102860639,
-        "volToTvl": 0.34228888798472756,
-        "priceUsd": 0.04179,
-        "priceRatioVsHl": 1.003553250744262,
-        "priceChange24h": -0.0060999999999999995,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=9n3dSLrERZQp95dHXywft7xV8D8xnGFLaUHtEhQVaXaC",
-        "pairUrl": "https://dexscreener.com/solana/9n3dslrerzqp95dhxywft7xv8d8xngflauhtehqvaxac",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 5,
-        "maintenanceMargin": 0.1,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.05414620869487583,
-        "bufferSigmas": 3.552822945213174,
-        "move2sigma1d": 0.11437355995483345
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 13
-    },
-    {
-      "token": "USELESS",
-      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
-      "hl": {
-        "markPx": 0.078503,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 2762148.1517680003,
-        "dayNtlVlmUsd": 196190.52487,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.015160430150602866,
-        "change30d": -0.20877042997234097,
-        "drawdown90d": -0.7801280080494144,
-        "vol30d": 1.7005759753552228,
-        "lastClose": 0.078668,
-        "high": 0.35779
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "USELESS/SOL",
-        "address": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
-        "baseMint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 224137.56506253587,
-        "volume24hUsd": 74422.12475937056,
-        "feeTier": 0.002000787,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 224137.56506253587,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.3320377141538336,
-        "feeApr": 0.24248291082587778,
-        "volToTvl": 0.3320377141538336,
-        "priceUsd": 0.07917,
-        "priceRatioVsHl": 1.007986955912513,
-        "priceChange24h": 0.0217,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
-        "pairUrl": "https://dexscreener.com/solana/8ztfxjfpfvutef4slsapcfj8gw2dxyua9no2blpq7h7v",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.08901221476831093,
-        "bufferSigmas": 1.5001468390837167,
-        "move2sigma1d": 0.1948545106202828
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 14
-    },
-    {
-      "token": "JUP",
-      "mint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-      "hl": {
-        "markPx": 0.19928,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 7231213.576,
-        "dayNtlVlmUsd": 1821347.1028600002,
-        "maxLeverage": 10,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.003450000000000064,
-        "change30d": -0.19662219355878918,
-        "drawdown90d": -0.48624822786441557,
-        "vol30d": 1.1862349253800704,
-        "lastClose": 0.19931,
-        "high": 0.38795
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "JUP/SOL",
-        "address": "HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
-        "baseMint": "JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 158810.83193485482,
-        "volume24hUsd": 46934.3035537009,
-        "feeTier": 0.0015,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 158810.83193485482,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.29553590886642817,
-        "feeApr": 0.16180591010436943,
-        "volToTvl": 0.29553590886642817,
-        "priceUsd": 0.1999,
-        "priceRatioVsHl": 1.0026093938177438,
-        "priceChange24h": -0.029300000000000003,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/HdsFGjjY46twFKjqHqUyT2bnRS4XCo1HaExts5CSNprU",
-        "pairUrl": "https://dexscreener.com/solana/hdsfgjjy46twfkjqhquyt2bnrs4xco1haexts5csnpru",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.06209037377559459,
-        "bufferSigmas": 3.847487037938373,
-        "move2sigma1d": 0.1322204985881763
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 15
-    },
-    {
       "token": "TRUMP",
       "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "meme": {
+        "isMeme": true,
+        "source": "override",
+        "coingeckoId": "official-trump",
+        "categories": [
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "PolitiFi",
+          "Made in USA",
+          "Trump-Affiliated"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 73.43,
+        "date": "2025-01-19T03:50:34.000Z",
+        "ageDays": 694,
+        "belowAth": -0.9889001770393572,
+        "currentPriceUsd": 0.822943,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 0.78066,
-        "fundingHourly": -0.0000338016,
-        "fundingApr": -0.29610201599999997,
+        "markPx": 0.81506,
+        "fundingHourly": -0.0000829524,
+        "fundingApr": -0.726663024,
         "fundingTone": "negative",
-        "openInterestUsd": 10203354.852768,
-        "dayNtlVlmUsd": 5004923.408136,
+        "openInterestUsd": 10264847.545667997,
+        "dayNtlVlmUsd": 7576317.073628002,
         "maxLeverage": 10,
         "szDecimals": 1
       },
       "trend": {
         "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": 0.04131183427213769,
-        "change30d": -0.17315315315315316,
-        "drawdown90d": -0.6586013741192945,
-        "vol30d": 1.16291005709952,
-        "lastClose": 0.78013,
+        "change7d": 0.08810966656878194,
+        "change30d": -0.13599364069952313,
+        "change90d": -0.5785171397549247,
+        "change90dDays": 90,
+        "drawdown90d": -0.643258500722069,
+        "vol30d": 1.2059965661711485,
+        "lastClose": 0.81519,
         "high": 2.2851
       },
       "pool": {
@@ -1110,26 +434,26 @@
         "baseMint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
         "quoteSymbol": "USDC",
         "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 3251131.811467413,
-        "volume24hUsd": 798776.1121349502,
-        "feeTier": 0.0010028530000000002,
+        "tvlUsd": 3365758.011322398,
+        "volume24hUsd": 1184389.87786385,
+        "feeTier": 0.001183289,
         "feeTierStatus": "live",
         "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 3251131.811467413,
+        "liquidityUsd": 3365758.011322398,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.24569170321470882,
-        "feeApr": 0.08993332150005284,
-        "volToTvl": 0.24569170321470882,
-        "priceUsd": 0.7751,
-        "priceRatioVsHl": 0.9928778213306689,
-        "priceChange24h": 0.030600000000000002,
+        "score": 0.35189394896471066,
+        "feeApr": 0.15198316722642377,
+        "volToTvl": 0.35189394896471066,
+        "priceUsd": 0.8204,
+        "priceRatioVsHl": 1.006551664908105,
+        "priceChange24h": 0.09630000000000001,
         "labels": [
           "DLMM"
         ],
         "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/3C5YE97HADPDxZehYq9Cis8AXr9aNyrUsczKzE1nDbW9",
         "pairUrl": "https://dexscreener.com/solana/3c5ye97hadpdxzehyq9cis8axr9anyrusczkze1ndbw9",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -1138,418 +462,103 @@
         "maintenanceMargin": 0.05,
         "leverageAvailable": true,
         "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.060869494370664017,
-        "bufferSigmas": 3.9246573468742754,
-        "move2sigma1d": 0.12945926172018463
+        "sigma1d": 0.06312474532956308,
+        "bufferSigmas": 3.7844415377065945,
+        "move2sigma1d": 0.13456519639379172
       },
       "flags": [
         "dying"
       ],
-      "notes": [],
-      "rank": 16
-    },
-    {
-      "token": "RENDER",
-      "mint": "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof",
-      "hl": {
-        "markPx": 1.0499,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 1202380.7566400003,
-        "dayNtlVlmUsd": 477979.92269,
-        "maxLeverage": 5,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.02286670384829914,
-        "change30d": -0.2265469796188655,
-        "drawdown90d": -0.5285887259518365,
-        "vol30d": 0.9000727697224645,
-        "lastClose": 1.0512,
-        "high": 2.2299
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "RENDER/SOL",
-        "address": "FZ8MJvdTPbp8juhtFCCzb7LsKunhexgzShGQ59SUJkNL",
-        "baseMint": "rndrizKT3MK1iimdxRdWabcF7Zg7AR5T4nud4EkHBof",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 245141.16,
-        "volume24hUsd": 57721.101932999445,
-        "feeTier": 0.0025,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 245141.16,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.23546067063156365,
-        "feeApr": 0.2148578619513018,
-        "volToTvl": 0.23546067063156365,
-        "priceUsd": 1.054,
-        "priceRatioVsHl": 1.0039051338222689,
-        "priceChange24h": -0.013600000000000001,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=FZ8MJvdTPbp8juhtFCCzb7LsKunhexgzShGQ59SUJkNL",
-        "pairUrl": "https://dexscreener.com/solana/fz8mjvdtpbp8juhtfcczb7lskunhexgzshgq59sujknl",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 5,
-        "maintenanceMargin": 0.1,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.047111961974477055,
-        "bufferSigmas": 4.083291898386094,
-        "move2sigma1d": 0.098805767297653
-      },
-      "flags": [
-        "dying"
+      "notes": [
+        "Meme status comes from the config override list; CoinGecko supplied the ATH.",
+        "ATH $73.43 on 2025-01-19: -98.9% below, using the HL mark. Source: CoinGecko."
       ],
-      "notes": [],
-      "rank": 17
-    },
-    {
-      "token": "MORPHO",
-      "mint": "Morpho2VPeTr2E1Jx6monxCzF7mqwUnjz74RdwLXYyP",
-      "hl": {
-        "markPx": 1.3498,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 3018519.67564,
-        "dayNtlVlmUsd": 456996.0553400001,
-        "maxLeverage": 5,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.048647808517252145,
-        "change30d": -0.2298824335121562,
-        "drawdown90d": -0.5478336628355058,
-        "vol30d": 0.786432787030957,
-        "lastClose": 1.3494,
-        "high": 2.9843
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "MORPHO/USDC",
-        "address": "2HrvJGgwNKLfV6VbVFXhEuq5pEXEZdcjtDXrdNRVgjP8",
-        "baseMint": "Morpho2VPeTr2E1Jx6monxCzF7mqwUnjz74RdwLXYyP",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 158485.2,
-        "volume24hUsd": 31899.416854041134,
-        "feeTier": 0.0025,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 158485.2,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.201276944812772,
-        "feeApr": 0.18366521214165446,
-        "volToTvl": 0.201276944812772,
-        "priceUsd": 1.35,
-        "priceRatioVsHl": 1.000148170099274,
-        "priceChange24h": 0.0281,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=2HrvJGgwNKLfV6VbVFXhEuq5pEXEZdcjtDXrdNRVgjP8",
-        "pairUrl": "https://dexscreener.com/solana/2hrvjggwnklfv6vbvfxheuq5pexezdcjtdxrdnrvgjp8",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 5,
-        "maintenanceMargin": 0.1,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.04116377342412977,
-        "bufferSigmas": 4.673329888039116,
-        "move2sigma1d": 0.08581140569295664
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 18
-    },
-    {
-      "token": "NEAR",
-      "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
-      "hl": {
-        "markPx": 2.4927,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 69521641.30212,
-        "dayNtlVlmUsd": 14130706.572280003,
-        "maxLeverage": 10,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.14979536152796724,
-        "change30d": -0.17672314145117074,
-        "drawdown90d": -0.5854522475180017,
-        "vol30d": 1.0302999746118018,
-        "lastClose": 2.4928,
-        "high": 6.0133
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "NEAR/USDC",
-        "address": "FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
-        "baseMint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 711502.0159982179,
-        "volume24hUsd": 139176.87173548338,
-        "feeTier": 0.002,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 711502.0159982179,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.19560994713447444,
-        "feeApr": 0.14279526140816634,
-        "volToTvl": 0.19560994713447444,
-        "priceUsd": 2.5,
-        "priceRatioVsHl": 1.0029285513700004,
-        "priceChange24h": -0.006,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/FhdW3Y6Ea6hXKbkGkt5YSAVtDNd5qJ8USevMaPyEr45S",
-        "pairUrl": "https://dexscreener.com/solana/fhdw3y6ea6hxkbkgkt5ysavtdnd5qj8usevmapyer45s",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05392836541559069,
-        "bufferSigmas": 4.4298006520569455,
-        "move2sigma1d": 0.11388814812491832
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 19
-    },
-    {
-      "token": "TRUMP",
-      "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
-      "hl": {
-        "markPx": 0.78066,
-        "fundingHourly": -0.0000338016,
-        "fundingApr": -0.29610201599999997,
-        "fundingTone": "negative",
-        "openInterestUsd": 10203354.852768,
-        "dayNtlVlmUsd": 5004923.408136,
-        "maxLeverage": 10,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.04131183427213769,
-        "change30d": -0.17315315315315316,
-        "drawdown90d": -0.6586013741192945,
-        "vol30d": 1.16291005709952,
-        "lastClose": 0.78013,
-        "high": 2.2851
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "TRUMP/USDC",
-        "address": "CRoTdDUM3NJGbuvB7Vr9rhmRxnSswMjnTLC1ANjhwsdq",
-        "baseMint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 460920.86,
-        "volume24hUsd": 84586.7313106242,
-        "feeTier": 0.001,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 460920.86,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.18351682176116788,
-        "feeApr": 0.06698363994282627,
-        "volToTvl": 0.18351682176116788,
-        "priceUsd": 0.7777,
-        "priceRatioVsHl": 0.9928778213306689,
-        "priceChange24h": 0.0354,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=CRoTdDUM3NJGbuvB7Vr9rhmRxnSswMjnTLC1ANjhwsdq",
-        "pairUrl": "https://dexscreener.com/solana/crotddum3njgbuvb7vr9rhmrxnsswmjntlc1anjhwsdq",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.060869494370664017,
-        "bufferSigmas": 3.9246573468742754,
-        "move2sigma1d": 0.12945926172018463
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 20
-    },
-    {
-      "token": "MET",
-      "mint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
-      "hl": {
-        "markPx": 0.15594,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 1549155.36576,
-        "dayNtlVlmUsd": 363475.00433,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.045721271393642904,
-        "change30d": -0.4010358718588144,
-        "drawdown90d": -0.7116684519632106,
-        "vol30d": 1.2911821149187928,
-        "lastClose": 0.15612,
-        "high": 0.54146
-      },
-      "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "MET/USDC",
-        "address": "5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
-        "baseMint": "METvsvVRapdj9cFLzq4Tr43xK4tAjQfwX76z3n6mWQL",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 214497.83126739023,
-        "volume24hUsd": 33913.87743575753,
-        "feeTier": 0.0020005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 214497.83126739023,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.15810825328802944,
-        "feeApr": 0.11544787965648656,
-        "volToTvl": 0.15810825328802944,
-        "priceUsd": 0.1562,
-        "priceRatioVsHl": 1.0016673079389509,
-        "priceChange24h": -0.008,
-        "labels": [
-          "DLMM"
-        ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/5hbf9JP8k5zdrZp9pokPypFQoBse5mGCmW6nqodurGcd",
-        "pairUrl": "https://dexscreener.com/solana/5hbf9jp8k5zdrzp9pokpypfqobse5mgcmw6nqodurgcd",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.06758356073691227,
-        "bufferSigmas": 1.97579694186772,
-        "move2sigma1d": 0.14472807700967194
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 21
+      "rank": 1
     },
     {
       "token": "USELESS",
       "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "meme": {
+        "isMeme": true,
+        "source": "coingecko",
+        "coingeckoId": "useless-3",
+        "categories": [
+          "BNB Chain Ecosystem",
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "BONK.fun Ecosystem"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 0.434591,
+        "date": "2025-10-14T06:50:41.000Z",
+        "ageDays": 426,
+        "belowAth": -0.8193036671261025,
+        "currentPriceUsd": 0.078703,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 0.078503,
+        "markPx": 0.078529,
         "fundingHourly": 0.0000125,
         "fundingApr": 0.1095,
         "fundingTone": "positive",
-        "openInterestUsd": 2762148.1517680003,
-        "dayNtlVlmUsd": 196190.52487,
+        "openInterestUsd": 2739881.207624,
+        "dayNtlVlmUsd": 226248.838095,
         "maxLeverage": 3,
         "szDecimals": 0
       },
       "trend": {
         "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": -0.015160430150602866,
-        "change30d": -0.20877042997234097,
-        "drawdown90d": -0.7801280080494144,
-        "vol30d": 1.7005759753552228,
-        "lastClose": 0.078668,
+        "change7d": -0.015260581629715109,
+        "change30d": -0.20885089263263767,
+        "change90d": -0.6597456527381261,
+        "change90dDays": 90,
+        "drawdown90d": -0.7801503675340283,
+        "vol30d": 1.7005683171141839,
+        "lastClose": 0.07866,
         "high": 0.35779
       },
       "pool": {
-        "dex": "orca",
-        "dexId": "orca",
+        "dex": "meteora",
+        "dexId": "meteora",
         "name": "USELESS/SOL",
-        "address": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+        "address": "8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
         "baseMint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
         "quoteSymbol": "SOL",
         "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 381677.71764345845,
-        "volume24hUsd": 56745.7696734197,
-        "feeTier": 0.0065,
+        "tvlUsd": 223945.26084067568,
+        "volume24hUsd": 76975.42257519631,
+        "feeTier": 0.0020099320000000003,
         "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 381677.71764345845,
+        "feeTierSource": "Meteora DLMM API",
+        "liquidityUsd": 223945.26084067568,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.14867456770538637,
-        "feeApr": 0.3527304118810291,
-        "volToTvl": 0.14867456770538637,
-        "priceUsd": 0.07973,
-        "priceRatioVsHl": 1.007986955912513,
-        "priceChange24h": 0.0319,
+        "score": 0.34372427568342223,
+        "feeApr": 0.25216478361862027,
+        "volToTvl": 0.34372427568342223,
+        "priceUsd": 0.0788,
+        "priceRatioVsHl": 1.002177539507698,
+        "priceChange24h": 0.023700000000000002,
         "labels": [
-          "WP"
+          "DLMM"
         ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
-        "pairUrl": "https://dexscreener.com/solana/hsqgweh3ib6w59rbh5n1jxmi8vxfbqkejxozl6pgfcgb",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/8ztFxjFPfVUtEf4SLSapcFj8GW2dxyUA9no2bLPq7H7V",
+        "pairUrl": "https://dexscreener.com/solana/8ztfxjfpfvutef4slsapcfj8gw2dxyua9no2blpq7h7v",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -1558,249 +567,74 @@
         "maintenanceMargin": 0.16666666666666666,
         "leverageAvailable": true,
         "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.08901221476831093,
-        "bufferSigmas": 1.5001468390837167,
-        "move2sigma1d": 0.1948545106202828
+        "sigma1d": 0.08901181391765446,
+        "bufferSigmas": 1.500153594758259,
+        "move2sigma1d": 0.19485355270423677
       },
       "flags": [
         "dying"
       ],
-      "notes": [],
-      "rank": 22
-    },
-    {
-      "token": "LIT",
-      "mint": "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
-      "hl": {
-        "markPx": 2.103562,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 56539076.65236001,
-        "dayNtlVlmUsd": 4511174.417600002,
-        "maxLeverage": 5,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.11813785406812993,
-        "change30d": -0.26845380897743476,
-        "drawdown90d": -0.6233305882774177,
-        "vol30d": 1.2305712591643319,
-        "lastClose": 2.104,
-        "high": 5.5858
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "LIT/SOL",
-        "address": "5H7c1wUYrE3uaEGNfaXLoR4jnUcmyNCRrhfk6oaVxFWt",
-        "baseMint": "EicWvteVi2fWepEzS3FYWsnuPoP6caZfjnKqNvydLjCH",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 297981.15257143544,
-        "volume24hUsd": 42842.6828829107,
-        "feeTier": 0.0065,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 297981.15257143544,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.1437764855703079,
-        "feeApr": 0.34110971201555546,
-        "volToTvl": 0.1437764855703079,
-        "priceUsd": 2.11,
-        "priceRatioVsHl": 1.003060523055655,
-        "priceChange24h": 0.0034999999999999996,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/5H7c1wUYrE3uaEGNfaXLoR4jnUcmyNCRrhfk6oaVxFWt",
-        "pairUrl": "https://dexscreener.com/solana/5h7c1wuyre3uaegnfaxlor4jnucmyncrrhfk6oavxfwt",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 5,
-        "maintenanceMargin": 0.1,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.06441104354985731,
-        "bufferSigmas": 2.9866290320005544,
-        "move2sigma1d": 0.13748773242070023
-      },
-      "flags": [
-        "dying"
+      "notes": [
+        "CoinGecko categories include a meme tag (BNB Chain Ecosystem, Solana Ecosystem, Meme, Solana Meme, BONK.fun Ecosystem).",
+        "ATH $0.4346 on 2025-10-14: -81.9% below, using the HL mark. Source: CoinGecko."
       ],
-      "notes": [],
-      "rank": 23
-    },
-    {
-      "token": "SPX",
-      "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
-      "hl": {
-        "markPx": 0.2339,
-        "fundingHourly": -0.0000080571,
-        "fundingApr": -0.070580196,
-        "fundingTone": "negative-mild",
-        "openInterestUsd": 1447535.9944,
-        "dayNtlVlmUsd": 303085.6531490001,
-        "maxLeverage": 5,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.07625444488344524,
-        "change30d": -0.19942473633748803,
-        "drawdown90d": -0.569341855624528,
-        "vol30d": 0.9736959812291057,
-        "lastClose": 0.2338,
-        "high": 0.54289
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "SPX/USDC",
-        "address": "AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
-        "baseMint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 192430.74678317684,
-        "volume24hUsd": 27011.0382823588,
-        "feeTier": 0.003,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 192430.74678317684,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.14036758020169066,
-        "feeApr": 0.15370250032085128,
-        "volToTvl": 0.14036758020169066,
-        "priceUsd": 0.2347,
-        "priceRatioVsHl": 1.0085506626763574,
-        "priceChange24h": -0.0225,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
-        "pairUrl": "https://dexscreener.com/solana/agesxtvwwmojfwynrxknvp9cfuc5cq7m4rzmrselxfuj",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 5,
-        "maintenanceMargin": 0.1,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.05096557699052656,
-        "bufferSigmas": 3.774545565984936,
-        "move2sigma1d": 0.10730723540877096
-      },
-      "flags": [
-        "dying"
-      ],
-      "notes": [],
-      "rank": 24
-    },
-    {
-      "token": "FARTCOIN",
-      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
-      "hl": {
-        "markPx": 0.05811,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 6744095.130473999,
-        "dayNtlVlmUsd": 2455271.9302159995,
-        "maxLeverage": 10,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.03698175787728031,
-        "change30d": -0.3579878385848536,
-        "drawdown90d": -0.7347796300525234,
-        "vol30d": 1.382616181798866,
-        "lastClose": 0.05807,
-        "high": 0.21895
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "FARTCOIN/SOL",
-        "address": "Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
-        "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
-        "quoteSymbol": "SOL",
-        "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 416035.33628458274,
-        "volume24hUsd": 55740.9983489325,
-        "feeTier": 0.0016,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 416035.33628458274,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.13398140371135137,
-        "feeApr": 0.0782451397674292,
-        "volToTvl": 0.13398140371135137,
-        "priceUsd": 0.05792,
-        "priceRatioVsHl": 0.9965582515918087,
-        "priceChange24h": -0.014499999999999999,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
-        "pairUrl": "https://dexscreener.com/solana/tuy6gmupgqn7wcz8rvp1eulryb132vso9smy4ajvqgn",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 10,
-        "maintenanceMargin": 0.05,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.07236943853138665,
-        "bufferSigmas": 3.301005412370878,
-        "move2sigma1d": 0.15573774122884054
-      },
-      "flags": [
-        "reference",
-        "dying"
-      ],
-      "notes": [],
-      "rank": 25
+      "rank": 2
     },
     {
       "token": "TRUMP",
       "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "meme": {
+        "isMeme": true,
+        "source": "override",
+        "coingeckoId": "official-trump",
+        "categories": [
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "PolitiFi",
+          "Made in USA",
+          "Trump-Affiliated"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 73.43,
+        "date": "2025-01-19T03:50:34.000Z",
+        "ageDays": 694,
+        "belowAth": -0.9889001770393572,
+        "currentPriceUsd": 0.822943,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 0.78066,
-        "fundingHourly": -0.0000338016,
-        "fundingApr": -0.29610201599999997,
+        "markPx": 0.81506,
+        "fundingHourly": -0.0000829524,
+        "fundingApr": -0.726663024,
         "fundingTone": "negative",
-        "openInterestUsd": 10203354.852768,
-        "dayNtlVlmUsd": 5004923.408136,
+        "openInterestUsd": 10264847.545667997,
+        "dayNtlVlmUsd": 7576317.073628002,
         "maxLeverage": 10,
         "szDecimals": 1
       },
       "trend": {
         "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": 0.04131183427213769,
-        "change30d": -0.17315315315315316,
-        "drawdown90d": -0.6586013741192945,
-        "vol30d": 1.16291005709952,
-        "lastClose": 0.78013,
+        "change7d": 0.08810966656878194,
+        "change30d": -0.13599364069952313,
+        "change90d": -0.5785171397549247,
+        "change90dDays": 90,
+        "drawdown90d": -0.643258500722069,
+        "vol30d": 1.2059965661711485,
+        "lastClose": 0.81519,
         "high": 2.2851
       },
       "pool": {
@@ -1811,26 +645,26 @@
         "baseMint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
         "quoteSymbol": "USDC",
         "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 591481.990860088,
-        "volume24hUsd": 77551.6435861569,
+        "tvlUsd": 606250.4755744226,
+        "volume24hUsd": 109959.041432986,
         "feeTier": 0.0016,
         "feeTierStatus": "live",
         "feeTierSource": "Orca pools API",
-        "liquidityUsd": 591481.990860088,
+        "liquidityUsd": 606250.4755744226,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.1311141248330946,
-        "feeApr": 0.07657064890252725,
-        "volToTvl": 0.1311141248330946,
-        "priceUsd": 0.7769,
-        "priceRatioVsHl": 0.9928778213306689,
-        "priceChange24h": 0.0335,
+        "score": 0.18137559616559437,
+        "feeApr": 0.10592334816070711,
+        "volToTvl": 0.18137559616559437,
+        "priceUsd": 0.8185,
+        "priceRatioVsHl": 1.006551664908105,
+        "priceChange24h": 0.0913,
         "labels": [
           "WP"
         ],
         "sourceUrl": "https://api.orca.so/v2/solana/pools/5WrgXzWiz93g4L5XBmr3ggMybW5gfL7drNAKoQMgpDHc",
         "pairUrl": "https://dexscreener.com/solana/5wrgxzwiz93g4l5xbmr3ggmybw5gfl7drnakoqmgpdhc",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -1839,68 +673,319 @@
         "maintenanceMargin": 0.05,
         "leverageAvailable": true,
         "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.060869494370664017,
-        "bufferSigmas": 3.9246573468742754,
-        "move2sigma1d": 0.12945926172018463
+        "sigma1d": 0.06312474532956308,
+        "bufferSigmas": 3.7844415377065945,
+        "move2sigma1d": 0.13456519639379172
       },
       "flags": [
         "dying"
       ],
-      "notes": [],
-      "rank": 26
+      "notes": [
+        "Meme status comes from the config override list; CoinGecko supplied the ATH.",
+        "ATH $73.43 on 2025-01-19: -98.9% below, using the HL mark. Source: CoinGecko."
+      ],
+      "rank": 3
     },
     {
-      "token": "STRK",
-      "mint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+      "token": "TRUMP",
+      "mint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+      "meme": {
+        "isMeme": true,
+        "source": "override",
+        "coingeckoId": "official-trump",
+        "categories": [
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "PolitiFi",
+          "Made in USA",
+          "Trump-Affiliated"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 73.43,
+        "date": "2025-01-19T03:50:34.000Z",
+        "ageDays": 694,
+        "belowAth": -0.9889001770393572,
+        "currentPriceUsd": 0.822943,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 0.03946,
-        "fundingHourly": -0.0001261387,
-        "fundingApr": -1.104975012,
+        "markPx": 0.81506,
+        "fundingHourly": -0.0000829524,
+        "fundingApr": -0.726663024,
         "fundingTone": "negative",
-        "openInterestUsd": 11784269.567219993,
-        "dayNtlVlmUsd": 6566920.911215,
+        "openInterestUsd": 10264847.545667997,
+        "dayNtlVlmUsd": 7576317.073628002,
+        "maxLeverage": 10,
+        "szDecimals": 1
+      },
+      "trend": {
+        "flag": "dying",
+        "priceFlag": "falling",
+        "samples": 91,
+        "historyDays": 91,
+        "change7d": 0.08810966656878194,
+        "change30d": -0.13599364069952313,
+        "change90d": -0.5785171397549247,
+        "change90dDays": 90,
+        "drawdown90d": -0.643258500722069,
+        "vol30d": 1.2059965661711485,
+        "lastClose": 0.81519,
+        "high": 2.2851
+      },
+      "pool": {
+        "dex": "raydium",
+        "dexId": "raydium",
+        "name": "TRUMP/USDC",
+        "address": "CRoTdDUM3NJGbuvB7Vr9rhmRxnSswMjnTLC1ANjhwsdq",
+        "baseMint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+        "quoteSymbol": "USDC",
+        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "tvlUsd": 470733.38,
+        "volume24hUsd": 84040.36166321315,
+        "feeTier": 0.001,
+        "feeTierStatus": "live",
+        "feeTierSource": "Raydium pools API",
+        "liquidityUsd": 470733.38,
+        "liquidityBasis": "tvl",
+        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
+        "score": 0.1785307038630087,
+        "feeApr": 0.06516370690999818,
+        "volToTvl": 0.1785307038630087,
+        "priceUsd": 0.8203,
+        "priceRatioVsHl": 1.006551664908105,
+        "priceChange24h": 0.0947,
+        "labels": [
+          "CLMM"
+        ],
+        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=CRoTdDUM3NJGbuvB7Vr9rhmRxnSswMjnTLC1ANjhwsdq",
+        "pairUrl": "https://dexscreener.com/solana/crotddum3njgbuvb7vr9rhmrxnsswmjntlc1anjhwsdq",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
+        "enrichError": null
+      },
+      "risk": {
+        "shortLeverage": 3,
+        "maxLeverage": 10,
+        "maintenanceMargin": 0.05,
+        "leverageAvailable": true,
+        "liquidationDistance": 0.26984126984126977,
+        "sigma1d": 0.06312474532956308,
+        "bufferSigmas": 3.7844415377065945,
+        "move2sigma1d": 0.13456519639379172
+      },
+      "flags": [
+        "dying"
+      ],
+      "notes": [
+        "Meme status comes from the config override list; CoinGecko supplied the ATH.",
+        "ATH $73.43 on 2025-01-19: -98.9% below, using the HL mark. Source: CoinGecko."
+      ],
+      "rank": 4
+    },
+    {
+      "token": "USELESS",
+      "mint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+      "meme": {
+        "isMeme": true,
+        "source": "coingecko",
+        "coingeckoId": "useless-3",
+        "categories": [
+          "BNB Chain Ecosystem",
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "BONK.fun Ecosystem"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 0.434591,
+        "date": "2025-10-14T06:50:41.000Z",
+        "ageDays": 426,
+        "belowAth": -0.8193036671261025,
+        "currentPriceUsd": 0.078703,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
+      "hl": {
+        "markPx": 0.078529,
+        "fundingHourly": 0.0000125,
+        "fundingApr": 0.1095,
+        "fundingTone": "positive",
+        "openInterestUsd": 2739881.207624,
+        "dayNtlVlmUsd": 226248.838095,
+        "maxLeverage": 3,
+        "szDecimals": 0
+      },
+      "trend": {
+        "flag": "dying",
+        "priceFlag": "falling",
+        "samples": 91,
+        "historyDays": 91,
+        "change7d": -0.015260581629715109,
+        "change30d": -0.20885089263263767,
+        "change90d": -0.6597456527381261,
+        "change90dDays": 90,
+        "drawdown90d": -0.7801503675340283,
+        "vol30d": 1.7005683171141839,
+        "lastClose": 0.07866,
+        "high": 0.35779
+      },
+      "pool": {
+        "dex": "orca",
+        "dexId": "orca",
+        "name": "USELESS/SOL",
+        "address": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+        "baseMint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+        "quoteSymbol": "SOL",
+        "quoteMint": "So11111111111111111111111111111111111111112",
+        "tvlUsd": 380849.75705176615,
+        "volume24hUsd": 58763.1501503359,
+        "feeTier": 0.0065,
+        "feeTierStatus": "live",
+        "feeTierSource": "Orca pools API",
+        "liquidityUsd": 380849.75705176615,
+        "liquidityBasis": "tvl",
+        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
+        "score": 0.1542948342811957,
+        "feeApr": 0.36606449433213684,
+        "volToTvl": 0.1542948342811957,
+        "priceUsd": 0.07959,
+        "priceRatioVsHl": 1.002177539507698,
+        "priceChange24h": 0.0301,
+        "labels": [
+          "WP"
+        ],
+        "sourceUrl": "https://api.orca.so/v2/solana/pools/HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+        "pairUrl": "https://dexscreener.com/solana/hsqgweh3ib6w59rbh5n1jxmi8vxfbqkejxozl6pgfcgb",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
+        "enrichError": null
+      },
+      "risk": {
+        "shortLeverage": 3,
+        "maxLeverage": 3,
+        "maintenanceMargin": 0.16666666666666666,
+        "leverageAvailable": true,
+        "liquidationDistance": 0.1428571428571428,
+        "sigma1d": 0.08901181391765446,
+        "bufferSigmas": 1.500153594758259,
+        "move2sigma1d": 0.19485355270423677
+      },
+      "flags": [
+        "dying"
+      ],
+      "notes": [
+        "CoinGecko categories include a meme tag (BNB Chain Ecosystem, Solana Ecosystem, Meme, Solana Meme, BONK.fun Ecosystem).",
+        "ATH $0.4346 on 2025-10-14: -81.9% below, using the HL mark. Source: CoinGecko."
+      ],
+      "rank": 5
+    },
+    {
+      "token": "SPX",
+      "mint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
+      "meme": {
+        "isMeme": true,
+        "source": "coingecko",
+        "coingeckoId": "spx6900",
+        "categories": [
+          "Solana Ecosystem",
+          "Avalanche Ecosystem",
+          "Meme",
+          "Ethereum Ecosystem",
+          "Base Ecosystem",
+          "Bridged-Tokens",
+          "Murad Picks",
+          "Stock market-themed",
+          "4chan-Themed",
+          "Base Native"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 2.27,
+        "date": "2025-07-28T03:24:33.000Z",
+        "ageDays": 504,
+        "belowAth": -0.8966916299559471,
+        "currentPriceUsd": 0.235424,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
+      "hl": {
+        "markPx": 0.23451,
+        "fundingHourly": -0.0000110206,
+        "fundingApr": -0.09654045600000001,
+        "fundingTone": "negative-mild",
+        "openInterestUsd": 1445907.3319320001,
+        "dayNtlVlmUsd": 294335.2650380001,
         "maxLeverage": 5,
         "szDecimals": 1
       },
       "trend": {
-        "flag": "up",
+        "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": -0.2616017964071856,
-        "change30d": 0.18569711538461564,
-        "drawdown90d": -0.6894380607586967,
-        "vol30d": 2.8517122150190275,
-        "lastClose": 0.03946,
-        "high": 0.12706
+        "change7d": -0.07289608850256812,
+        "change30d": -0.1965141761402548,
+        "change90d": -0.48581132902377555,
+        "change90dDays": 90,
+        "drawdown90d": -0.5677761609165761,
+        "vol30d": 0.9740377946799839,
+        "lastClose": 0.23465,
+        "high": 0.54289
       },
       "pool": {
-        "dex": "meteora",
-        "dexId": "meteora",
-        "name": "STRK/USDC",
-        "address": "Eq9tFRMHQ2y7pu9Cp1J8WfQMtQWxCm6KqG3E8XqHAxUg",
-        "baseMint": "HsRpHQn6VbyMs5b5j5SV6xQ2VvpvvCCzu19GjytVSCoz",
+        "dex": "orca",
+        "dexId": "orca",
+        "name": "SPX/USDC",
+        "address": "AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
+        "baseMint": "J3NKxxXZcnNiMjKw9hYb2K4LUxgwB6t1FtPtQVsv3KFr",
         "quoteSymbol": "USDC",
         "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 173683.05649909432,
-        "volume24hUsd": 17274.58031020183,
-        "feeTier": 0.002290684,
+        "tvlUsd": 192889.03736931746,
+        "volume24hUsd": 26262.700395216,
+        "feeTier": 0.003,
         "feeTierStatus": "live",
-        "feeTierSource": "Meteora DLMM API",
-        "liquidityUsd": 173683.05649909432,
+        "feeTierSource": "Orca pools API",
+        "liquidityUsd": 192889.03736931746,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.09946036567068307,
-        "feeApr": 0.08315877792073378,
-        "volToTvl": 0.09946036567068307,
-        "priceUsd": 0.03901,
-        "priceRatioVsHl": 0.9880892042574758,
-        "priceChange24h": 0.0362,
+        "score": 0.13615444793231968,
+        "feeApr": 0.14908912048589007,
+        "volToTvl": 0.13615444793231968,
+        "priceUsd": 0.2356,
+        "priceRatioVsHl": 1.0025158841840434,
+        "priceChange24h": -0.0159,
         "labels": [
-          "DLMM"
+          "WP"
         ],
-        "sourceUrl": "https://dlmm.datapi.meteora.ag/pools/Eq9tFRMHQ2y7pu9Cp1J8WfQMtQWxCm6KqG3E8XqHAxUg",
-        "pairUrl": "https://dexscreener.com/solana/eq9tfrmhq2y7pu9cp1j8wfqmtqwxcm6kqg3e8xqhaxug",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "sourceUrl": "https://api.orca.so/v2/solana/pools/AgeSxtVWWMojFWYNrXKnVp9cFuC5CQ7M4rzmrseLxfUj",
+        "pairUrl": "https://dexscreener.com/solana/agesxtvwwmojfwynrxknvp9cfuc5cq7m4rzmrselxfuj",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -1909,274 +994,105 @@
         "maintenanceMargin": 0.1,
         "leverageAvailable": true,
         "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.14926543936836864,
-        "bufferSigmas": 1.2887905831483595,
-        "move2sigma1d": 0.34787715729808966
-      },
-      "flags": [],
-      "notes": [],
-      "rank": 27
-    },
-    {
-      "token": "2Z",
-      "mint": "J6pQQ3FAcJQeWPPGppWRb4nM8jU3wLyYbRrLh7feMfvd",
-      "hl": {
-        "markPx": 0.013077,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 274990.21758,
-        "dayNtlVlmUsd": 121676.325137,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.013314754605975976,
-        "change30d": -0.1806459689534302,
-        "drawdown90d": -0.8348952486661706,
-        "vol30d": 1.1658462580217241,
-        "lastClose": 0.01309,
-        "high": 0.079283
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "2Z/USDC",
-        "address": "5Guq7ooZFtNju48kVNRzCVJmE9erW4DPcTQyrAk3z4UE",
-        "baseMint": "J6pQQ3FAcJQeWPPGppWRb4nM8jU3wLyYbRrLh7feMfvd",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 455734.46,
-        "volume24hUsd": 40077.70216499868,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 455734.46,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.08794090788087142,
-        "feeApr": 0.01604921568825903,
-        "volToTvl": 0.08794090788087142,
-        "priceUsd": 0.01313,
-        "priceRatioVsHl": 1.0040529173357804,
-        "priceChange24h": -0.015,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=5Guq7ooZFtNju48kVNRzCVJmE9erW4DPcTQyrAk3z4UE",
-        "pairUrl": "https://dexscreener.com/solana/5guq7oozftnju48kvnrzcvjme9erw4dpctqyrak3z4ue",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.06102318215108533,
-        "bufferSigmas": 2.1882076272901747,
-        "move2sigma1d": 0.12980648325517796
+        "sigma1d": 0.05098346832425184,
+        "bufferSigmas": 3.7732209865359114,
+        "move2sigma1d": 0.10734685852424741
       },
       "flags": [
         "dying"
       ],
-      "notes": [],
-      "rank": 28
-    },
-    {
-      "token": "SKR",
-      "mint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
-      "hl": {
-        "markPx": 0.008376,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 135637.828128,
-        "dayNtlVlmUsd": 113683.006744,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "falling",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.004042806183115477,
-        "change30d": -0.06003815508921562,
-        "drawdown90d": -0.6817629179331307,
-        "vol30d": 0.9222836139147145,
-        "lastClose": 0.008376,
-        "high": 0.02632
-      },
-      "pool": {
-        "dex": "orca",
-        "dexId": "orca",
-        "name": "SKR/USDC",
-        "address": "VY1ZQXjqBwvuWgVfTfhqanJe96GGoQrX7xZZDrWPGiT",
-        "baseMint": "SKRbvo6Gf7GondiT3BbTfuRDPqLWei4j2Qy2NPGZhW3",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 469546.26404269977,
-        "volume24hUsd": 36375.7168098387,
-        "feeTier": 0.003,
-        "feeTierStatus": "live",
-        "feeTierSource": "Orca pools API",
-        "liquidityUsd": 469546.26404269977,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.07746993128355666,
-        "feeApr": 0.08482957475549453,
-        "volToTvl": 0.07746993128355666,
-        "priceUsd": 0.008423,
-        "priceRatioVsHl": 1.005611270296084,
-        "priceChange24h": -0.009300000000000001,
-        "labels": [
-          "WP"
-        ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/VY1ZQXjqBwvuWgVfTfhqanJe96GGoQrX7xZZDrWPGiT",
-        "pairUrl": "https://dexscreener.com/solana/vy1zqxjqbwvuwgvftfhqanje96ggoqrx7xzzdrwpgit",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.048274530693591805,
-        "bufferSigmas": 2.766083703062248,
-        "move2sigma1d": 0.1013636142450225
-      },
-      "flags": [],
-      "notes": [],
-      "rank": 29
-    },
-    {
-      "token": "ME",
-      "mint": "MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u",
-      "hl": {
-        "markPx": 0.02735,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 188285.34244,
-        "dayNtlVlmUsd": 67820.392251,
-        "maxLeverage": 3,
-        "szDecimals": 1
-      },
-      "trend": {
-        "flag": "dying",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": -0.020758768790264837,
-        "change30d": -0.2662912308930008,
-        "drawdown90d": -0.6702819956616053,
-        "vol30d": 1.13297845315197,
-        "lastClose": 0.02736,
-        "high": 0.08298
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "ME/USDC",
-        "address": "82pU8g2jQDyDfuH5nmCgFANS4vKTv6tPXe4WBDHRRyWh",
-        "baseMint": "MEFNBXixkEbait3xn9bkm8WsJzXtVsaJEn4c8Sam21u",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 274073.75,
-        "volume24hUsd": 11355.219502775886,
-        "feeTier": 0.0005,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 274073.75,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.04143125528357198,
-        "feeApr": 0.0075612040892518865,
-        "volToTvl": 0.04143125528357198,
-        "priceUsd": 0.02748,
-        "priceRatioVsHl": 1.0047531992687386,
-        "priceChange24h": -0.0002,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=82pU8g2jQDyDfuH5nmCgFANS4vKTv6tPXe4WBDHRRyWh",
-        "pairUrl": "https://dexscreener.com/solana/82pu8g2jqdydfuh5nmcgfans4vktv6tpxe4wbdhrrywh",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.05930280261589968,
-        "bufferSigmas": 2.2516877235869703,
-        "move2sigma1d": 0.12592577147586814
-      },
-      "flags": [
-        "dying"
+      "notes": [
+        "CoinGecko categories include a meme tag (Solana Ecosystem, Avalanche Ecosystem, Meme, Ethereum Ecosystem, Base Ecosystem, Bridged-Tokens, Murad Picks, Stock market-themed, 4chan-Themed, Base Native).",
+        "ATH $2.27 on 2025-07-28: -89.7% below, using the HL mark. Source: CoinGecko."
       ],
-      "notes": [],
-      "rank": 30
+      "rank": 6
     },
     {
-      "token": "NEAR",
-      "mint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+      "token": "FARTCOIN",
+      "mint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+      "meme": {
+        "isMeme": true,
+        "source": "override",
+        "coingeckoId": "fartcoin",
+        "categories": [
+          "Solana Ecosystem",
+          "Meme",
+          "Solana Meme",
+          "AI Meme",
+          "Pump.fun Ecosystem",
+          "Terminal of Truths",
+          "Binance Alpha Spotlight"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 2.48,
+        "date": "2025-01-19T12:41:07.000Z",
+        "ageDays": 693,
+        "belowAth": -0.976383064516129,
+        "currentPriceUsd": 0.058604,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 2.4927,
+        "markPx": 0.05857,
         "fundingHourly": 0.0000125,
         "fundingApr": 0.1095,
         "fundingTone": "positive",
-        "openInterestUsd": 69521641.30212,
-        "dayNtlVlmUsd": 14130706.572280003,
+        "openInterestUsd": 6821222.424092,
+        "dayNtlVlmUsd": 2225006.043432001,
         "maxLeverage": 10,
         "szDecimals": 1
       },
       "trend": {
         "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": -0.14979536152796724,
-        "change30d": -0.17672314145117074,
-        "drawdown90d": -0.5854522475180017,
-        "vol30d": 1.0302999746118018,
-        "lastClose": 2.4928,
-        "high": 6.0133
+        "change7d": -0.02752902155887238,
+        "change30d": -0.3516860143725816,
+        "change90d": -0.5732479441088714,
+        "change90dDays": 90,
+        "drawdown90d": -0.7321762959579813,
+        "vol30d": 1.3849159092785424,
+        "lastClose": 0.05864,
+        "high": 0.21895
       },
       "pool": {
         "dex": "orca",
         "dexId": "orca",
-        "name": "NEAR/SOL",
-        "address": "AhRKZqCo3UtfyGKBWDG4Z9ZHT7mq66k89zryT2hSJC6G",
-        "baseMint": "3ZLekZYq2qkZiSpnSvabjit34tUkjSwD1JFuW9as9wBG",
+        "name": "FARTCOIN/SOL",
+        "address": "Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
+        "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
         "quoteSymbol": "SOL",
         "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 1173199.5724883282,
-        "volume24hUsd": 40876.2863696733,
-        "feeTier": 0.01,
+        "tvlUsd": 418041.9422817159,
+        "volume24hUsd": 54666.1638891761,
+        "feeTier": 0.0016,
         "feeTierStatus": "live",
         "feeTierSource": "Orca pools API",
-        "liquidityUsd": 1173199.5724883282,
+        "liquidityUsd": 418041.9422817159,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.034841716045783816,
-        "feeApr": 0.12717226356711092,
-        "volToTvl": 0.034841716045783816,
-        "priceUsd": 2.49,
-        "priceRatioVsHl": 1.0029285513700004,
-        "priceChange24h": -0.0113,
+        "score": 0.13076717515664232,
+        "feeApr": 0.07636803029147911,
+        "volToTvl": 0.13076717515664232,
+        "priceUsd": 0.05865,
+        "priceRatioVsHl": 1.0006829434864266,
+        "priceChange24h": 0.006999999999999999,
         "labels": [
           "WP"
         ],
-        "sourceUrl": "https://api.orca.so/v2/solana/pools/AhRKZqCo3UtfyGKBWDG4Z9ZHT7mq66k89zryT2hSJC6G",
-        "pairUrl": "https://dexscreener.com/solana/ahrkzqco3utfygkbwdg4z9zht7mq66k89zryt2hsjc6g",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "sourceUrl": "https://api.orca.so/v2/solana/pools/Tuy6gMupGQN7wCZ8rVP1EuLRYB132VSo9Smy4AJvQgn",
+        "pairUrl": "https://dexscreener.com/solana/tuy6gmupgqn7wcz8rvp1eulryb132vso9smy4ajvqgn",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -2185,38 +1101,82 @@
         "maintenanceMargin": 0.05,
         "leverageAvailable": true,
         "liquidationDistance": 0.26984126984126977,
-        "sigma1d": 0.05392836541559069,
-        "bufferSigmas": 4.4298006520569455,
-        "move2sigma1d": 0.11388814812491832
+        "sigma1d": 0.07248981176921672,
+        "bufferSigmas": 3.2955239150420295,
+        "move2sigma1d": 0.15601601451214098
       },
       "flags": [
+        "reference",
         "dying"
       ],
-      "notes": [],
-      "rank": 31
+      "notes": [
+        "Meme status comes from the config override list; CoinGecko supplied the ATH.",
+        "ATH $2.48 on 2025-01-19: -97.6% below, using the HL mark. Source: CoinGecko."
+      ],
+      "rank": 7
     },
     {
       "token": "PENGU",
       "mint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
+      "meme": {
+        "isMeme": true,
+        "source": "coingecko",
+        "coingeckoId": "pudgy-penguins",
+        "categories": [
+          "BNB Chain Ecosystem",
+          "Solana Ecosystem",
+          "Meme",
+          "Ethereum Ecosystem",
+          "Solana Meme",
+          "Hyperliquid Ecosystem",
+          "Binance HODLer Airdrops",
+          "Airdropped Tokens by NFT Projects",
+          "Abstract Ecosystem",
+          "Made in USA",
+          "HyperEVM Ecosystem",
+          "IP Meme",
+          "Robinhood Ecosystem"
+        ],
+        "fetchedAt": "2026-12-14T10:32:30.409Z"
+      },
+      "ath": {
+        "usd": 0.068447,
+        "date": "2024-12-17T05:05:22.000Z",
+        "ageDays": 727,
+        "belowAth": -0.9531462299297266,
+        "currentPriceUsd": 0.00320632,
+        "source": "coingecko"
+      },
+      "screen": {
+        "dying": true,
+        "status": "yes",
+        "peakLongGone": true,
+        "down90d": true,
+        "freshCrash": false,
+        "reasons": []
+      },
       "hl": {
-        "markPx": 0.003185,
-        "fundingHourly": 0.0000068255,
-        "fundingApr": 0.05979138,
+        "markPx": 0.003207,
+        "fundingHourly": 0.0000125,
+        "fundingApr": 0.1095,
         "fundingTone": "positive",
-        "openInterestUsd": 1535198.1808799999,
-        "dayNtlVlmUsd": 373625.233378,
+        "openInterestUsd": 1550918.714298,
+        "dayNtlVlmUsd": 368796.85679,
         "maxLeverage": 5,
         "szDecimals": 0
       },
       "trend": {
         "flag": "dying",
+        "priceFlag": "falling",
         "samples": 91,
         "historyDays": 91,
-        "change7d": -0.06406112253893637,
-        "change30d": -0.34787059787059793,
-        "drawdown90d": -0.7149377964736419,
-        "vol30d": 0.792769527087952,
-        "lastClose": 0.003185,
+        "change7d": -0.05759623861298857,
+        "change30d": -0.34336609336609336,
+        "change90d": -0.540807560137457,
+        "change90dDays": 90,
+        "drawdown90d": -0.7129687639846057,
+        "vol30d": 0.7938013234888596,
+        "lastClose": 0.003207,
         "high": 0.011173
       },
       "pool": {
@@ -2227,26 +1187,26 @@
         "baseMint": "2zMMhcVQEXDtdE6vsFS7S7D5oUodfJHE8vd1gnBouauv",
         "quoteSymbol": "SOL",
         "quoteMint": "So11111111111111111111111111111111111111112",
-        "tvlUsd": 1753922.4051022325,
-        "volume24hUsd": 31007.1343394493,
+        "tvlUsd": 1762135.847009166,
+        "volume24hUsd": 30257.2059326539,
         "feeTier": 0.003,
         "feeTierStatus": "live",
         "feeTierSource": "Orca pools API",
-        "liquidityUsd": 1753922.4051022325,
+        "liquidityUsd": 1762135.847009166,
         "liquidityBasis": "tvl",
         "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.017678737810320613,
-        "feeApr": 0.01935821790230107,
-        "volToTvl": 0.017678737810320613,
-        "priceUsd": 0.003189,
-        "priceRatioVsHl": 1.0012558869701726,
-        "priceChange24h": -0.026099999999999998,
+        "score": 0.017170756717768826,
+        "feeApr": 0.018801978605956865,
+        "volToTvl": 0.017170756717768826,
+        "priceUsd": 0.003203,
+        "priceRatioVsHl": 0.9987527284066106,
+        "priceChange24h": -0.0173,
         "labels": [
           "WP"
         ],
         "sourceUrl": "https://api.orca.so/v2/solana/pools/FAqh648xeeaTqL7du49sztp9nfj5PjRQrfvaMccyd9cz",
         "pairUrl": "https://dexscreener.com/solana/faqh648xeeatql7du49sztp9nfj5pjrqrfvamccyd9cz",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
+        "fetchedAt": "2026-12-14T10:32:30.409Z",
         "enrichError": null
       },
       "risk": {
@@ -2255,106 +1215,56 @@
         "maintenanceMargin": 0.1,
         "leverageAvailable": true,
         "liquidationDistance": 0.21212121212121193,
-        "sigma1d": 0.04149545355783645,
-        "bufferSigmas": 4.635975176878777,
-        "move2sigma1d": 0.08653192879417415
+        "sigma1d": 0.041549460249784204,
+        "bufferSigmas": 4.6299492578475805,
+        "move2sigma1d": 0.08664929512296671
       },
       "flags": [
         "dying"
       ],
-      "notes": [],
-      "rank": 32
-    },
-    {
-      "token": "CC",
-      "mint": "5myEFeD86Xih2mNgPdSguPpQ45GUYPiwA7oQB7WRYE3i",
-      "hl": {
-        "markPx": 0.071431,
-        "fundingHourly": 0.0000125,
-        "fundingApr": 0.1095,
-        "fundingTone": "positive",
-        "openInterestUsd": 3373503.9809499998,
-        "dayNtlVlmUsd": 664865.6130750006,
-        "maxLeverage": 3,
-        "szDecimals": 0
-      },
-      "trend": {
-        "flag": "falling",
-        "samples": 91,
-        "historyDays": 91,
-        "change7d": 0.017517103762827668,
-        "change30d": -0.07867329160482683,
-        "drawdown90d": -0.5137982701082885,
-        "vol30d": 0.8474623558212732,
-        "lastClose": 0.071389,
-        "high": 0.14683
-      },
-      "pool": {
-        "dex": "raydium",
-        "dexId": "raydium",
-        "name": "CC/USDC",
-        "address": "HPTHBbE5QTdq9wzkmij62MVxGakVrDmXKHy9bJWS7UQV",
-        "baseMint": "5myEFeD86Xih2mNgPdSguPpQ45GUYPiwA7oQB7WRYE3i",
-        "quoteSymbol": "USDC",
-        "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
-        "tvlUsd": 700303577.31,
-        "volume24hUsd": 137910.5495983214,
-        "feeTier": 0.0001,
-        "feeTierStatus": "live",
-        "feeTierSource": "Raydium pools API",
-        "liquidityUsd": 700303577.31,
-        "liquidityBasis": "tvl",
-        "liquidityNote": "Total pool TVL. Free APIs do not expose in-range liquidity in USD.",
-        "score": 0.00019692966602864178,
-        "feeApr": 0.000007187932810045425,
-        "volToTvl": 0.00019692966602864178,
-        "priceUsd": 0.0701,
-        "priceRatioVsHl": 0.9813666335344599,
-        "priceChange24h": null,
-        "labels": [
-          "CLMM"
-        ],
-        "sourceUrl": "https://api-v3.raydium.io/pools/info/ids?ids=HPTHBbE5QTdq9wzkmij62MVxGakVrDmXKHy9bJWS7UQV",
-        "pairUrl": "https://dexscreener.com/solana/hpthbbe5qtdq9wzkmij62mvxgakvrdmxkhy9bjws7uqv",
-        "fetchedAt": "2026-12-14T09:30:49.129Z",
-        "enrichError": null
-      },
-      "risk": {
-        "shortLeverage": 3,
-        "maxLeverage": 3,
-        "maintenanceMargin": 0.16666666666666666,
-        "leverageAvailable": true,
-        "liquidationDistance": 0.1428571428571428,
-        "sigma1d": 0.044358207053151424,
-        "bufferSigmas": 3.010297338314891,
-        "move2sigma1d": 0.09277071802066561
-      },
-      "flags": [],
-      "notes": [],
-      "rank": 33
+      "notes": [
+        "CoinGecko categories include a meme tag (BNB Chain Ecosystem, Solana Ecosystem, Meme, Ethereum Ecosystem, Solana Meme, Hyperliquid Ecosystem, Binance HODLer Airdrops, Airdropped Tokens by NFT Projects, Abstract Ecosystem, Made in USA, HyperEVM Ecosystem, IP Meme, Robinhood Ecosystem).",
+        "ATH $0.0684 on 2024-12-17: -95.3% below, using the HL mark. Source: CoinGecko."
+      ],
+      "rank": 8
     }
   ],
   "excluded": {
     "counts": {
-      "TVL below floor": 20,
-      "no pool above the DexScreener floor": 30,
-      "no token mint trades within 0.8x to 1.25x of the HL mark": 47,
+      "not a meme": 17,
+      "no pool above the DexScreener floor": 29,
+      "TVL below floor": 19,
+      "no token mint trades within 0.8x to 1.25x of the HL mark": 46,
       "no Solana Orca/Raydium CLMM/Meteora DLMM pool": 28,
       "24h volume below floor": 1,
-      "pool below floor on DexScreener": 237
+      "pool below floor on DexScreener": 242
     },
     "samples": [
       {
+        "token": "BTC",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
+        "token": "ETH",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
         "token": "HYPE",
-        "reason": "TVL below floor",
-        "dex": "raydium",
-        "pool": "HMJMEdQZnXmxYmSkV63vSbksyvgS7fgpQwk9ZHMnLRVg",
-        "tvlUsd": 8056.58
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
       },
       {
         "token": "SOL",
         "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.1440062953571741
+        "priceRatio": 1.2099140641374972
       },
       {
         "token": "ZEC",
@@ -2376,6 +1286,13 @@
         "priceRatio": null
       },
       {
+        "token": "NEAR",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
         "token": "INIT",
         "reason": "no Solana Orca/Raydium CLMM/Meteora DLMM pool",
         "priceRatio": null
@@ -2383,7 +1300,7 @@
       {
         "token": "XPL",
         "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.0500671398427008
+        "priceRatio": 1.040367948912878
       },
       {
         "token": "ENA",
@@ -2393,24 +1310,38 @@
         "tvlUsd": 36.59
       },
       {
+        "token": "STRK",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
+        "token": "PUMP",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
         "token": "DOGE",
         "reason": "no token mint trades within 0.8x to 1.25x of the HL mark",
         "priceRatio": null
       },
       {
+        "token": "MON",
+        "reason": "no pool above the DexScreener floor",
+        "priceRatio": 1.0167590214893905
+      },
+      {
         "token": "UNI",
         "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.0089775561097258
+        "priceRatio": 1.0120060030015008
       },
       {
         "token": "AAVE",
         "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.0020091528072328
-      },
-      {
-        "token": "MON",
-        "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.014919300149193
+        "priceRatio": 0.9991874714780227
       },
       {
         "token": "VVV",
@@ -2420,11 +1351,29 @@
         "tvlUsd": 8028.85
       },
       {
+        "token": "LIT",
+        "reason": "not a meme",
+        "source": "override-not-meme",
+        "coingeckoId": null,
+        "categories": []
+      },
+      {
         "token": "LTC",
         "reason": "TVL below floor",
         "dex": "raydium",
         "pool": "3GSt7FahWNpjVcv87b8bjTf1rV6iwJVDBJ1ERWygsL4H",
         "tvlUsd": 7075.25
+      },
+      {
+        "token": "TAO",
+        "reason": "not a meme",
+        "source": "coingecko",
+        "coingeckoId": "forevermoney-wrapped-tao",
+        "categories": [
+          "Wrapped-Tokens",
+          "Base Ecosystem",
+          "Robinhood Ecosystem"
+        ]
       },
       {
         "token": "CFX",
@@ -2437,53 +1386,16 @@
         "priceRatio": null
       },
       {
+        "token": "WLFI",
+        "reason": "no pool above the DexScreener floor",
+        "priceRatio": 0.9801569672738042
+      },
+      {
         "token": "ADA",
         "reason": "TVL below floor",
         "dex": "raydium",
         "pool": "DTivSs4PLwMpihqdDDwNR6mNhXb5CFE9WT7j4atEVbZZ",
         "tvlUsd": 37.44
-      },
-      {
-        "token": "WLFI",
-        "reason": "no pool above the DexScreener floor",
-        "priceRatio": 0.9871277915632755
-      },
-      {
-        "token": "BNB",
-        "reason": "no token mint trades within 0.8x to 1.25x of the HL mark",
-        "priceRatio": null
-      },
-      {
-        "token": "PONS",
-        "reason": "no token mint trades within 0.8x to 1.25x of the HL mark",
-        "priceRatio": null
-      },
-      {
-        "token": "WLD",
-        "reason": "TVL below floor",
-        "dex": "raydium",
-        "pool": "BkErNSaHRZKFdRHXbZYgkS22HPx3ETcno999jVhScS3r",
-        "tvlUsd": 25.44
-      },
-      {
-        "token": "ETC",
-        "reason": "no token mint trades within 0.8x to 1.25x of the HL mark",
-        "priceRatio": null
-      },
-      {
-        "token": "SUI",
-        "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.003115698595325
-      },
-      {
-        "token": "TAO",
-        "reason": "no pool above the DexScreener floor",
-        "priceRatio": 1.0084334097962488
-      },
-      {
-        "token": "TRX",
-        "reason": "no pool above the DexScreener floor",
-        "priceRatio": 0.9952146223869319
       }
     ]
   },

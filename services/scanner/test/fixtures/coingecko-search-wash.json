@@ -1,0 +1,10 @@
+{
+  "coins": [
+    {
+      "id": "wash-token",
+      "name": "Wash Token",
+      "symbol": "WASH",
+      "market_cap_rank": 500
+    }
+  ]
+}

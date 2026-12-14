@@ -2,7 +2,8 @@
   "hyperliquid": {
     "metaAndAssetCtxs": "hyperliquid-meta.json",
     "candleSnapshot:FARTCOIN": "hyperliquid-candles-fartcoin.json",
-    "candleSnapshot:DYING": "hyperliquid-candles-dying.json"
+    "candleSnapshot:DYING": "hyperliquid-candles-dying.json",
+    "candleSnapshot:WASH": "hyperliquid-candles-wash.json"
   },
   "get": [
     {
@@ -26,8 +27,36 @@
       "file": "dexscreener-mismatch.json"
     },
     {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=BTC",
+      "file": "dexscreener-btc.json"
+    },
+    {
+      "prefix": "https://api.dexscreener.com/latest/dex/search?q=WBTC",
+      "file": "dexscreener-btc.json"
+    },
+    {
       "prefix": "https://api.dexscreener.com/latest/dex/search?q=NOPOOL",
       "file": "dexscreener-nopool.json"
+    },
+    {
+      "prefix": "https://api.coingecko.com/api/v3/search?query=DYING",
+      "file": "coingecko-search-dying.json"
+    },
+    {
+      "prefix": "https://api.coingecko.com/api/v3/search?query=WASH",
+      "file": "coingecko-search-wash.json"
+    },
+    {
+      "prefix": "https://api.coingecko.com/api/v3/coins/fartcoin",
+      "file": "coingecko-coin-fartcoin.json"
+    },
+    {
+      "prefix": "https://api.coingecko.com/api/v3/coins/dying-token",
+      "file": "coingecko-coin-dying-token.json"
+    },
+    {
+      "prefix": "https://api.coingecko.com/api/v3/coins/wash-token",
+      "file": "coingecko-coin-wash-token.json"
     },
     {
       "prefix": "https://api.orca.so/v2/solana/pools/OrcaFartSol111111111111111111111111111111",

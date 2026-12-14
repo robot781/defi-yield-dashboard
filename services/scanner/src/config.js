@@ -4,7 +4,7 @@ const fs = require("fs");
 
 function loadConfig(file) {
   const cfg = JSON.parse(fs.readFileSync(file, "utf8"));
-  const required = ["schema", "hyperliquid", "dexscreener", "orca", "raydium", "meteora", "universe", "filters", "trend", "risk", "http", "throttle", "cache"];
+  const required = ["schema", "hyperliquid", "dexscreener", "orca", "raydium", "meteora", "coingecko", "universe", "filters", "meme", "trend", "risk", "http", "throttle", "cache"];
   required.forEach((key) => {
     if (cfg[key] === undefined) throw new Error("config: missing " + key);
   });

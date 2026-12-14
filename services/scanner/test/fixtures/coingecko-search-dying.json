@@ -1,0 +1,16 @@
+{
+  "coins": [
+    {
+      "id": "dying-other",
+      "name": "Dying (copy)",
+      "symbol": "DYING",
+      "market_cap_rank": 9999
+    },
+    {
+      "id": "dying-token",
+      "name": "Dying Token",
+      "symbol": "DYING",
+      "market_cap_rank": 400
+    }
+  ]
+}

@@ -194,4 +194,55 @@ ok("freshness uses explicit now and separates fresh, stale and old", () => {
   assert.strictEqual(M.freshness("not a date", t), "missing");
 });
 
+ok("the dying filter follows row.screen, not the raw candle flag", () => {
+  const screenedDying = row({ rank: 1 });
+  screenedDying.screen = { dying: true, status: "yes", reasons: [] };
+  screenedDying.trend = Object.assign({}, screenedDying.trend, { flag: "flat" });
+
+  const flaggedButNotScreened = row({ rank: 2, token: "MILD" });
+  flaggedButNotScreened.screen = { dying: false, status: "no", reasons: ["90d -5.0%"] };
+  flaggedButNotScreened.trend = Object.assign({}, flaggedButNotScreened.trend, { flag: "dying" });
+
+  assert.deepStrictEqual(M.applyFilters([screenedDying, flaggedButNotScreened], { dyingOnly: true }).map((r) => r.rank), [1]);
+  assert.strictEqual(M.isDying(screenedDying), true);
+  assert.strictEqual(M.isDying(flaggedButNotScreened), false);
+  assert.strictEqual(M.summary([screenedDying, flaggedButNotScreened]).dying, 1);
+});
+
+ok("ATH age and discount sort, and the date formats as an ISO day", () => {
+  const shallow = row({ rank: 1 });
+  shallow.ath = { usd: 10, date: "2025-06-01T00:00:00.000Z", ageDays: 200, belowAth: -0.8 };
+  const deep = row({ rank: 2, token: "DEEPER" });
+  deep.ath = { usd: 10, date: "2024-01-01T00:00:00.000Z", ageDays: 900, belowAth: -0.95 };
+  assert.deepStrictEqual(M.sortRows([shallow, deep], "athAge", "desc").map((r) => r.rank), [2, 1]);
+  assert.deepStrictEqual(M.sortRows([shallow, deep], "belowAth", "asc").map((r) => r.rank), [2, 1]);
+  assert.strictEqual(M.formatAthDate("2025-01-19T12:41:07.000Z"), "2025-01-19");
+  assert.strictEqual(M.formatAthDate(null), "n/a");
+  assert.strictEqual(M.formatAthDate("not a date"), "n/a");
+});
+
+ok("why names the meme source, the ATH and the dying-screen verdict", () => {
+  const r = row();
+  r.meme = { isMeme: true, source: "coingecko", categories: ["Meme", "Solana Meme"] };
+  r.ath = { usd: 2.5, date: "2025-01-19T12:41:07.000Z", ageDays: 600, belowAth: -0.976 };
+  r.screen = { dying: true, status: "yes", reasons: [] };
+  r.trend = Object.assign({}, r.trend, { change90d: -0.5 });
+  const text = M.why(r);
+  assert.ok(text.indexOf("CoinGecko classifies it as a meme") >= 0, text);
+  assert.ok(text.indexOf("$2.50") >= 0, text);
+  assert.ok(text.indexOf("-97.6%") >= 0, text);
+  assert.ok(text.indexOf("passes the dying screen") >= 0, text);
+  assert.ok(text.indexOf("50.0% over 90d") >= 0, text);
+  assert.ok(!/NaN|undefined/.test(text), text);
+
+  const blocked = row({ rank: 2, token: "BLOCKED" });
+  blocked.meme = { isMeme: true, source: "override", categories: [] };
+  blocked.ath = { usd: 3, date: "2026-11-01T00:00:00.000Z", ageDays: 43, belowAth: -0.4 };
+  blocked.screen = { dying: false, status: "no", reasons: ["ATH 43d ago (< 180d)", "-40.0% below ATH"] };
+  const blockedText = M.why(blocked);
+  assert.ok(blockedText.indexOf("config override list") >= 0, blockedText);
+  assert.ok(blockedText.indexOf("outside the dying screen") >= 0, blockedText);
+  assert.ok(!/NaN|undefined/.test(blockedText), blockedText);
+});
+
 console.log("\n" + n + " scanner model checks passed");

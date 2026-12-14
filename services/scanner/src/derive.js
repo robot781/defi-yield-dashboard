@@ -68,6 +68,10 @@ function computeTrend(candles, thresholds) {
   const high = Math.max.apply(null, rows.map((r) => r.h));
   const change7d = closes.length >= 8 ? last / closes[closes.length - 8] - 1 : null;
   const change30d = closes.length >= 31 ? last / closes[closes.length - 31] - 1 : null;
+  // The candle window is 90 daily rows. A shorter history gets no 90d change,
+  // because a "90d" number from 20 rows would be a made-up label.
+  const change90d = closes.length >= 90 ? last / closes[closes.length - 90] - 1 : null;
+  const change90dDays = closes.length >= 90 ? 90 : closes.length;
   const drawdown90d = high > 0 ? last / high - 1 : null;
   let vol30d = null;
   if (closes.length >= 31) {
@@ -77,34 +81,108 @@ function computeTrend(candles, thresholds) {
       vol30d = null;
     }
   }
+  const priceFlag = classifyTrend(change7d, change30d, t);
   return {
-    flag: classifyTrend(change7d, change30d, drawdown90d, t),
+    flag: priceFlag,
+    priceFlag,
     samples: rows.length,
     historyDays: rows.length,
     lastClose: last,
     high,
     change7d,
     change30d,
+    change90d,
+    change90dDays,
     drawdown90d,
     vol30d
   };
 }
 
-/* "Dying" is the strategy's sweet spot: down over 30 days, at least 20% below
-   the 90-day high, but not a 40%+ one-week crash. A crash is its own flag. */
-function classifyTrend(change7d, change30d, drawdown90d, thresholds) {
+/* The candle tag on its own. "Dying" is not decided here: it needs the meme
+   classification and the all-time high, which live in the collector. */
+function classifyTrend(change7d, change30d, thresholds) {
   const t = thresholds || {};
-  const dying30d = t.dying30d === undefined ? -0.10 : t.dying30d;
   const crash7d = t.crash7d === undefined ? -0.40 : t.crash7d;
-  const dyingDrawdown = t.dyingDrawdown90d === undefined ? -0.20 : t.dyingDrawdown90d;
   const falling30d = t.falling30d === undefined ? -0.05 : t.falling30d;
   const up30d = t.up30d === undefined ? 0.10 : t.up30d;
-  if (change7d === null || change30d === null || drawdown90d === null) return "unknown";
+  if (change7d === null || change30d === null) return "unknown";
   if (change7d <= crash7d) return "crash";
-  if (change30d <= dying30d && drawdown90d <= dyingDrawdown) return "dying";
   if (change30d <= falling30d) return "falling";
   if (change30d >= up30d) return "up";
   return "flat";
+}
+
+function pctText(value) {
+  return (Number(value) * 100).toFixed(1) + "%";
+}
+
+/* The owner's dying screen, all three parts:
+     1. only meme tokens count;
+     2. the peak is long gone: ATH at least athMinAgeDays ago and the token at
+        least athBelow (75%) below that ATH;
+     3. still dying: down at least dying90d over 90 days, and not a fresh
+        crash7d one-week collapse.
+   status "no" is a known fail (the token can still be ranked, not dying).
+   status "unknown" means a required input is missing, and the collector
+   excludes it rather than guessing. */
+function classifyDying(input, thresholds) {
+  const i = input || {};
+  const t = thresholds || {};
+  const athMinAgeDays = t.athMinAgeDays === undefined ? 180 : t.athMinAgeDays;
+  const athBelow = t.athBelow === undefined ? -0.75 : t.athBelow;
+  const dying90d = t.dying90d === undefined ? -0.30 : t.dying90d;
+  const crash7d = t.crash7d === undefined ? -0.40 : t.crash7d;
+  const has = (v) => v !== null && v !== undefined && Number.isFinite(Number(v));
+  const reasons = [];
+  if (i.isMeme !== true) {
+    return {
+      status: "no",
+      dying: false,
+      peakLongGone: null,
+      down90d: null,
+      freshCrash: null,
+      reasons: ["not a meme"]
+    };
+  }
+  let unknown = 0;
+  let peakLongGone = null;
+  if (!has(i.athAgeDays) || !has(i.belowAth)) {
+    unknown += 1;
+    reasons.push("all-time high data unknown");
+  } else {
+    const ageDays = Number(i.athAgeDays);
+    const below = Number(i.belowAth);
+    const ageOk = ageDays >= athMinAgeDays;
+    const deepOk = below <= athBelow;
+    peakLongGone = ageOk && deepOk;
+    if (!ageOk) reasons.push("ATH " + Math.round(ageDays) + "d ago (< " + Math.round(athMinAgeDays) + "d)");
+    if (!deepOk) reasons.push(pctText(below) + " below ATH (not at or beyond " + pctText(athBelow) + ")");
+  }
+  let down90d = null;
+  if (!has(i.change90d)) {
+    unknown += 1;
+    reasons.push("90d change unknown");
+  } else {
+    down90d = Number(i.change90d) <= dying90d;
+    if (!down90d) reasons.push("90d " + pctText(i.change90d) + " (not at or beyond " + pctText(dying90d) + ")");
+  }
+  let freshCrash = null;
+  if (!has(i.change7d)) {
+    unknown += 1;
+    reasons.push("7d change unknown");
+  } else {
+    freshCrash = Number(i.change7d) <= crash7d;
+    if (freshCrash) reasons.push("fresh 7d crash " + pctText(i.change7d));
+  }
+  const status = unknown ? "unknown" : (peakLongGone && down90d && !freshCrash ? "yes" : "no");
+  return {
+    status,
+    dying: status === "yes" ? true : status === "no" ? false : null,
+    peakLongGone,
+    down90d,
+    freshCrash,
+    reasons
+  };
 }
 
 /* The key screen: 24h volume against the money locked in the pool. The peer
@@ -200,6 +278,7 @@ module.exports = {
   annualizedVol,
   computeTrend,
   classifyTrend,
+  classifyDying,
   scorePool,
   feeApr,
   volToTvl,

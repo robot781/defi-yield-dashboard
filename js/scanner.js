@@ -38,6 +38,9 @@
     if (key === "drawdown") return "drawdown";
     if (key === "change7d") return "7d change";
     if (key === "change30d") return "30d change";
+    if (key === "change90d") return "90d change";
+    if (key === "belowAth") return "% below ATH";
+    if (key === "athAge") return "ATH age";
     return String(key);
   }
 
@@ -46,6 +49,22 @@
     if (dex === "raydium") return "Raydium CLMM";
     if (dex === "meteora") return "Meteora DLMM";
     return String(dex || "DEX");
+  }
+
+  function memeSourceLabel(row) {
+    var meme = row.meme || {};
+    if (meme.source === "override") return "Config override";
+    if (meme.source === "coingecko") return "CoinGecko category";
+    if (meme.source === "override-not-meme") return "Config override (not meme)";
+    return "Unknown";
+  }
+
+  function screenLabel(row) {
+    var s = row.screen;
+    if (!s) return "Unknown";
+    if (s.status === "yes") return "Dying";
+    if (s.status === "no") return "Not dying";
+    return "Unknown";
   }
 
   function toneClass(n) {
@@ -100,7 +119,7 @@
       '<div class="identity-main">' +
         '<div class="eyebrow">Pool scanner / Hyperliquid listed</div>' +
         '<h1 id="scanner-title">Where the next hedge lives</h1>' +
-        '<p class="identity-sub">Solana Orca, Raydium CLMM and Meteora DLMM pools for tokens with a Hyperliquid perp. ' +
+        '<p class="identity-sub">Solana Orca, Raydium CLMM and Meteora DLMM pools for meme tokens with a Hyperliquid perp. ' +
           "Sorted by " + esc(sortLabelOf(state.sortKey)) + (state.sortDir === "asc" ? " low to high" : " high to low") +
           ". Snapshot " + esc(at) + ".</p>" +
       "</div>" +
@@ -131,9 +150,9 @@
         '<div class="yd-tile-sub">' + bestSub + "</div>" +
       "</div>" +
       '<div class="yd-tile">' +
-        '<div class="yd-tile-label">Dying tokens</div>' +
+        '<div class="yd-tile-label">Dying meme tokens</div>' +
         '<div class="yd-tile-value">' + summary.dyingTokens + "</div>" +
-        '<div class="yd-tile-sub">' + summary.dying + " rows down 30d, not a 7d crash</div>" +
+        '<div class="yd-tile-sub">' + summary.dying + " rows: ATH 6m+ old, 75%+ below, down 90d</div>" +
       "</div>" +
       '<div class="yd-tile">' +
         '<div class="yd-tile-label">HL universe</div>' +
@@ -147,6 +166,7 @@
     var chips = [
       { key: "hl", label: "HL listed", on: true, fixed: true },
       { key: "solana", label: "Solana only", on: true, fixed: true },
+      { key: "meme", label: "Memes only", on: true, fixed: true },
       { key: "dying", label: "Dying only", on: state.dyingOnly, fixed: false }
     ].map(function (chip) {
       var cls = "scanner-chip" + (chip.on ? " is-on" : "");
@@ -196,6 +216,9 @@
           refStat("24h volume", M.fmtUsd(ref.pool.volume24hUsd)) +
           refStat("Vol / TVL", M.fmtX(ref.pool.score)) +
           refStat("Implied fee APR", M.fmtPct(ref.pool.feeApr)) +
+          refStat("ATH date", ref.ath ? M.formatAthDate(ref.ath.date) : "n/a") +
+          refStat("% below ATH", ref.ath ? M.fmtPct(ref.ath.belowAth, { sign: true }) : "n/a", toneClass(ref.ath && ref.ath.belowAth)) +
+          refStat("90d price", M.fmtPct(t.change90d, { sign: true }), toneClass(t.change90d)) +
           refStat("30d price", M.fmtPct(t.change30d, { sign: true }), toneClass(t.change30d)) +
           refStat("HL funding", M.fmtPct(ref.hl.fundingApr, { sign: true }), M.fundingTone(ref.hl.fundingApr)) +
           refStat("HL OI", M.fmtUsd(ref.hl.openInterestUsd)) +
@@ -233,8 +256,11 @@
     var liquidityBasis = '<span class="scanner-basis" title="' + esc(row.pool.liquidityNote) + '">TVL</span>';
     var change7 = row.trend ? M.fmtPct(t.change7d, { sign: true }) : "n/a";
     var change30 = row.trend ? M.fmtPct(t.change30d, { sign: true }) : "n/a";
+    var change90 = row.trend ? M.fmtPct(t.change90d, { sign: true }) : "n/a";
     var drawdown = row.trend ? M.fmtPct(t.drawdown90d, { sign: true }) : "n/a";
     var vol30 = row.trend ? M.fmtPct(t.vol30d) : "n/a";
+    var athDate = row.ath ? M.formatAthDate(row.ath.date) : "n/a";
+    var belowAth = row.ath ? M.fmtPct(row.ath.belowAth, { sign: true }) : "n/a";
     var funding = M.fmtPct(row.hl.fundingApr, { sign: true });
     var fundingTone = M.fundingTone(row.hl.fundingApr);
     var strongNegativeFunding = isFinite(row.hl.fundingApr) && row.hl.fundingApr <= -0.15;
@@ -254,8 +280,11 @@
       cell("Vol / liq", M.fmtX(row.pool.score), "blue") +
       cell("Score", scoreBar(row, maxScore)) +
       cell("Fee APR", M.fmtPct(row.pool.feeApr)) +
+      cell("ATH date", athDate) +
+      cell("Below ATH", belowAth, toneClass(row.ath && row.ath.belowAth)) +
       cell("7d", change7, toneClass(t.change7d)) +
       cell("30d", change30, toneClass(t.change30d)) +
+      cell("90d", change90, toneClass(t.change90d)) +
       cell("Drawdown 90d", drawdown, toneClass(t.drawdown90d)) +
       cell("HL funding", fundingCell, fundingTone) +
       cell("HL OI", M.fmtUsd(row.hl.openInterestUsd)) +
@@ -275,7 +304,7 @@
       '<a class="blue" href="https://app.hyperliquid.xyz/trade/' + encodeURIComponent(row.token) + '" target="_blank" rel="noopener">Hyperliquid ' + esc(row.token) + "</a>"
     ].filter(Boolean).join(" / ");
 
-    var detail = '<tr class="scanner-detail-row"><td colspan="15">' +
+    var detail = '<tr class="scanner-detail-row"><td colspan="18">' +
       '<div class="scanner-detail">' +
         '<p class="scanner-why">' + esc(M.why(row)) + "</p>" +
         '<div class="scanner-detail-grid">' +
@@ -289,6 +318,17 @@
           '<div><span>2 sigma day</span><b>' + M.fmtPct(risk.move2sigma1d, { sign: true }) + "</b><small>30d realised volatility</small></div>" +
           '<div><span>HL open interest</span><b>' + M.fmtUsd(row.hl.openInterestUsd) + "</b><small>" +
             (row.pool.tvlUsd > 0 ? M.fmtNum(row.hl.openInterestUsd / row.pool.tvlUsd, 1) + "x pool TVL" : "no TVL") + "</small></div>" +
+          '<div><span>All-time high</span><b>' + (row.ath ? M.fmtUsd(row.ath.usd) : "n/a") + "</b><small>" +
+            (row.ath
+              ? M.formatAthDate(row.ath.date) + " / " + M.fmtPct(row.ath.belowAth, { sign: true }) + " below / " +
+                Math.round(row.ath.ageDays) + "d old (CoinGecko)"
+              : "unavailable; the peak test is unknown") + "</small></div>" +
+          '<div><span>Meme source</span><b>' + esc(memeSourceLabel(row)) + "</b><small>" +
+            esc(row.meme && row.meme.categories && row.meme.categories.length ? row.meme.categories.join(", ") : "no categories sourced") +
+            "</small></div>" +
+          '<div><span>Dying screen</span><b>' + esc(screenLabel(row)) + "</b><small>" +
+            esc(row.screen && row.screen.reasons && row.screen.reasons.length ? row.screen.reasons.join("; ") : "all conditions met") +
+            "</small></div>" +
           '<div><span>Token mint</span><b class="scanner-mint">' + esc(row.mint) + "</b><small>" +
             (isFinite(row.pool.priceRatioVsHl)
               ? "pool price " + M.fmtNum(row.pool.priceRatioVsHl, 2) + "x HL mark (0.8x to 1.25x band)"
@@ -319,8 +359,11 @@
       '<th class="num"' + sortAttrs("score") + ">Vol / liq</th>" +
       '<th class="num"' + sortAttrs("score") + ">Score" + sortMark("score") + "</th>" +
       '<th class="num"' + sortAttrs("feeApr") + ">Fee APR" + sortMark("feeApr") + "</th>" +
+      '<th class="num"' + sortAttrs("athAge") + ">ATH date" + sortMark("athAge") + "</th>" +
+      '<th class="num"' + sortAttrs("belowAth") + ">Below ATH" + sortMark("belowAth") + "</th>" +
       '<th class="num"' + sortAttrs("change7d") + ">7d" + sortMark("change7d") + "</th>" +
       '<th class="num"' + sortAttrs("change30d") + ">30d" + sortMark("change30d") + "</th>" +
+      '<th class="num"' + sortAttrs("change90d") + ">90d" + sortMark("change90d") + "</th>" +
       '<th class="num"' + sortAttrs("drawdown") + ">DD 90d" + sortMark("drawdown") + "</th>" +
       '<th class="num"' + sortAttrs("funding") + ">HL funding" + sortMark("funding") + "</th>" +
       '<th class="num"' + sortAttrs("oi") + ">HL OI" + sortMark("oi") + "</th>" +
@@ -330,7 +373,7 @@
 
     var body;
     if (!filtered.length) {
-      body = '<tbody><tr><td colspan="15"><div class="scanner-empty-row">No rows match these filters. ' +
+      body = '<tbody><tr><td colspan="18"><div class="scanner-empty-row">No rows match these filters. ' +
         '<button type="button" class="scanner-reset" data-reset>Reset filters</button></div></td></tr></tbody>';
     } else {
       body = "<tbody>" + filtered.map(function (row, index) {
@@ -358,12 +401,17 @@
     var warnings = snapshot && snapshot.warnings ? snapshot.warnings.length : 0;
     var errors = snapshot && snapshot.errors ? snapshot.errors.length : 0;
     return '<div class="panel-foot scanner-foot">' +
-      "<p><b>Screen.</b> Hyperliquid listed only. Solana only. TVL at or above the selected floor. 24h volume at least $10k. " +
-        "Volume / TVL above 50x is treated as wash-looking and excluded. The fee APR is pool-wide and before IL; our concentrated share and LVR are not modelled here.</p>" +
+      "<p><b>Screen.</b> Hyperliquid listed only. Solana only. Meme tokens only: CoinGecko categories plus the config override list. " +
+        "TVL at or above the selected floor. 24h volume at least $10k. " +
+        "Volume / TVL above 50x is treated as wash-looking and excluded. " +
+        "<b>Dying</b> means the token is a meme, its all-time high is at least six months old and the price is at least 75% below it, " +
+        "the 90d change is at least -30%, and it is not a 40%+ 7d crash. ATH and ATH date are CoinGecko; the discount uses the HL mark. " +
+        "The fee APR is pool-wide and before IL; our concentrated share and LVR are not modelled here.</p>" +
       "<p><b>Excluded this refresh.</b> " + excluded + ". Errors " + errors + ", warnings " + warnings + ".</p>" +
       '<p><b>Refresh.</b> <code>node services/scanner/scan.js</code> writes <code>js/scanner-data.js</code> and <code>data/scanner-snapshot.json</code>. ' +
         'Sources: <a class="blue" href="' + esc((snapshot.sources && snapshot.sources.hyperliquid) || "") + '" target="_blank" rel="noopener">Hyperliquid</a> / ' +
         '<a class="blue" href="' + esc((snapshot.sources && snapshot.sources.dexscreener) || "") + '" target="_blank" rel="noopener">DexScreener</a> / ' +
+        '<a class="blue" href="' + esc((snapshot.sources && snapshot.sources.coingecko) || "") + '" target="_blank" rel="noopener">CoinGecko</a> / ' +
         '<a class="blue" href="' + esc((snapshot.sources && snapshot.sources.orca) || "") + '" target="_blank" rel="noopener">Orca</a> / ' +
         '<a class="blue" href="' + esc((snapshot.sources && snapshot.sources.raydium) || "") + '" target="_blank" rel="noopener">Raydium</a> / ' +
         '<a class="blue" href="' + esc((snapshot.sources && snapshot.sources.meteora) || "") + '" target="_blank" rel="noopener">Meteora</a>.</p>' +

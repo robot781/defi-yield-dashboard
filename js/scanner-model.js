@@ -19,7 +19,8 @@
     if (abs >= 1e9) body = (n / 1e9).toFixed(2) + "B";
     else if (abs >= 1e6) body = (n / 1e6).toFixed(2) + "M";
     else if (abs >= 1e3) body = (n / 1e3).toFixed(1) + "k";
-    else body = n.toFixed(0);
+    else if (abs >= 1) body = n.toFixed(2);
+    else body = n.toFixed(4);
     return (n < 0 ? "-$" : "$") + body;
   }
 
@@ -80,11 +81,22 @@
     if (key === "volume") return row.pool && finite(row.pool.volume24hUsd) ? row.pool.volume24hUsd : null;
     if (key === "change7d") return row.trend && finite(row.trend.change7d) ? row.trend.change7d : null;
     if (key === "change30d") return row.trend && finite(row.trend.change30d) ? row.trend.change30d : null;
+    if (key === "change90d") return row.trend && finite(row.trend.change90d) ? row.trend.change90d : null;
     if (key === "drawdown") return row.trend && finite(row.trend.drawdown90d) ? row.trend.drawdown90d : null;
+    if (key === "belowAth") return row.ath && finite(row.ath.belowAth) ? row.ath.belowAth : null;
+    if (key === "athAge") return row.ath && finite(row.ath.ageDays) ? row.ath.ageDays : null;
     if (key === "funding") return row.hl && finite(row.hl.fundingApr) ? row.hl.fundingApr : null;
     if (key === "oi") return row.hl && finite(row.hl.openInterestUsd) ? row.hl.openInterestUsd : null;
     if (key === "vol30d") return row.trend && finite(row.trend.vol30d) ? row.trend.vol30d : null;
     return null;
+  }
+
+  /* The full dying screen lives in row.screen; the old trend flag is the
+     fallback for an older snapshot. */
+  function isDying(row) {
+    if (!row) return false;
+    if (row.screen) return row.screen.dying === true;
+    return !!(row.trend && row.trend.flag === "dying");
   }
 
   function sortRows(rows, key, dir) {
@@ -108,7 +120,7 @@
     var list = (rows || []).filter(function (row) {
       if (!row || !row.pool || !finite(row.pool.tvlUsd)) return false;
       if (row.pool.tvlUsd < minTvl) return false;
-      if (opts.dyingOnly && !(row.trend && row.trend.flag === "dying")) return false;
+      if (opts.dyingOnly && !isDying(row)) return false;
       return true;
     });
     return sortRows(list, opts.sortKey || "score", opts.sortDir || "desc");
@@ -129,7 +141,7 @@
     list.forEach(function (row) {
       if (!row) return;
       tokens[row.token] = true;
-      if (row.trend && row.trend.flag === "dying") {
+      if (isDying(row)) {
         dying += 1;
         dyingTokens[row.token] = true;
       }
@@ -152,14 +164,49 @@
     }
     var highLabel = t.samples && t.samples < 90 ? " from its " + t.samples + "-day high" : " from its 90d high";
     var head = row.token + " is " + fmtPct(t.drawdown90d, { sign: true }) +
-      highLabel + ", " + fmtPct(t.change30d, { sign: true }) + " over 30d and " +
-      fmtPct(t.change7d, { sign: true }) + " over 7d";
-    if (t.flag === "dying") return head + ", a slow bleed rather than a crash.";
+      highLabel + ", " + fmtPct(t.change30d, { sign: true }) + " over 30d";
+    if (finite(t.change90d)) head += ", " + fmtPct(t.change90d, { sign: true }) + " over 90d";
+    head += " and " + fmtPct(t.change7d, { sign: true }) + " over 7d";
+    if (t.flag === "dying") return head + ", a slow bleed that passes the dying screen.";
     if (t.flag === "crash") return head + ", a 7d crash outside the dying screen.";
-    if (t.flag === "falling") return head + ", falling but not deep enough for the dying screen.";
+    if (t.flag === "falling") return head + ", falling.";
     if (t.flag === "up") return head + ", still rising.";
     if (t.flag === "flat") return head + ", flat over 30d.";
     return head + ".";
+  }
+
+  function memeSentence(row) {
+    var meme = row.meme || {};
+    if (meme.isMeme === true && meme.source === "override") {
+      return "Meme status comes from the config override list.";
+    }
+    if (meme.isMeme === true && meme.source === "coingecko") {
+      var cats = Array.isArray(meme.categories) && meme.categories.length
+        ? " (" + meme.categories.join(", ") + ")"
+        : "";
+      return "CoinGecko classifies it as a meme" + cats + ".";
+    }
+    if (meme.isMeme === false) return "It is not a meme, so it is not a dying candidate.";
+    return "Meme status is unknown; CoinGecko did not answer or had no matching coin.";
+  }
+
+  function athSentence(row) {
+    if (!row.ath) return "The all-time high is unavailable, so the peak test is unknown.";
+    var age = finite(row.ath.ageDays) ? Math.round(row.ath.ageDays) + " days ago" : "at an unknown date";
+    return "All-time high " + fmtUsd(row.ath.usd) + " (" + age + "), " +
+      fmtPct(row.ath.belowAth, { sign: true }) + " from it on the HL mark.";
+  }
+
+  function screenSentence(row) {
+    var screen = row.screen;
+    if (!screen) return "";
+    if (screen.status === "yes") {
+      return "It passes the dying screen: old deep peak, down over 90d, no fresh 7d crash.";
+    }
+    if (screen.status === "unknown") {
+      return "The dying screen is unknown: " + (screen.reasons || []).join("; ") + ".";
+    }
+    return "It is a meme but outside the dying screen: " + (screen.reasons || []).join("; ") + ".";
   }
 
   function fundingSentence(row) {
@@ -202,7 +249,11 @@
     } else {
       parts.push("The fee tier was not sourced, so the implied fee APR is not computed.");
     }
+    parts.push(memeSentence(row));
+    parts.push(athSentence(row));
     parts.push(trendSentence(row));
+    var screenText = screenSentence(row);
+    if (screenText) parts.push(screenText);
     parts.push(fundingSentence(row));
     parts.push(riskSentence(row));
     if (row.hl && finite(row.hl.openInterestUsd) && row.pool.tvlUsd > 0) {
@@ -212,6 +263,13 @@
     }
     parts.push("Liquidity basis is total TVL; in-range USD is not available from the free APIs.");
     return parts.join(" ");
+  }
+
+  function formatAthDate(iso) {
+    if (!iso) return "n/a";
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return "n/a";
+    return d.toISOString().slice(0, 10);
   }
 
   function formatSnapshotTime(iso) {
@@ -244,7 +302,9 @@
     applyFilters: applyFilters,
     referenceRows: referenceRows,
     summary: summary,
+    isDying: isDying,
     why: why,
+    formatAthDate: formatAthDate,
     formatSnapshotTime: formatSnapshotTime,
     freshness: freshness
   };

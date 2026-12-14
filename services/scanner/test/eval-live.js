@@ -36,6 +36,7 @@ async function main() {
   const throttle = (url) => {
     if (url.indexOf("dexscreener") >= 0) return cfg.throttle.dexscreenerMs;
     if (url.indexOf("hyperliquid") >= 0) return cfg.throttle.hyperliquidMs;
+    if (url.indexOf("api.coingecko.com") >= 0) return cfg.throttle.coingeckoMs;
     return cfg.throttle.poolApiMs;
   };
   const http = createHttp(Object.assign({}, cfg.http, { throttle }));
@@ -66,6 +67,12 @@ async function main() {
   if (!fart) fail("FARTCOIN reference row missing");
   if (fart && fart.mint !== cfg.universe.knownMints.FARTCOIN) fail("FARTCOIN mint is not the pinned mint");
   if (fart && !(fart.pool.tvlUsd > 0 && fart.pool.volume24hUsd > 0 && fart.pool.score > 0)) fail("FARTCOIN row has no usable pool numbers");
+  if (fart && !fart.ath) fail("FARTCOIN has no ATH from CoinGecko");
+
+  const nonMeme = snapshot.rows.filter((row) => !row.meme || row.meme.isMeme !== true);
+  if (nonMeme.length) fail(nonMeme.length + " ranked rows are not classified as memes");
+  const unknownScreen = snapshot.rows.filter((row) => !row.screen || row.screen.status === "unknown");
+  if (unknownScreen.length) fail(unknownScreen.length + " ranked rows have an unknown dying screen");
 
   let arithmeticBad = 0;
   let feeMissing = 0;
@@ -99,6 +106,8 @@ async function main() {
       "TVL " + fmtUsd(r.pool.tvlUsd) + "  " +
       "vol " + fmtUsd(r.pool.volume24hUsd) + "  " +
       "fund " + fmtPct(r.hl.fundingApr) + "  " +
+      "ATH " + (r.ath ? r.ath.date.slice(0, 10) + " " + fmtPct(r.ath.belowAth) : "n/a") + "  " +
+      "90d " + (r.trend && Number.isFinite(r.trend.change90d) ? fmtPct(r.trend.change90d) : "n/a") + "  " +
       "trend " + (r.trend ? r.trend.flag : "unknown"));
   });
   if (fart) {

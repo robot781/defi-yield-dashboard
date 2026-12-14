@@ -16,6 +16,7 @@ const ds = require("./sources/dexscreener");
 const orca = require("./sources/orca");
 const raydium = require("./sources/raydium");
 const meteora = require("./sources/meteora");
+const coingecko = require("./sources/coingecko");
 const derive = require("./derive");
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -38,6 +39,15 @@ function pickUsd(primary, fallback) {
   return f === null ? 0 : f;
 }
 
+function fmtUsd(n) {
+  if (!Number.isFinite(n)) return "n/a";
+  const abs = Math.abs(n);
+  if (abs >= 1e6) return "$" + (n / 1e6).toFixed(2) + "M";
+  if (abs >= 1e3) return "$" + (n / 1e3).toFixed(1) + "k";
+  if (abs >= 1) return "$" + n.toFixed(2);
+  return "$" + n.toFixed(4);
+}
+
 function poolSourceName(dex) {
   if (dex === "orca") return orca.SOURCE;
   if (dex === "raydium") return raydium.SOURCE;
@@ -51,6 +61,7 @@ function emptySnapshot(cfg, nowIso, errors) {
     generatedAt: nowIso,
     universe: { hlPerps: 0, delisted: 0, eligible: 0, tokensWithPools: 0, rows: 0, excluded: 0 },
     thresholds: thresholdsOf(cfg),
+    tokens: {},
     rows: [],
     excluded: { counts: {}, samples: [] },
     errors,
@@ -64,11 +75,116 @@ function thresholdsOf(cfg) {
     minPoolTvlUsd: cfg.filters.minPoolTvlUsd,
     minPoolVolume24hUsd: cfg.filters.minPoolVolume24hUsd,
     maxVolumeToTvl: cfg.filters.maxVolumeToTvl,
-    dying30d: cfg.trend.dying30d,
     crash7d: cfg.trend.crash7d,
-    dyingDrawdown90d: cfg.trend.dyingDrawdown90d,
+    dying90d: cfg.trend.dying90d,
+    athMinAgeDays: cfg.trend.athMinAgeDays,
+    athBelow: cfg.trend.athBelow,
+    dyingDefinition: "meme only; ATH at least " + cfg.trend.athMinAgeDays + " days old and at least " +
+      Math.round(Math.abs(cfg.trend.athBelow) * 100) + "% below ATH; 90d change at most " +
+      Math.round(cfg.trend.dying90d * 100) + "%; 7d change above " + Math.round(cfg.trend.crash7d * 100) + "%",
     shortLeverage: cfg.risk.shortLeverage,
     maintenanceMarginRule: "0.5 / maxLeverage"
+  };
+}
+
+function upperSet(list) {
+  return new Set((list || []).map((s) => String(s).toUpperCase()));
+}
+
+/* Classify one token and fetch its ATH. The override lists are checked first:
+   a known non-meme never costs a CoinGecko call, and a known meme still needs
+   CoinGecko for the ATH. Any network failure returns status "unknown"; the
+   caller excludes the token with a warning. */
+async function resolveMeme(http, cfg, symbol, mint, nowIso, warnings) {
+  const upper = String(symbol).toUpperCase();
+  const memeCfg = cfg.meme || {};
+  const memeOverride = upperSet(memeCfg.memeOverrides);
+  const notMemeOverride = upperSet(memeCfg.notMemeOverrides);
+  if (notMemeOverride.has(upper)) {
+    return {
+      status: "not-meme",
+      isMeme: false,
+      source: "override-not-meme",
+      coingeckoId: null,
+      categories: [],
+      fetchedAt: nowIso,
+      ath: null
+    };
+  }
+  const forcedMeme = memeOverride.has(upper);
+  let resolved;
+  try {
+    resolved = await coingecko.resolve(http, cfg.coingecko.baseUrl, upper, {
+      knownId: memeCfg.knownIds ? memeCfg.knownIds[upper] : null,
+      poolMint: mint,
+      nowMs: Date.parse(nowIso),
+      maxCandidates: 3
+    });
+  } catch (err) {
+    warnings.push({ code: "coingecko", token: symbol, message: err.message, at: nowIso });
+    return {
+      status: "unknown",
+      isMeme: forcedMeme ? true : null,
+      source: "unknown",
+      coingeckoId: null,
+      categories: [],
+      fetchedAt: nowIso,
+      ath: null,
+      error: err.message
+    };
+  }
+  if (!resolved) {
+    warnings.push({
+      code: "coingecko-no-coin",
+      token: symbol,
+      message: "no exact CoinGecko ticker match",
+      at: nowIso
+    });
+    return {
+      status: "unknown",
+      isMeme: forcedMeme ? true : null,
+      source: "unknown",
+      coingeckoId: null,
+      categories: [],
+      fetchedAt: nowIso,
+      ath: null,
+      error: "no exact CoinGecko ticker match"
+    };
+  }
+  const isMeme = forcedMeme
+    ? true
+    : coingecko.isMemeCategories(resolved.categories, memeCfg.categoryMatchers);
+  return {
+    status: isMeme ? "meme" : "not-meme",
+    isMeme,
+    source: forcedMeme ? "override" : "coingecko",
+    coingeckoId: resolved.id,
+    categories: resolved.categories,
+    fetchedAt: nowIso,
+    ath: resolved.athUsd !== null && resolved.athDate !== null
+      ? {
+          usd: resolved.athUsd,
+          date: resolved.athDate,
+          ageDays: resolved.athAgeDays,
+          currentPriceUsd: resolved.currentPriceUsd
+        }
+      : null
+  };
+}
+
+function tokenCacheEntry(symbol, meme, belowAth) {
+  return {
+    symbol,
+    status: meme.status,
+    isMeme: meme.isMeme,
+    source: meme.source,
+    coingeckoId: meme.coingeckoId,
+    categories: meme.categories,
+    athUsd: meme.ath ? meme.ath.usd : null,
+    athDate: meme.ath ? meme.ath.date : null,
+    athAgeDays: meme.ath ? meme.ath.ageDays : null,
+    belowAth: belowAth === undefined ? null : belowAth,
+    fetchedAt: meme.fetchedAt
   };
 }
 
@@ -139,6 +255,7 @@ async function collect(cfg, deps = {}) {
 
   const referenceTokens = (cfg.universe.referenceTokens || []).map((s) => String(s).toUpperCase());
   const knownMints = cfg.universe.knownMints || {};
+  const tokenCache = {};
 
   // 2. Per token: one search, one candle call, then the pools.
   for (let i = 0; i < universe.length; i++) {
@@ -218,6 +335,26 @@ async function collect(cfg, deps = {}) {
       }
     }
 
+    const isReference = referenceTokens.indexOf(String(symbol).toUpperCase()) >= 0;
+    // A product token pinned in config never costs a CoinGecko call. Every
+    // other token is classified lazily, only once a pool is about to become
+    // a row, so the rate-limited host sees the survivors and nothing else.
+    if (upperSet(cfg.meme && cfg.meme.notMemeOverrides).has(String(symbol).toUpperCase())) {
+      const override = {
+        status: "not-meme",
+        isMeme: false,
+        source: "override-not-meme",
+        coingeckoId: null,
+        categories: [],
+        fetchedAt: nowIso,
+        ath: null
+      };
+      tokenCache[symbol] = tokenCacheEntry(symbol, override, null);
+      skip(symbol, "not a meme", { source: override.source, coingeckoId: null, categories: [] });
+      log(label + " not a meme (override-not-meme)");
+      continue;
+    }
+
     let trend = null;
     try {
       const candles = await hl.fetchCandles(
@@ -228,6 +365,10 @@ async function collect(cfg, deps = {}) {
     } catch (err) {
       warnings.push({ code: "candles", token: symbol, message: err.message, at: nowIso });
     }
+
+    let meme = null;
+    let belowAth = null;
+    let screen = null;
 
     const fundingApr = derive.annualizeFunding(coin.funding);
     const leverageAvailable = coin.maxLeverage !== null && coin.maxLeverage >= cfg.risk.shortLeverage;
@@ -323,20 +464,120 @@ async function collect(cfg, deps = {}) {
         });
       }
 
+      // Classify the token the first time one of its pools is about to
+      // become a row. A non-meme ends the token here, after one exclusion.
+      if (!meme) {
+        meme = await resolveMeme(http, cfg, symbol, candidate.mint, nowIso, warnings);
+        // Cache the classification even when the token is excluded below, so
+        // the snapshot records the verdict and its source per token.
+        tokenCache[symbol] = tokenCacheEntry(symbol, meme, null);
+        if (meme.status === "not-meme") {
+          skip(symbol, "not a meme", {
+            source: meme.source,
+            coingeckoId: meme.coingeckoId,
+            categories: meme.categories
+          });
+          log(label + " not a meme (" + meme.source + ")");
+          break;
+        }
+        if (meme.status === "unknown" && !isReference) {
+          skip(symbol, "meme status unknown (CoinGecko)", {
+            source: meme.source,
+            detail: meme.error || null
+          });
+          log(label + " meme unknown");
+          break;
+        }
+        if (meme.status === "unknown") {
+          warnings.push({
+            code: "coingecko-reference",
+            token: symbol,
+            message: "reference token classification unknown; row kept so the reference stays visible",
+            at: nowIso
+          });
+        } else if (!meme.ath && !isReference) {
+          warnings.push({
+            code: "coingecko-ath",
+            token: symbol,
+            message: "meme token has no ATH or ATH date from CoinGecko",
+            at: nowIso
+          });
+          skip(symbol, "all-time high unknown (CoinGecko)", { coingeckoId: meme.coingeckoId });
+          log(label + " ATH unknown");
+          break;
+        } else if (!meme.ath && isReference) {
+          warnings.push({
+            code: "coingecko-ath",
+            token: symbol,
+            message: "reference token has no ATH or ATH date from CoinGecko; the dying screen is unknown",
+            at: nowIso
+          });
+        }
+        // The discount uses the HL mark, which is the live USD price on every
+        // row; the ATH itself is CoinGecko's. Both are USD, so the ratio is
+        // consistent and nothing is rescaled or invented.
+        belowAth = meme.ath && meme.ath.usd > 0 && coin.markPx > 0
+          ? coin.markPx / meme.ath.usd - 1
+          : null;
+        tokenCache[symbol] = tokenCacheEntry(symbol, meme, belowAth);
+        screen = derive.classifyDying({
+          isMeme: true,
+          athAgeDays: meme.ath ? meme.ath.ageDays : null,
+          belowAth,
+          change90d: trend ? trend.change90d : null,
+          change7d: trend ? trend.change7d : null
+        }, cfg.trend);
+        if (screen.status === "unknown" && !isReference) {
+          warnings.push({
+            code: "dying-unknown",
+            token: symbol,
+            message: screen.reasons.join("; "),
+            at: nowIso
+          });
+          skip(symbol, "dying screen unknown: " + screen.reasons[0], {
+            coingeckoId: meme.coingeckoId,
+            reasons: screen.reasons
+          });
+          log(label + " dying screen unknown: " + screen.reasons.join("; "));
+          break;
+        }
+        if (trend) {
+          trend.priceFlag = trend.priceFlag || trend.flag;
+          if (screen.dying) trend.flag = "dying";
+        }
+      }
+
       const flags = [];
-      if (referenceTokens.indexOf(String(symbol).toUpperCase()) >= 0) flags.push("reference");
+      if (isReference) flags.push("reference");
       if (trend && trend.flag === "dying") flags.push("dying");
       if (feeTier === null) flags.push("fee-missing");
       if (!trend || trend.flag === "unknown") flags.push("trend-unknown");
       if (!leverageAvailable) flags.push("leverage-below-3x");
 
       const notes = [];
+      if (meme.source === "override") {
+        notes.push("Meme status comes from the config override list; CoinGecko supplied the ATH.");
+      } else if (meme.source === "coingecko") {
+        notes.push("CoinGecko categories include a meme tag (" + meme.categories.join(", ") + ").");
+      } else {
+        notes.push("Meme status is unknown: CoinGecko failed or has no matching coin. The row is kept only because it is the pinned reference.");
+      }
+      if (meme.ath) {
+        notes.push("ATH " + fmtUsd(meme.ath.usd) + " on " + String(meme.ath.date).slice(0, 10) + ": " +
+          (belowAth * 100).toFixed(1) + "% below, using the HL mark. Source: CoinGecko.");
+      } else {
+        notes.push("All-time high is unavailable from CoinGecko; the dying screen is unknown.");
+      }
+      if (screen.status !== "yes") {
+        notes.push("Not the full dying screen: " + screen.reasons.join("; ") + ".");
+      }
       if (!trend) notes.push("No Hyperliquid candle history; price trend is unknown.");
       else if (trend.flag === "unknown") {
         notes.push("Only " + trend.samples + " daily candles; too short for the 30d trend window.");
       }
       if (trend && trend.samples < 90) {
         notes.push("Drawdown uses the " + trend.samples + "-day available history, not a full 90 days.");
+        notes.push("The 90d change needs 90 daily candles; the dying screen stays unknown.");
       }
       if (!leverageAvailable) {
         notes.push("Hyperliquid max leverage is " + (coin.maxLeverage === null ? "unknown" : coin.maxLeverage + "x") +
@@ -348,6 +589,29 @@ async function collect(cfg, deps = {}) {
       rows.push({
         token: symbol,
         mint: candidate.mint,
+        meme: {
+          isMeme: meme.isMeme,
+          source: meme.source,
+          coingeckoId: meme.coingeckoId,
+          categories: meme.categories,
+          fetchedAt: meme.fetchedAt
+        },
+        ath: meme.ath ? {
+          usd: meme.ath.usd,
+          date: meme.ath.date,
+          ageDays: meme.ath.ageDays,
+          belowAth,
+          currentPriceUsd: meme.ath.currentPriceUsd,
+          source: "coingecko"
+        } : null,
+        screen: {
+          dying: screen.dying,
+          status: screen.status,
+          peakLongGone: screen.peakLongGone,
+          down90d: screen.down90d,
+          freshCrash: screen.freshCrash,
+          reasons: screen.reasons
+        },
         hl: {
           markPx: coin.markPx,
           fundingHourly: coin.funding,
@@ -360,10 +624,13 @@ async function collect(cfg, deps = {}) {
         },
         trend: trend ? {
           flag: trend.flag,
+          priceFlag: trend.priceFlag,
           samples: trend.samples,
           historyDays: trend.historyDays === undefined ? trend.samples : trend.historyDays,
           change7d: trend.change7d,
           change30d: trend.change30d,
+          change90d: trend.change90d,
+          change90dDays: trend.change90dDays,
           drawdown90d: trend.drawdown90d,
           vol30d: trend.vol30d,
           lastClose: trend.lastClose,
@@ -440,9 +707,11 @@ async function collect(cfg, deps = {}) {
       excluded: excluded.length + preFilteredDex
     },
     thresholds: thresholdsOf(cfg),
+    tokens: tokenCache,
     sources: {
       hyperliquid: cfg.hyperliquid.infoUrl,
       dexscreener: cfg.dexscreener.baseUrl,
+      coingecko: cfg.coingecko.baseUrl,
       orca: cfg.orca.baseUrl,
       raydium: cfg.raydium.baseUrl,
       meteora: cfg.meteora.baseUrl

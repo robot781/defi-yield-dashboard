@@ -27,6 +27,11 @@
         "maxLeverage": 3
       },
       {
+        "name": "BTC",
+        "szDecimals": 0,
+        "maxLeverage": 3
+      },
+      {
         "name": "DELISTED",
         "szDecimals": 0,
         "maxLeverage": 3,
@@ -72,6 +77,14 @@
       "openInterest": "100000",
       "prevDayPx": "10",
       "dayNtlVlm": "100000",
+      "markPx": "10",
+      "oraclePx": "10"
+    },
+    {
+      "funding": "0",
+      "openInterest": "100000",
+      "prevDayPx": "10",
+      "dayNtlVlm": "250000",
       "markPx": "10",
       "oraclePx": "10"
     },

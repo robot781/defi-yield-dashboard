@@ -5,8 +5,12 @@ for a token that also has a Hyperliquid perp, ranked by 24h volume against the
 money locked in the pool.
 
 The strategy pays when a lot of volume trades through a small amount of
-liquidity, and when the token is slowly dying: the LP collects fees while the
-perp short gains. The screen makes both halves visible.
+liquidity, and when a meme token is slowly dying: its peak is long gone, it is
+still bleeding over 90 days, and the LP collects fees while the perp short
+gains. Tokens with a real product (BTC, ETH, SOL, PUMP, MET, JUP, PYTH, NEAR,
+RENDER, MORPHO, STRK, LIT, 2Z, CC, ME, SKR, HYPE and similar) are not
+candidates, however deep their drawdown looks. The screen makes both halves
+visible.
 
 No key, no wallet, no account address. Public endpoints only.
 
@@ -27,7 +31,20 @@ No key, no wallet, no account address. Public endpoints only.
    first, then the most 24h volume, then price closeness. `FARTCOIN` is pinned
    to the known mint in `config.json`. Every row shows its price ratio against
    the HL mark in the expanded view.
-4. **Pool floors.** TVL at or above `filters.minPoolTvlUsd` ($100k), 24h volume
+4. **Meme only.** CoinGecko `/coins/{id}` supplies `categories`; any category
+   containing `Meme` (case-insensitive, so `Solana Meme` and `AI Meme` count)
+   classifies the token. The config has an explicit list in both directions:
+   `meme.memeOverrides` pins tokens CoinGecko could mistag, and
+   `meme.notMemeOverrides` pins the product tokens that must never be
+   candidates. A non-meme is excluded with reason `not a meme`, once per token,
+   and never reaches the candle or pool calls. The pinned FARTCOIN reference is
+   kept even if CoinGecko fails.
+5. **All-time high.** The same CoinGecko response supplies `market_data.ath.usd`
+   and `market_data.ath_date.usd`. The discount is computed against the HL mark
+   (USD against USD) and the ATH date is stored per token in `snapshot.tokens`.
+   If CoinGecko fails or returns no exact ticker, the token is marked unknown
+   and excluded with a warning; nothing is guessed.
+6. **Pool floors.** TVL at or above `filters.minPoolTvlUsd` ($100k), 24h volume
    at least $10k, and volume / TVL at most 50x. A row above 50x is treated as
    wash-looking and excluded. Pools already below the DexScreener floors are
    dropped before the per-token pool cap, so a sub-floor pool with a noisy
@@ -48,13 +65,22 @@ No key, no wallet, no account address. Public endpoints only.
   before IL. It is not our concentrated share and it is not a net number.
   Orca's adaptive fee can add to the base tier; the scanner uses the base fee
   tier from the pool response.
-- **Trend.** Hyperliquid daily candles over 90 days: 7d and 30d change,
-  drawdown from the 90d high, and 30d realised volatility. `dying` means down
-  at least 10% over 30d, at least 20% below the 90d high, and not a 40%+ 7d
-  crash. `crash`, `falling`, `flat`, `up` and `unknown` are the other flags.
-  A token with fewer than 31 daily candles gets no 30d change and no 30d vol;
-  its drawdown is labelled with the actual history length and the flag is
-  `unknown` instead of inventing a 30d number.
+- **Trend.** Hyperliquid daily candles over 90 days: 7d, 30d and 90d change,
+  drawdown from the 90d high, and 30d realised volatility. The candle tag on
+  its own is `crash`, `falling`, `flat`, `up` or `unknown`.
+- **Dying.** The full screen, not just the candle tag: the token is a meme, its
+  all-time high is at least `trend.athMinAgeDays` (180) days old and the price
+  is at least `trend.athBelow` (75%) below it, the 90d change is at most
+  `trend.dying90d` (-30%), and the 7d change is not a `trend.crash7d` (-40%)
+  crash. All thresholds live in `config.json` and are echoed in
+  `snapshot.thresholds`. A meme that fails one of these is still ranked but the
+  screen says `Not dying` and names the failed condition. A missing ATH or a
+  90d window shorter than 90 candles makes the screen `unknown`, and the
+  collector excludes the token rather than guessing. A token with fewer than
+  31 daily candles gets no 30d change and no 30d vol; its drawdown is labelled
+  with the actual history length.
+- **ATH date and % below ATH.** Two table columns. The date is CoinGecko's
+  `ath_date.usd`; the discount uses the HL mark against `ath.usd`.
 - **Risk.** HL open interest in USD (open interest is in base units), max
   leverage, 30d vol, and a 3x short's liquidation distance. Hyperliquid's
   maintenance margin is half the initial margin at the market's max leverage:
@@ -98,21 +124,32 @@ with a missing fee tier, visibly labelled.
 | Hyperliquid info | `POST https://api.hyperliquid.xyz/info` `metaAndAssetCtxs` | mark, funding, OI, 24h volume, max leverage, delisted flag | none |
 | Hyperliquid info | `POST .../info` `candleSnapshot`, 1d, 90d | trend and 30d realised vol | none |
 | DexScreener | `GET https://api.dexscreener.com/latest/dex/search?q=SYMBOL` | Solana pool identity, price, TVL, 24h volume | none |
+| CoinGecko | `GET https://api.coingecko.com/api/v3/search?query=SYMBOL`, `GET /coins/{id}` | categories (meme classification), ATH, ATH date, Solana mint | none |
 | Orca | `GET https://api.orca.so/v2/solana/pools/{address}` | fee tier, TVL, 24h volume | none |
 | Raydium | `GET https://api-v3.raydium.io/pools/info/ids?ids={address}` | CLMM type, fee tier, TVL, 24h volume | none |
 | Meteora | `GET https://dlmm.datapi.meteora.ag/pools/{address}` | base + dynamic fee, TVL, 24h volume | none |
 
 The collector throttles by host, retries once on 429/5xx, times out at 10s,
-caps response size, and caches successful responses on disk. The cache lives in
-`services/scanner/.cache/` and is gitignored. `--no-cache` bypasses it.
+caps response size, and caches successful responses on disk. CoinGecko is paced
+at `throttle.coingeckoMs` (4s), retried after a 20s/40s wait on a 429, and
+cached for `cache.coinMs` (24h) because the free endpoint is rate limited; a
+repeated refresh reuses that cache. The collector also defers classification
+until a pool is about to become a row, so only surviving memes cost a call. The
+cache lives in `services/scanner/.cache/` and is gitignored. `--no-cache`
+bypasses it.
 
 ## What is sourced, what is modelled
 
 - Sourced: HL marks, funding, OI, perp volume, max leverage, daily candles;
-  pool identity, TVL, 24h volume, fee tier.
-- Computed: score, implied fee APR, 7d/30d change, drawdown, realised vol,
-  trend flag, per-token maintenance margin, liquidation distance and sigma
-  buffer.
+  CoinGecko categories, ATH, ATH date and Solana mint; pool identity, TVL,
+  24h volume, fee tier.
+- Computed: score, implied fee APR, 7d/30d/90d change, drawdown, realised vol,
+  the dying screen, per-token maintenance margin, liquidation distance and
+  sigma buffer.
+- The per-token classification cache lives in `snapshot.tokens`, keyed by
+  symbol, with `source` set to `coingecko`, `override` or
+  `override-not-meme`. Each row repeats its own `meme`, `ath` and `screen`
+  blocks so the page needs no second lookup.
 - Not sourced: in-range liquidity in USD. TVL is used and labelled on every
   row. The scanner does not model our concentrated fee share, LVR, IL, range
   policy or a net APR. Those remain Phase 1/2 work.
@@ -124,8 +161,12 @@ caps response size, and caches successful responses on disk. The cache lives in
 network:
 
 - HL meta parsing, delisted filtering, OI USD and funding annualisation.
-- Trend metrics, the dying/crash/falling/up/flat classes and short-history
+- Trend metrics, the crash/falling/up/flat candle classes and short-history
   handling (no 30d change or 30d vol from fewer than 31 candles).
+- The full dying screen: meme only, old deep ATH, at most -30% over 90d, not a
+  -40% 7d crash, and `unknown` when a required input is missing.
+- CoinGecko category matching, exact-ticker search ranking, ATH parsing, and
+  rejection of a same-ticker coin on the wrong Solana mint.
 - Score and fee APR arithmetic, and the strict wash boundary at 50x.
 - Per-token HL maintenance margin and the exact 3x liquidation formula.
 - Token identity anchored on the HL mark: 0.25x and 0.5x copies rejected, the
@@ -134,8 +175,11 @@ network:
   sub-floor pool cannot take a slot from a real one.
 - Reversed SOL/token pair normalisation.
 - Orca, Raydium and Meteora fee parsing.
-- The full fixture refresh: rows, filters, reference flags, excluded reasons,
-  per-token MMR and the snapshot timestamp after every row fetch.
+- The full fixture refresh: rows, filters, reference flags, meme classification
+  with source, ATH fields, the `not a meme` exclusion from the config
+  override, per-token MMR and the snapshot timestamp after every row fetch.
+- A CoinGecko failure excluding a meme with a warning while the FARTCOIN
+  reference row survives.
 - `--limit` picks the top perps by 24h volume, not meta order.
 - A failed DEX API falling back to DexScreener with a missing fee tier while
   sibling pools survive.
@@ -151,6 +195,7 @@ and headless render suites include `scanner.html`.
 
 `test/eval-live.js` is the live lane. It runs the full universe with no cache
 and fails if the screen is empty, a source error is recorded, the snapshot is
-not fresh, the FARTCOIN reference row is missing or on the wrong mint, the
-score or fee APR arithmetic is broken, fewer than 5 rows survive, or the fee
-tier is missing on more than half the rows. Warnings are printed, not hidden.
+not fresh, the FARTCOIN reference row is missing or on the wrong mint, any
+ranked row is not a meme or has an unknown dying screen, the score or fee APR
+arithmetic is broken, fewer than 5 rows survive, or the fee tier is missing on
+more than half the rows. Warnings are printed, not hidden.

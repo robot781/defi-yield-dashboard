@@ -1,0 +1,22 @@
+{
+  "id": "wash-token",
+  "symbol": "WASH",
+  "name": "WASH",
+  "categories": [
+    "Meme"
+  ],
+  "platforms": {
+    "solana": "WashMint1111111111111111111111111111111111"
+  },
+  "market_data": {
+    "current_price": {
+      "usd": 1
+    },
+    "ath": {
+      "usd": 20
+    },
+    "ath_date": {
+      "usd": "2024-03-01T00:00:00.000Z"
+    }
+  }
+}
