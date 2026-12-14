@@ -6,6 +6,8 @@
   var NAMES = { none: 'plain', '1': 'blue grid', '2': 'purple waves', '3': 'dark dots', '4': 'green hex' };
 
   function read() {
+    var m = /[?&]bg=(none|[1-4])/.exec(location.search);
+    if (m) return m[1];
     try { return localStorage.getItem(KEY) || 'none'; } catch (e) { return 'none'; }
   }
   function save(v) {
