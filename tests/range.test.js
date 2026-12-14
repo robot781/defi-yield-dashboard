@@ -175,11 +175,41 @@ ok("past re-centres outside the axis are counted, not dropped", () => {
   assert.ok(/2 past re-centres \(1 off axis\)/.test(html));
 });
 
+ok("a liquidation label near the right edge flips inside the axis", () => {
+  const html = R.axisHtml(panel({
+    window: { min: LOW * SOL * 0.985, max: HIGH * SOL * 1.07 },
+    liqPrice: HIGH * SOL * 1.06,
+    showLiqZone: true
+  }));
+  assert.ok(/rp-mark--liq/.test(html));
+  assert.ok(/rp-mark-label--left/.test(html), "label should not overflow the right edge");
+});
+
 ok("a liquidation inside the window is drawn, not pushed off scale", () => {
   const html = R.deskHtml(panel({ liqPrice: HIGH * SOL * 1.02 }));
   assert.ok(/rp-mark--liq/.test(html));
   assert.ok(/LIQ \$/.test(html));
   assert.ok(!/above the axis/.test(html));
+});
+
+ok("the overview options fill the travelled band and shade the liquidation corridor", () => {
+  const html = R.axisHtml(panel({
+    window: { min: LOW * SOL * 0.985, max: HIGH * SOL * 1.09 },
+    liqPrice: HIGH * SOL * 1.06,
+    showOccupancy: true,
+    showLiqZone: true
+  }));
+  assert.ok(/rp-fill/.test(html), "travelled band fill missing");
+  assert.ok(/rp-liq-zone/.test(html), "liquidation corridor missing");
+  assert.ok(/rp-mark--liq/.test(html), "liquidation line should stay inside the shaded corridor");
+});
+
+ok("a compact legend drops the width and NOW swatches it already shows elsewhere", () => {
+  const html = R.axisHtml(panel({ compactLegend: true }));
+  assert.ok(/Entry/.test(html), "entry marker still needs its legend");
+  assert.ok(/HL liq/.test(html), "liquidation still needs its legend");
+  assert.ok(!/rp-swatch--now/.test(html), "NOW is already tagged on the axis");
+  assert.ok(!/rp-swatch--band/.test(html), "the width is already printed above the axis");
 });
 
 ok("the axis label carries the band width and the re-centre trigger", () => {

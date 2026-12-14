@@ -134,6 +134,55 @@ ok("equity chart with one point returns a labelled placeholder", () => {
   assert.ok(/Not enough history/.test(svg));
 });
 
+ok("equity chart labels each day once and keeps dollar ticks distinct", () => {
+  const svg = C.equityChart({
+    points: [
+      { date: "2026-12-12", equityUsd: 14699.6 },
+      { date: "2026-12-13", equityUsd: 14777.55 },
+      { date: "2026-12-14", equityUsd: 14733.08 }
+    ]
+  });
+  const texts = [...svg.matchAll(/<text[^>]*>([^<]+)<\/text>/g)].map(m => m[1]);
+  const dates = texts.filter(t => /^[A-Z][a-z]{2} \d+$/.test(t));
+  assert.strictEqual(dates.length, 3, "three points should get three date labels");
+  assert.strictEqual(new Set(dates).size, dates.length, "date labels repeated: " + dates.join(", "));
+  const dollars = texts.filter(t => /^-?\$[\d,]+$/.test(t));
+  assert.strictEqual(dollars.length, 4, "four dollar gridlines expected");
+  assert.strictEqual(new Set(dollars).size, dollars.length, "dollar ticks repeated: " + dollars.join(", "));
+});
+
+ok("equity spark draws a line, a baseline and a last point without axes", () => {
+  const svg = C.equitySpark({
+    points: [
+      { date: "2026-12-12", equityUsd: 14699.6 },
+      { date: "2026-12-13", equityUsd: 14777.55 },
+      { date: "2026-12-14", equityUsd: 14733.08 }
+    ]
+  });
+  assert.ok(svg.indexOf("<svg") === 0);
+  assert.ok(/<path /.test(svg), "spark line missing");
+  assert.ok(/<circle /.test(svg), "last point missing");
+  assert.ok(/2026-12-12 to 2026-12-14/.test(svg), "aria label should carry the window");
+  assert.ok(!/NaN|undefined/.test(svg));
+  assert.ok(!/<text/.test(svg), "a spark should not carry axis text");
+});
+
+ok("equity spark with one point returns a labelled empty frame", () => {
+  const svg = C.equitySpark({ points: [{ date: "2026-12-14", equityUsd: 14733.08 }] });
+  assert.ok(/<svg/.test(svg));
+  assert.ok(/Not enough paper equity history/.test(svg));
+  assert.ok(!/NaN/.test(svg));
+});
+
+ok("equity chart can label the engine history instead of mock history", () => {
+  const svg = C.equityChart({
+    points: [{ date: "2026-12-12", equityUsd: 14699.6 }, { date: "2026-12-14", equityUsd: 14733.08 }],
+    historyLabel: "PAPER / ENGINE HISTORY"
+  });
+  assert.ok(/PAPER \/ ENGINE HISTORY/.test(svg));
+  assert.ok(!/MOCK HISTORY/.test(svg));
+});
+
 ok("axis formatters keep signs and units", () => {
   assert.strictEqual(C.usdAxis(-1234), "-$1.2k");
   assert.strictEqual(C.usdAxis(0), "$0");

@@ -248,7 +248,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       // here we only require the control to reach a concrete hedge readout.
       assert.ok(/Inside the threshold|Rebalance now/.test(snaps[6].hedge), snaps[6].hedge);
       assert.ok(/Inside the threshold|Rebalance now/.test(snaps[7].hedge), snaps[7].hedge);
-      assert.ok(/^-?\d/.test(snaps[6].drift), "hedge drift did not render: " + snaps[6].drift);
+      assert.ok(/^[+-]?\d/.test(snaps[6].drift), "hedge drift did not render: " + snaps[6].drift);
     });
 
     ok("strategy presets and apply work in the browser", () => {
@@ -488,7 +488,10 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
   } finally {
     proc.kill();
     await sleep(200);
-    fs.rmSync(profile, { recursive: true, force: true });
+    // Chrome on Windows can hold the profile for a moment after kill().
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (e) { /* leave it to the OS temp cleanup rather than fail a green run */ }
   }
 })().catch(err => {
   console.error(err.stack || err.message);

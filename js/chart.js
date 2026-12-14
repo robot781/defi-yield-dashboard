@@ -54,6 +54,30 @@
     return sign + "$" + a.toFixed(0);
   }
 
+  // Equity moves in tens of dollars on a $15k book. One decimal of a "k"
+  // collapses several gridlines onto the same label, so a narrow span gets
+  // whole dollars and a mid span gets two decimals.
+  function equityTick(v, span) {
+    var a = Math.abs(v);
+    var sign = v < 0 ? "-" : "";
+    if (span < 500) return sign + "$" + Math.round(a).toLocaleString("en-US");
+    if (span < 5000) return sign + "$" + (a / 1000).toFixed(2) + "k";
+    return usdAxis(v);
+  }
+
+  // Five labels over three points used to repeat dates and overlap the text.
+  // Pick at most one label per point and keep the ends.
+  function dateIndexes(count, max) {
+    if (count <= max) {
+      var all = [];
+      for (var i = 0; i < count; i++) all.push(i);
+      return all;
+    }
+    var out = [];
+    for (var j = 0; j < max; j++) out.push(Math.round((count - 1) * j / (max - 1)));
+    return out.filter(function (v, idx) { return out.indexOf(v) === idx; });
+  }
+
   var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   function shortDate(iso) {
@@ -225,20 +249,52 @@
       var yv = lo + (hi - lo) * i / 3;
       var yy = ys(yv);
       out.push('<line x1="' + pad.l + '" y1="' + yy.toFixed(1) + '" x2="' + (width - pad.r) + '" y2="' + yy.toFixed(1) + '" stroke="' + C.grid + '"/>');
-      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="12">' + usdAxis(yv) + "</text>");
+      out.push('<text x="' + (pad.l - 7) + '" y="' + (yy + 4).toFixed(1) + '" text-anchor="end" fill="' + C.muted + '" font-size="12">' + equityTick(yv, hi - lo) + "</text>");
     }
-    for (var j = 0; j <= 4; j++) {
-      var idx = Math.round((points.length - 1) * j / 4);
+    var indexes = dateIndexes(points.length, 5);
+    indexes.forEach(function (idx, pos) {
       var d = shortDate(points[idx].date);
-      out.push('<text x="' + xs(idx).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + (j === 0 ? "start" : j === 4 ? "end" : "middle") + '" fill="' + C.muted + '" font-size="12">' + esc(d) + "</text>");
-    }
+      var anchor = pos === 0 ? "start" : pos === indexes.length - 1 ? "end" : "middle";
+      out.push('<text x="' + xs(idx).toFixed(1) + '" y="' + (height - 9) + '" text-anchor="' + anchor + '" fill="' + C.muted + '" font-size="12">' + esc(d) + "</text>");
+    });
 
     var pts = points.map(function (p, idx) { return { x: idx, y: p.equityUsd }; });
     out.push('<path d="' + linePath(pts, xs, ys) + '" fill="none" stroke="' + C.blue + '" stroke-width="2"/>');
 
     var last = points[points.length - 1];
     out.push('<circle cx="' + xs(points.length - 1).toFixed(1) + '" cy="' + ys(last.equityUsd).toFixed(1) + '" r="3" fill="' + (last.equityUsd >= points[0].equityUsd ? C.green : C.red) + '"/>');
-    out.push('<text x="' + (width - pad.r) + '" y="' + (pad.t + 10) + '" text-anchor="end" fill="' + C.muted + '" font-size="10" letter-spacing=".06em">PAPER / MOCK HISTORY</text>');
+    out.push('<text x="' + (width - pad.r) + '" y="' + (pad.t + 10) + '" text-anchor="end" fill="' + C.muted + '" font-size="10" letter-spacing=".06em">' + esc(opts.historyLabel || "PAPER / MOCK HISTORY") + "</text>");
+    out.push("</svg>");
+    return out.join("");
+  }
+
+  // A hero-tile sparkline for a short daily history. No axes, no labels:
+  // the number above it carries the value, the line carries the shape.
+  function equitySpark(opts) {
+    var points = (opts.points || []).filter(function (p) {
+      return p && p.date && isFinite(p.equityUsd);
+    });
+    var width = opts.width || 240;
+    var height = opts.height || 46;
+    if (points.length < 2) {
+      return frame(width, height, "Not enough paper equity history") + "</svg>";
+    }
+    var vals = points.map(function (p) { return p.equityUsd; });
+    var e = extent(vals);
+    var pad = Math.max((e.hi - e.lo) * 0.15, 1);
+    var lo = (isFinite(e.lo) ? e.lo : 0) - pad;
+    var hi = (isFinite(e.hi) ? e.hi : 0) + pad;
+    var xs = scale(0, points.length - 1, 3, width - 3);
+    var ys = scale(lo, hi, height - 4, 4);
+    var first = points[0];
+    var last = points[points.length - 1];
+    var pts = points.map(function (p, i) { return { x: i, y: p.equityUsd }; });
+    var out = [frame(width, height, "Paper equity from " + first.date + " to " + last.date)];
+    out.push('<line x1="3" y1="' + ys(first.equityUsd).toFixed(1) + '" x2="' + (width - 3) + '" y2="' +
+      ys(first.equityUsd).toFixed(1) + '" stroke="' + C.grid + '" stroke-dasharray="2 3"/>');
+    out.push('<path d="' + linePath(pts, xs, ys) + '" fill="none" stroke="' + C.blue + '" stroke-width="1.6"/>');
+    out.push('<circle cx="' + xs(points.length - 1).toFixed(1) + '" cy="' + ys(last.equityUsd).toFixed(1) +
+      '" r="2.2" fill="' + (last.equityUsd >= first.equityUsd ? C.green : C.red) + '"/>');
     out.push("</svg>");
     return out.join("");
   }
@@ -321,6 +377,7 @@
     pnlChart: pnlChart,
     riskChart: riskChart,
     equityChart: equityChart,
+    equitySpark: equitySpark,
     yieldChart: yieldChart,
     usdAxis: usdAxis,
     pctAxis: pctAxis,

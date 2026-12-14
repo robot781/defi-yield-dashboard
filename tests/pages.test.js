@@ -93,11 +93,12 @@ ok("the mock and paper labels are present in the shared header and footer", () =
   assert.ok(/MOCK PRICE/.test(ui));
 });
 
-ok("the overview is a yield manager with a strategy table and paper position", () => {
+ok("the overview is a yield manager with hero tiles, a range desk and paper position", () => {
   const s = read("js/overview.js");
-  for (const needle of ["Yield manager", "strategy-table", "Paper position", "Paper equity", "What is real"]) {
+  for (const needle of ["Yield manager", "yd-hero", "yd-range-panel", "Paper position", "Paper equity", "What is real"]) {
     assert.ok(s.includes(needle), "overview.js missing " + needle);
   }
+  assert.ok(!/strategy-table/.test(s), "overview still carries the duplicated strategy table");
   assert.ok(!/Phases/.test(s), "overview still carries the old phase block");
   assert.ok(!/The contract/.test(s), "overview still carries the old contract block");
 });

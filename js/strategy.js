@@ -718,8 +718,8 @@
           '<div class="kv"><span>Liquidation</span><b class="red">' + price(s.short.liqPrice) + "</b></div>" +
           '<div class="kv"><span>Distance now</span><b class="red">+' + (s.short.liqDistanceFromNow * 100).toFixed(1) + "%</b></div>" +
           '<div class="kv"><span>HL mark</span><b>' + price(s.short.markFartUsd, 5) + "</b></div>" +
-          '<div class="kv"><span>Hedge cover now</span><b>' + (s.hedgeRatio * 100).toFixed(0) + "%</b></div>" +
-          '<div class="kv"><span>Cover at entry</span><b>' + (s.entryHedgeRatio * 100).toFixed(0) + "%</b></div>" +
+          '<div class="kv"><span>Hedge cover now</span><b>' + (isFinite(s.hedgeRatio) ? (s.hedgeRatio * 100).toFixed(0) + "%" : "n/a, no FART leg") + "</b></div>" +
+          '<div class="kv"><span>Cover at entry</span><b>' + (isFinite(s.entryHedgeRatio) ? (s.entryHedgeRatio * 100).toFixed(0) + "%" : "n/a") + "</b></div>" +
           (cut ? '<div class="kv"><span>Cut from</span><b>' + usd(cut) + " / " + (paperState.config.autoDeleveredFromCoverage * 100).toFixed(0) + "% cover</b></div>" : "") +
           '<div class="kv"><span>Unrealised</span><b class="' + (s.short.unrealisedPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
         "</div>" +

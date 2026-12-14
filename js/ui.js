@@ -114,10 +114,13 @@
         ? "Static prototype. Public market reads, paper position, no wallet."
         : "Static prototype. No backend, live data or wallet connection.");
       var right = f.right || (data ? (data.counts.live || 0) + " live / " + (data.counts.stale || 0) + " stale / " + (data.counts.mock || 0) + " mock" : "");
+      // A page that already carries the one global status chip can drop the
+      // repeated footer badge without losing the shared footer.
+      var badge = f.badge === false ? "" : '<span class="footer-mock">' + mockLabel + "</span>";
       foot.innerHTML =
         '<footer class="footer">' +
           '<div class="footer-head">' +
-            '<span class="footer-mock">' + mockLabel + "</span>" +
+            badge +
             "<p>" + copy + "</p>" +
           "</div>" +
           '<div class="footer-bottom">' +

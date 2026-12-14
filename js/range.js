@@ -213,8 +213,9 @@
 
     var liqInWindow = finite(o.liqPrice) && insideWindow(o.liqPrice, win);
     if (liqInWindow) {
-      marks.push('<span class="rp-mark rp-mark--liq" style="left:' + pctOf(o.liqPrice, win.min, win.max).toFixed(2) + '%" aria-hidden="true">' +
-        '<span class="rp-mark-label">LIQ ' + fmtPrice(o.liqPrice) + "</span></span>");
+      var liqP = pctOf(o.liqPrice, win.min, win.max);
+      marks.push('<span class="rp-mark rp-mark--liq" style="left:' + liqP.toFixed(2) + '%" aria-hidden="true">' +
+        '<span class="rp-mark-label' + (liqP > 78 ? " rp-mark-label--left" : "") + '">LIQ ' + fmtPrice(o.liqPrice) + "</span></span>");
     }
 
     if (finite(o.triggerHours)) {
@@ -236,11 +237,18 @@
     }
 
     var legend = [];
-    legend.push('<span><i class="rp-swatch rp-swatch--band"></i>' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>");
+    // A read-only overview already prints the width above the axis and tags
+    // the price marker NOW, so the compact legend only explains the markers
+    // that carry no visible label.
+    if (!o.compactLegend) {
+      legend.push('<span><i class="rp-swatch rp-swatch--band"></i>' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>");
+    }
     if (paperDiffers) {
       legend.push('<span><i class="rp-swatch rp-swatch--paper"></i>Paper band' + (paperVisible ? "" : " (off axis)") + "</span>");
     }
-    legend.push('<span><i class="rp-swatch rp-swatch--now"></i>Now</span>');
+    if (!o.compactLegend) {
+      legend.push('<span><i class="rp-swatch rp-swatch--now"></i>Now</span>');
+    }
     if (insideWindow(entryPrice, win)) legend.push('<span><i class="rp-swatch rp-swatch--entry"></i>Entry</span>');
     if (finite(o.triggerHours) || o.triggerLabel) {
       legend.push('<span><i class="rp-swatch rp-swatch--recentre"></i>' +
@@ -266,6 +274,24 @@
       (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
       (finite(o.liqPrice) ? " Hyperliquid liquidation at " + fmtPrice(o.liqPrice) + "." : "");
 
+    // Read-only overview: fill the part of the band already travelled, so the
+    // price position is a shape, not a number to decode.
+    var occupancy = "";
+    if (o.showOccupancy && st.inRange && nowP > bandLeft && nowP < bandLeft + bandWidth) {
+      occupancy = '<span class="rp-fill" style="left:' + bandLeft.toFixed(2) + "%;width:" +
+        (nowP - bandLeft).toFixed(2) + '%" aria-hidden="true"></span>';
+    }
+
+    // The corridor between the range high and the liquidation wall is the
+    // part of the price axis where the short is still alive. Shade it so the
+    // risk reads before the numbers.
+    var liqZone = "";
+    if (o.showLiqZone && finite(o.liqPrice) && o.liqPrice > highPrice && insideWindow(o.liqPrice, win)) {
+      var liqP = pctOf(o.liqPrice, win.min, win.max);
+      liqZone = '<span class="rp-liq-zone" style="left:' + highP.toFixed(2) + "%;width:" +
+        Math.max(0, liqP - highP).toFixed(2) + '%" aria-hidden="true"></span>';
+    }
+
     return '<div class="rp-limits">' +
         '<span class="rp-limit"><span class="rp-limit-label">Range low</span><b>' + fmtPrice(lowPrice) + "</b><span class=\"rp-limit-sub\">" +
           fmtQuote(o.low, o.quote) + " " + quoteUnit(o.quote) + "</span></span>" +
@@ -277,8 +303,11 @@
       '<div class="rp-axis"' + (o.axisId === null ? "" : ' id="' + (o.axisId || "range-axis") + '"') +
         (o.interactive ? ' role="group"' : ' role="img"') + ' aria-label="' + esc(aria) + '">' +
         '<span class="rp-band" style="left:' + bandLeft.toFixed(2) + "%;width:" + bandWidth.toFixed(2) + '%"></span>' +
+        liqZone +
+        occupancy +
         marks.join("") +
-        '<span class="rp-now" style="left:' + nowP.toFixed(2) + '%"><span class="rp-now-tag">NOW ' + fmtPrice(nowPrice) + "</span></span>" +
+        '<span class="rp-now" style="left:' + nowP.toFixed(2) + '%"><span class="rp-now-tag">NOW' +
+          (o.compactLegend ? "" : " " + fmtPrice(nowPrice)) + "</span></span>" +
       "</div>" +
       '<div class="rp-legend">' + legend.join("") + "</div>";
   }
@@ -375,6 +404,9 @@
       triggerLabel: o.triggerLabel,
       axisId: o.axisId,
       recentres: o.recentres,
+      compactLegend: !!o.compactLegend,
+      showOccupancy: !!o.showOccupancy,
+      showLiqZone: !!o.showLiqZone,
       interactive: !!o.interactive,
       fartPct: o.fartPct,
       solPct: o.solPct,
@@ -426,7 +458,9 @@
         lowerWidthPct: o.lowerWidthPct, upperWidthPct: o.upperWidthPct,
         paper: o.paper, liqPrice: o.liqPrice, triggerHours: o.triggerHours,
         triggerLabel: o.triggerLabel, axisId: o.axisId,
-        recentres: o.recentres, interactive: false
+        recentres: o.recentres, compactLegend: !!o.compactLegend,
+        showOccupancy: !!o.showOccupancy, showLiqZone: !!o.showLiqZone,
+        interactive: false
       };
       if (!finite(ctx.low) || !finite(ctx.high) || !finite(ctx.now) || !finite(ctx.solUsd) || ctx.solUsd <= 0) {
         return '<p class="rp-empty">Range data unavailable.</p>';

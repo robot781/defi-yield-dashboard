@@ -1,5 +1,6 @@
 // Background picker: tries Jakub's Grok Imagine tile patterns behind the dashboard.
-// Click the small button bottom-left (or press "b") to cycle: none -> 1 -> 2 -> 3 -> 4.
+// Press "b" to cycle: none -> 1 -> 2 -> 3 -> 4. The visible button is dev-only
+// (?bgpicker=1) because a fixed control covered the footer and sat over content.
 (function () {
   var KEY = 'yd.bg';
   var OPTIONS = ['none', '1', '2', '3', '4', '5', '6'];
@@ -27,6 +28,12 @@
   }
 
   function init() {
+    apply(read());
+    document.addEventListener('keydown', function (e) {
+      var t = e.target && e.target.tagName;
+      if (e.key === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') next();
+    });
+    if (!/[?&]bgpicker=1/.test(location.search)) return;
     var btn = document.createElement('button');
     btn.id = 'bg-picker';
     btn.type = 'button';
@@ -34,10 +41,6 @@
     btn.addEventListener('click', next);
     document.body.appendChild(btn);
     apply(read());
-    document.addEventListener('keydown', function (e) {
-      var t = e.target && e.target.tagName;
-      if (e.key === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey && t !== 'INPUT' && t !== 'TEXTAREA' && t !== 'SELECT') next();
-    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

@@ -2,6 +2,10 @@
 
 Branch: `robot781/orca-ui` (worktree `.../orca-ui`, stacked on
 `robot781/live-strategy`). 2026-12-12. No push.
+
+## 2026-12-14 `robot781/ui-redesign`
+- Overview: hero tiles, one range/liquidation axis with occupancy fill, reconciling PnL bars and an equity spark. Removed the strategy table, source badges and prose. No push.
+
 ## This task
 - Orca-style range desk on the overview and the strategy lab: selected band,
   current-price line, entry, 3h re-centre flag, HL liquidation level and past

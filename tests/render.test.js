@@ -25,7 +25,7 @@ if (!chrome) {
 }
 
 const pages = {
-  "index.html": ["Yield manager", "Paper position", "Paper equity", "One row today", "Market inputs"],
+  "index.html": ["Yield manager", "Paper position", "Paper equity", "Position range", "Market inputs"],
   "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
   "scanner.html": ["One strategy first", "Work in progress", "parked"],
   "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
@@ -55,7 +55,9 @@ function render(page) {
       pageUrl(page)
     ], { encoding: "utf8", maxBuffer: 16 * 1024 * 1024, timeout: 45000 });
   } finally {
-    fs.rmSync(profile, { recursive: true, force: true });
+    try {
+      fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    } catch (e) { /* Chrome can hold the profile briefly on Windows */ }
   }
 }
 
@@ -81,7 +83,7 @@ for (const [page, needles] of Object.entries(pages)) {
   ok(page + " injects the shared shell around the page", () => {
     assert.ok(dom.includes("YIELD DESK"), page + " missing masthead");
     assert.ok(dom.includes("PAPER / MOCK"), page + " missing paper badge");
-    assert.ok(dom.includes("footer-mock"), page + " missing footer");
+    assert.ok(dom.includes('<footer class="footer"'), page + " missing footer");
     assert.ok(dom.includes('aria-current="page"'), page + " missing active nav state");
     assert.ok(/<nav class="mast-nav"/.test(dom), page + " missing primary nav");
   });
@@ -109,19 +111,21 @@ ok("strategy controls render with values, outputs and charts", () => {
 });
 
 const overview = render("index.html");
-ok("overview renders the strategy table, paper position and equity chart", () => {
+ok("overview renders the hero, range desk, PnL bars and equity chart", () => {
   const main = mainOf(overview);
-  assert.ok(/class="term-table strategy-table"/.test(main), "strategy table missing");
-  assert.ok(/FART\/SOL hedged LP/.test(main), "strategy row missing");
-  assert.ok(/id="paper-position-body"|paper-cell/.test(main), "paper position missing");
+  assert.ok(/class="yd-hero"/.test(main), "hero tiles missing");
+  assert.ok(/FART\/SOL hedged LP/.test(main), "strategy name missing");
+  assert.ok(/class="panel yd-range-panel"/.test(main), "range desk missing");
+  assert.ok(/class="panel yd-pnl-panel"/.test(main), "PnL panel missing");
   assert.ok(/Below range/.test(main), "below-range readout missing");
   assert.ok(/IL estimate/.test(main) && /Hedge total/.test(main), "engine PnL lines missing");
   assert.ok(/Re-centre log/.test(main), "re-centre log missing");
   assert.ok(/<svg/.test(main), "equity chart missing");
-  assert.ok(/MOCK PRICE/.test(main), "mock price label missing");
+  assert.ok(/MOCK PRICE/.test(overview), "the one global mock status chip is missing");
   assert.ok(/Market inputs/.test(main), "market inputs strip missing");
   assert.ok(/id="data"|href="data.html"/.test(overview), "data page link missing");
-  assert.ok(!/\bNaN\b|>undefined</.test(main), "overview rendered a broken value");
+  assert.ok(!/class="term-table strategy-table"/.test(main), "the duplicated strategy table is back");
+  assert.ok(!/\bNaN\b|\bInfinity\b|>undefined</.test(main), "overview rendered a broken value");
 });
 
 const dataPage = render("data.html");
