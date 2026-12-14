@@ -67,12 +67,38 @@ ok("mark-to-market reproduces the paper book at the mock marks", () => {
   near(s.pool.valueUsd, 9809.12, 0.02);
   near(s.pool.pnlUsd, -190.88, 0.02);
   near(s.short.unrealisedPnlUsd, 208.71, 0.01);
-  near(s.unrealisedPnlUsd, 17.84, 0.02);
+  // Unrealised now includes the uncollected fees, per the snapshot definitions.
+  near(s.unrealisedPnlUsd, 430.43, 0.02);
   near(s.feesEarnedUsd, 412.6, 1e-9);
   near(s.fundingReceivedUsd, 186.3, 1e-9);
   near(s.netPnlUsd, 467.94, 0.02);
   near(s.equityUsd, 15467.94, 0.02);
   near(s.netPct, 0.0312, 0.0001);
+});
+
+ok("realised and unrealised split the net PnL and reconcile exactly", () => {
+  // The identity must hold for the fixed golden state, the deployed engine
+  // state, and a synthetic state with collected fees, closed trades and a
+  // top-up (so the future collect step cannot silently break the split).
+  const collected = JSON.parse(JSON.stringify(state));
+  collected.accruals.realisedPnlUsd = -120;
+  collected.accruals.injectedUsd = 500;
+  collected.accruals.collectedFeesUsd = 40;
+  for (const st of [state, liveState, collected]) {
+    const s = P.snapshot(st);
+    near(s.realisedPnlUsd + s.unrealisedPnlUsd, s.netPnlUsd, 0.01);
+    near(s.realisedPnlUsd,
+      s.collectedFeesUsd + s.fundingReceivedUsd + s.realisedTradesPnlUsd - s.recentreCostUsd, 1e-9);
+    near(s.unrealisedPnlUsd,
+      s.pool.pnlUsd + s.short.unrealisedPnlUsd + s.uncollectedFeesUsd, 1e-9);
+    near(s.collectedFeesUsd + s.uncollectedFeesUsd, s.feesEarnedUsd, 1e-9);
+  }
+  for (const st of [state, liveState]) {
+    assert.strictEqual(P.snapshot(st).collectedFeesUsd, 0, "no collect step exists, collected must stay 0");
+  }
+  const s = P.snapshot(state);
+  near(s.realisedPnlUsd, 186.3 - 148.8, 0.01);
+  near(s.unrealisedPnlUsd, 412.6 - 190.88 + 208.71, 0.02);
 });
 
 ok("paper position is in range, 0.77% above the low", () => {

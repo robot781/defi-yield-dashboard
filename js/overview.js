@@ -56,8 +56,16 @@
   }
 
   var fees = s.feesEarnedUsd || 0;
-  var il = s.ilUsd === null || s.ilUsd === undefined ? 0 : s.ilUsd;
-  var hedge = s.hedgePnlUsd || 0;
+  var collectedFees = s.collectedFeesUsd || 0;
+  var funding = s.fundingReceivedUsd || 0;
+  var closedTrades = s.realisedTradesPnlUsd || 0;
+  var recost = s.recentreCostUsd || 0;
+  var realisedPnl = s.realisedPnlUsd;
+  var unrealisedPnl = s.unrealisedPnlUsd;
+  var il = s.currentIlUsd === null || s.currentIlUsd === undefined ? 0 : s.currentIlUsd;
+  // The unrealised group uses the open short mark; realised hedge PnL already
+  // sits in "Closed trades".
+  var hedge = s.short.unrealisedPnlUsd || 0;
   // IL is already inside the pool mark. Split it out so fees, IL, hedge and
   // the remaining price move reconcile to the net PnL instead of double-counting.
   var priceMove = s.pool.pnlUsd - il;
@@ -102,7 +110,7 @@
     var words = parts.map(function (p) {
       return p.label + " " + usd(p.value, { sign: true, decimals: 0 });
     }).join(", ");
-    return '<div class="yd-stack" role="img" aria-label="PnL build: ' + esc(words) + '">' + segs + "</div>";
+    return '<div class="yd-stack" role="img" aria-label="Unrealised PnL build: ' + esc(words) + '">' + segs + "</div>";
   }
 
   function contribHtml() {
@@ -125,6 +133,21 @@
       '<b class="yd-pnl-amount ' + (amount >= 0 ? (kind === "price" ? "blue" : "green") : "red") + '">' +
         usd(amount, { sign: true }) + "</b>" +
     "</div>";
+  }
+
+  function pnlMiniRow(label, amount, isNet, delta) {
+    var tone = amount > 0 ? "green" : amount < 0 ? "red" : "";
+    return '<div class="yd-pnl-mini-row' + (isNet ? " yd-pnl-mini-row--net" : "") + '">' +
+      "<span>" + esc(label) + "</span>" +
+      '<b class="' + tone + '">' + usd(amount, { sign: true }) +
+        (delta ? '<span class="yd-delta">' + delta + "</span>" : "") + "</b>" +
+    "</div>";
+  }
+
+  function pnlGroupHead(label, amount, note) {
+    return '<div class="yd-pnl-group-head"><span>' + esc(label) +
+      (note ? "<small>" + esc(note) + "</small>" : "") + "</span>" +
+      '<b class="' + (amount > 0 ? "green" : amount < 0 ? "red" : "") + '">' + usd(amount, { sign: true }) + "</b></div>";
   }
 
   function metric(label, main, sub, tone) {
@@ -166,9 +189,13 @@
         '<div class="yd-spark-note">' + (state.history || []).length + " daily marks</div>" +
       "</div>" +
       '<div class="yd-tile">' +
-        '<div class="yd-tile-label">Net PnL</div>' +
-        '<div class="yd-tile-value ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true }) +
-          '<span class="yd-delta">' + pct(s.netPct, { sign: true }) + "</span></div>" +
+        '<div class="yd-tile-label">PnL since open</div>' +
+        '<div class="yd-pnl-mini">' +
+          pnlMiniRow("Realised", realisedPnl) +
+          pnlMiniRow("Unrealised", unrealisedPnl) +
+          pnlMiniRow("Net", s.netPnlUsd, true, pct(s.netPct, { sign: true })) +
+        "</div>" +
+        '<div class="yd-stack-note">Unrealised breakdown</div>' +
         stackHtml() +
         contribHtml() +
       "</div>" +
@@ -222,10 +249,20 @@
         '<div class="panel yd-pnl-panel">' +
           '<div class="yd-panel-head"><div class="yd-panel-title"><h2>PnL since open</h2></div></div>' +
           '<div class="yd-pnl">' +
-            pnlRow("Fees earned", fees, "fees") +
-            pnlRow("IL estimate", il, "il") +
-            pnlRow("Hedge total", hedge, "hedge") +
-            pnlRow("Price move", priceMove, "price", false, "Pool value change after the IL estimate") +
+            '<div class="yd-pnl-group">' +
+              pnlGroupHead("Realised", realisedPnl, "cash locked in") +
+              pnlRow("Collected fees", collectedFees, "fees", false, "The paper engine never claims fees, so collected stays $0; accrued fees are unrealised.") +
+              pnlRow("Funding received", funding, "funding") +
+              pnlRow("Closed trades", closedTrades, "hedge", false, "Pool and short PnL locked in at each re-centre.") +
+              pnlRow("Re-centre costs", -recost, "cost") +
+            "</div>" +
+            '<div class="yd-pnl-group">' +
+              pnlGroupHead("Unrealised", unrealisedPnl, "open marks, not cash") +
+              pnlRow("LP price move", priceMove, "price", false, "Pool value change after the IL estimate") +
+              pnlRow("IL estimate", il, "il") +
+              pnlRow("Hedge / short", hedge, "hedge", false, "Current short mark; realised hedge PnL sits in Closed trades.") +
+              pnlRow("Uncollected fees", fees, "fees", false, "Accrued from Orca fee growth but never claimed, so still unrealised.") +
+            "</div>" +
             pnlRow("Net PnL", s.netPnlUsd, "net", true) +
           "</div>" +
         "</div>" +

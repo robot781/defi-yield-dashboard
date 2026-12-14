@@ -190,7 +190,7 @@
       mockDef("paper.accruals.fundingReceivedUsd", "Paper funding received", GROUPS.PAPER, "usd", "Paper funding accrual. Zero until the engine is configured to accrue it."),
       mockDef("paper.accruals.recentreCostUsd", "Paper re-centre cost", GROUPS.PAPER, "usd", "Swap plus short-resize cost at every re-centre."),
       mockDef("paper.accruals.recentres", "Paper re-centre events", GROUPS.PAPER, "int", "Engine re-centre count."),
-      mockDef("paper.accruals.realisedPnlUsd", "Paper realised PnL", GROUPS.PAPER, "usd", "Pool and short PnL realised at re-centres."),
+      mockDef("paper.accruals.realisedPnlUsd", "Paper closed-trade PnL", GROUPS.PAPER, "usd", "Pool and short PnL locked in at re-centres; funding and re-centre costs are separate."),
       mockDef("paper.accruals.injectedUsd", "Paper external top-ups", GROUPS.PAPER, "usd", "Collateral added to keep the short above maintenance."),
       mockDef("paper.accruals.ilUsd", "Paper IL estimate", GROUPS.PAPER, "usd", "Pool value minus holding the entry basket, realised plus current."),
       mockDef("paper.accruals.hedgePnlUsd", "Paper hedge PnL", GROUPS.PAPER, "usd", "Realised short PnL plus the current unrealised mark."),

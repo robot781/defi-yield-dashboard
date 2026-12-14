@@ -118,7 +118,7 @@ ok("overview renders the hero, range desk, PnL bars and equity chart", () => {
   assert.ok(/class="panel yd-range-panel"/.test(main), "range desk missing");
   assert.ok(/class="panel yd-pnl-panel"/.test(main), "PnL panel missing");
   assert.ok(/Below range/.test(main), "below-range readout missing");
-  assert.ok(/IL estimate/.test(main) && /Hedge total/.test(main), "engine PnL lines missing");
+  assert.ok(/IL estimate/.test(main) && /Hedge \/ short/.test(main), "engine PnL lines missing");
   assert.ok(/Re-centre log/.test(main), "re-centre log missing");
   assert.ok(/<svg/.test(main), "equity chart missing");
   assert.ok(/MOCK PRICE/.test(overview), "the one global mock status chip is missing");

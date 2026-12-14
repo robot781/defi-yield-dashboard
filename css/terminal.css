@@ -2172,6 +2172,40 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
 
 .yd-tile-sub + .yd-tile-sub {margin-top: 3px;}
 
+.yd-pnl-mini {display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 10px;}
+
+.yd-pnl-mini-row {display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;}
+
+.yd-pnl-mini-row span {color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 650;
+      letter-spacing: .1em;
+      text-transform: uppercase;}
+
+.yd-pnl-mini-row b {font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -.02em;
+      white-space: nowrap;}
+
+.yd-pnl-mini-row b .yd-delta {margin-left: 5px;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0;}
+
+.yd-pnl-mini-row--net {margin-top: 3px;
+      padding-top: 6px;
+      border-top: 1px solid var(--border);}
+
+.yd-pnl-mini-row--net b {font-size: 22px;
+      letter-spacing: -.04em;}
+
 .yd-spark {margin-top: auto;
       padding-top: 12px;}
 
@@ -2182,9 +2216,16 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
       color: var(--muted);
       font-size: 9.5px;}
 
+.yd-stack-note {margin-top: 12px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .1em;
+      text-transform: uppercase;}
+
 .yd-stack {display: flex;
       height: 5px;
-      margin-top: 14px;
+      margin-top: 5px;
       background: rgba(255, 255, 255, .04);}
 
 .yd-stack span {display: block;
@@ -2398,6 +2439,37 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
 
 .yd-pnl-row--net .yd-pnl-amount {font-size: 16px;
       letter-spacing: -.02em;}
+
+.yd-pnl-group {padding-bottom: 2px;}
+
+.yd-pnl-group + .yd-pnl-group {margin-top: 6px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);}
+
+.yd-pnl-group .yd-pnl-row {padding: 6px 0;}
+
+.yd-pnl-group-head {display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 0 4px;}
+
+.yd-pnl-group-head span {color: var(--text);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;}
+
+.yd-pnl-group-head small {margin-left: 6px;
+      color: var(--muted);
+      font-size: 9px;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;}
+
+.yd-pnl-group-head b {font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;}
 
 .yd-composition,
 .yd-meter-row {padding: 16px 20px 0;}

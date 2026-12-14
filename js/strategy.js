@@ -721,7 +721,7 @@
           '<div class="kv"><span>Hedge cover now</span><b>' + (isFinite(s.hedgeRatio) ? (s.hedgeRatio * 100).toFixed(0) + "%" : "n/a, no FART leg") + "</b></div>" +
           '<div class="kv"><span>Cover at entry</span><b>' + (isFinite(s.entryHedgeRatio) ? (s.entryHedgeRatio * 100).toFixed(0) + "%" : "n/a") + "</b></div>" +
           (cut ? '<div class="kv"><span>Cut from</span><b>' + usd(cut) + " / " + (paperState.config.autoDeleveredFromCoverage * 100).toFixed(0) + "% cover</b></div>" : "") +
-          '<div class="kv"><span>Unrealised</span><b class="' + (s.short.unrealisedPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
+          '<div class="kv"><span>Short mark</span><b class="' + (s.short.unrealisedPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.short.unrealisedPnlUsd, { sign: true }) + "</b></div>" +
         "</div>" +
         '<div class="paper-cell">' +
           '<div class="label">Paper PnL</div>' +

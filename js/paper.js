@@ -16,6 +16,19 @@
       : cfg.reserveUsd;
   }
 
+  // PnL vocabulary, one definition used by every screen:
+  //   Realised PnL   = fees actually collected/claimed + funding received
+  //                    + PnL locked in by closed trades/re-centres
+  //                    (acc.realisedPnlUsd) - recentre costs.
+  //   Unrealised PnL = open LP mark vs its entry cost (pool value - pool cost;
+  //                    IL sits inside this) + the short mark (shortPnl)
+  //                    + uncollected LP fees.
+  //   Net PnL        = realised + unrealised = equity - capital - injected.
+  // The paper engine accrues fees from Orca fee growth but has no collect or
+  // claim step, so collectedFeesUsd is 0 and every accrued fee is unrealised.
+  // If a collect step is ever added it must raise collectedFeesUsd here, and
+  // the identities above keep reconciling without touching the UI.
+  //
   // Mark the whole paper book: pool, short, accruals, equity and liquidation.
   function snapshot(state) {
     var c = state.config;
@@ -32,9 +45,25 @@
     var fees = acc.feesEarnedUsd || 0;
     var funding = acc.fundingReceivedUsd || 0;
     var recost = acc.recentreCostUsd || 0;
-    var realised = acc.realisedPnlUsd || 0;
+    var realisedTrades = acc.realisedPnlUsd || 0;
+    // No collect/claim step exists in the paper engine (see the vocabulary
+    // comment above snapshot). All accrued fees stay uncollected.
+    var collectedFees = acc.collectedFeesUsd || 0;
+    var uncollectedFees = fees - collectedFees;
     var injected = acc.injectedUsd || 0;
-    var equity = c.capitalUsd + poolPnl + shortPnl + fees + funding - recost + realised + injected;
+    var equity = c.capitalUsd + poolPnl + shortPnl + fees + funding - recost + realisedTrades + injected;
+    var currentIl = acc.currentIlUsd;
+    if (currentIl === undefined || currentIl === null || !isFinite(currentIl)) {
+      // Value the entry basket at today's marks; pool value minus this is the
+      // open IL. The implied FART price follows the pool ratio so this splits
+      // poolPnl exactly into IL and price move.
+      var impliedFart = m.ratio * m.solUsd;
+      var hodlNow = (entryComp.fartUsd / c.entryFartUsd) * impliedFart +
+        (entryComp.solUsd / c.entrySolUsd) * m.solUsd;
+      currentIl = poolValue - hodlNow;
+    }
+    var realisedPnl = collectedFees + funding + realisedTrades - recost;
+    var unrealisedPnl = poolPnl + shortPnl + uncollectedFees;
     var liq = M.liqDistance(markHl, entryHl, c.shortNotionalUsd, c.marginUsd, c.mm);
     var marginRatio = c.marginUsd / c.shortNotionalUsd;
     var inRange = m.ratio > c.rangeLow && m.ratio < c.rangeHigh;
@@ -65,18 +94,22 @@
         survivesObservedMove: buffer > 0
       },
       feesEarnedUsd: fees,
+      collectedFeesUsd: collectedFees,
+      uncollectedFeesUsd: uncollectedFees,
       fundingReceivedUsd: funding,
       recentreCostUsd: recost,
       recentres: acc.recentres || 0,
-      realisedPnlUsd: realised,
+      realisedTradesPnlUsd: realisedTrades,
+      realisedPnlUsd: realisedPnl,
+      unrealisedPnlUsd: unrealisedPnl,
       injectedUsd: injected,
       ilUsd: acc.ilUsd === undefined ? null : acc.ilUsd,
+      currentIlUsd: currentIl,
       hedgePnlUsd: acc.hedgePnlUsd === undefined ? shortPnl : acc.hedgePnlUsd,
       hoursBelowRange: state.engine && state.engine.below ? state.engine.below.hours : (c.hoursOut || 0),
       recentreTriggerHours: state.engine ? state.engine.triggerHours : (c.confirmHours || 0),
       belowSide: state.engine && state.engine.below ? state.engine.below.side : null,
       engine: state.engine || null,
-      unrealisedPnlUsd: poolPnl + shortPnl,
       netPnlUsd: equity - c.capitalUsd - injected,
       netPct: (equity - c.capitalUsd - injected) / c.capitalUsd,
       equityUsd: equity,
