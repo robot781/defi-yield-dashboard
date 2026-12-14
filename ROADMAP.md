@@ -161,6 +161,37 @@ The original March 2026 notebook ranked Hyperliquid tokens by 24h volume against
 DEX liquidity and flagged FART/SOL because volume was high relative to locked
 liquidity. Phase 2 turns that screen into a scored, hedge-aware scanner.
 
+### Scanner v1 landed (2026-12-14)
+
+`services/scanner/` is the sourced screen behind `scanner.html`. It scans the
+non-delisted Hyperliquid perp universe, finds each token's Solana Orca,
+Raydium CLMM and Meteora DLMM pools, and ranks them by 24h volume / TVL. Each
+row carries the pool fee tier, implied pool-wide fee APR, 7d and 30d price
+change, drawdown from the 90d high, 30d realised vol, HL funding, HL open
+interest and a 3x short liquidation buffer. A dying filter keeps tokens that
+are down 30d and deep below their high without a 7d crash. The FARTCOIN/SOL
+Orca pool is a pinned reference row.
+
+Measured in the first live snapshot: 235 HL perps, 56 delisted, 145 eligible,
+29 pool rows across 16 tokens, 0 errors, 1 pool-API warning. The full output is
+`js/scanner-data.js` and `data/scanner-snapshot.json`.
+
+Honest limits of v1:
+
+- Liquidity is total pool TVL. In-range liquidity in USD is not exposed by the
+  free APIs. The Orca active-liquidity integer is not converted to dollars
+  without tick arrays, and the naive conversion exceeded TVL on the pools
+  tested. Every row labels the basis `TVL`.
+- Fee APR is pool-wide and before IL. Our concentrated share and LVR are not
+  modelled in the scanner.
+- Token identity is anchored on the HL mark (within 5x), which filters
+  same-symbol copies. Perps with a non-1:1 contract unit (for example a 1000x
+  quote) can be skipped until a mapping exists.
+
+Still open from the Phase 2 pipeline: the fee-share and LVR estimate, the
+full gate (fees >= 2x LVR and margin >= 40%), and the 30-day paper record for
+every candidate that passes.
+
 ### Pipeline
 
 1. **Universe.** Orca, Raydium and Meteora pools with liquidity above $50k and

@@ -113,7 +113,9 @@ Rules enforced by `src/schema.js` and `js/data.js`:
 - **Tail probabilities.** Stated assumptions, not measured base rates.
 - **Paper accruals, re-centre log, equity history.** Synthetic layout data. They
   are visibly labelled and are not produced by this service.
-- **Scanner rows.** Parked. No sourced screen exists yet.
+- **Scanner rows.** The separate `services/scanner/` service now writes
+  `js/scanner-data.js` from its own sources. This service still covers only the
+  FART/SOL paper position.
 
 ## Tests and the eval
 

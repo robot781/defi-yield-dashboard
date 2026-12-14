@@ -1,5 +1,14 @@
 # STATUS
 
+Branch: `robot781/scanner` (worktree, not pushed). 2026-12-14.
+
+## 2026-12-14 `robot781/scanner`
+- Built the pool scanner: Hyperliquid perps -> Solana Orca/Raydium CLMM/Meteora DLMM pools, ranked by 24h volume / TVL; fee tier, implied pool-wide fee APR, 7d/30d change, 90d drawdown, 30d vol, HL funding and OI, 3x liquidation buffer, dying filter, FARTCOIN/SOL reference row.
+- First live snapshot: 235 HL perps, 56 delisted, 145 eligible, 29 rows across 16 tokens, 0 errors, 1 pool-API warning. Committed in `js/scanner-data.js` + `data/scanner-snapshot.json`.
+- Liquidity basis is total TVL, labelled on every row: free APIs do not expose in-range liquidity in USD. Fee APR is pool-wide and before IL. No concentrated share or LVR is modelled in the scanner.
+- Refresh: `node services/scanner/scan.js`. Offline gate: `node services/scanner/test/scanner.test.js`. Page model: `node tests/scanner-model.test.js`.
+- Screenshot: `shots/scanner.png` (untracked, do not commit; `shots/` is ignored).
+
 Branch: `robot781/pnl-split` (main checkout, not pushed). 2026-12-14.
 
 ## 2026-12-14 `robot781/pnl-split`

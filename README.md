@@ -21,6 +21,9 @@ node services/paper-engine/run.js
 # or only refresh the market snapshot
 node services/market-data/snapshot.js
 
+# refresh the pool scanner
+node services/scanner/scan.js
+
 # then open the static pages
 start index.html          # Windows
 # or double-click index.html
@@ -37,7 +40,7 @@ Pages:
 |---|---|
 | `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
 | `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, the fee-yield wave study, presets and apply, provenance badges. |
-| `scanner.html` | Parked. Work in progress while the first position gets honest. |
+| `scanner.html` | Pool scanner. Hyperliquid-listed Solana Orca, Raydium CLMM and Meteora DLMM pools ranked by 24h volume over TVL, with a dying-token filter, funding, open interest and a FARTCOIN/SOL reference row. |
 | `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
 
 ## Live data
@@ -76,6 +79,51 @@ node services/market-data/snapshot.js --fixture services/market-data/test/fixtur
 node services/market-data/test/snapshot.test.js
 node services/market-data/test/eval-live.js
 ```
+
+## Pool scanner
+
+`services/scanner/` answers the next-pool question for the same hedged-LP
+strategy: where is a lot of volume trading through a small pool, for a token
+that can be shorted on Hyperliquid?
+
+- **Universe:** non-delisted Hyperliquid perps with open interest and at least
+  $50k of 24h HL volume.
+- **Pools:** Solana Orca whirlpools, Raydium CLMM and Meteora DLMM, found
+  through DexScreener search and confirmed by each DEX's pool API.
+- **Identity:** the token mint is anchored on the Hyperliquid mark. A mint
+  whose deepest pool trades more than 5x away from the perp price is rejected,
+  which filters the copy tokens that fill a symbol search. FARTCOIN is pinned
+  to its known mint.
+- **Score:** 24h volume / pool TVL. The implied fee APR is `volume * fee tier /
+  TVL * 365`, pool-wide and before IL.
+- **Dying:** 7d and 30d price change, drawdown from the 90d high and 30d
+  realised vol from Hyperliquid daily candles. `dying` means down 30d, deep
+  below the 90d high, but not a 40%+ 7d crash.
+- **Risk:** HL open interest in USD, max leverage, funding, and a 3x short's
+  liquidation distance in daily sigmas.
+
+The table labels every liquidity number `TVL`. In-range liquidity in USD is not
+exposed by the free APIs; the active-liquidity integer cannot be converted to
+dollars honestly without tick arrays (the naive conversion exceeded TVL on the
+pools tested). TVL is the fallback, and the page says so on every row. Our
+concentrated fee share, LVR and a net APR are not modelled in the scanner.
+
+Outputs:
+
+- `js/scanner-data.js` is the committed snapshot the page loads.
+- `data/scanner-snapshot.json` is the committed audit copy.
+
+```bash
+node services/scanner/scan.js
+node services/scanner/scan.js --dry-run
+node services/scanner/scan.js --limit 20
+node services/scanner/scan.js --fixture services/scanner/test/fixtures --dry-run
+node services/scanner/test/scanner.test.js
+```
+
+The collector throttles by host, caches successful responses, retries once and
+never stops the run for one bad token. A failed pool API falls back to
+DexScreener TVL and volume with a visibly missing fee tier.
 
 ## Historical fee yield
 
@@ -136,8 +184,9 @@ Engine output: paper fees, IL, hedge PnL, re-centre cost, external top-ups,
 hours below range, the re-centre log and the equity history since the engine
 opened.
 
-Mock: the other scanner rows, every tail probability, and the forward fee/IL
-calibration used in the projection waterfall.
+Mock: every tail probability and the forward fee/IL calibration used in the
+projection waterfall. The scanner rows are a timestamped public snapshot, not
+mock, but their fee APR is pool-wide and their liquidity denominator is TVL.
 
 Not wired: our liquidity share by tick range (needs the position NFT) and the
 vol-implied LVR in the waterfall (Jakub's decision).
@@ -204,6 +253,9 @@ node tests/data.test.js        # overlay, freshness, rejection, split marks
 node tests/pages.test.js       # links, order, provenance shell, no secrets
 node tests/render.test.js      # headless Chrome DOM smoke, skips without Chrome
 node tests/layout.test.js      # 1440/860/640/390 + browser controls/presets
+node tests/scanner-model.test.js # scanner filters, sorting, why text, freshness
+node services/scanner/test/scanner.test.js  # offline scanner gate, fixtures
+node services/scanner/test/eval-live.js     # live scanner eval, network required
 node services/market-data/test/snapshot.test.js  # offline service gate
 node services/market-data/test/eval-live.js      # live network eval
 node services/yield-history/test/stats.test.js   # quantiles, AR(1), spike study
@@ -231,6 +283,8 @@ css/terminal.css                    single stylesheet, terminal design
 js/provenance.js                    status contract and badges
 js/live-data.js                     generated snapshot (committed)
 js/yield-history.js                 generated fee-yield study (committed)
+js/scanner-data.js                  generated pool-scanner snapshot (committed)
+js/scanner-model.js                 scanner filters, sorting and why text
 js/data.js                          overlay, fallback, derived views, ledger
 js/model.js                         deterministic math
 js/mock-data.js                     fallback inputs
@@ -241,6 +295,7 @@ js/presets.js                       localStorage presets and paper override
 js/ui.js                            shared shell, formatters, status helpers
 js/overview.js, js/strategy.js, js/scanner.js, js/data-page.js
 services/market-data/               fetch adapters, schema, CLI, tests, fixtures
+services/scanner/                   HL + DEX pool screen, scoring, tests, fixtures
 services/yield-history/             fee-yield study: fetch, build, stats, tests
 services/paper-engine/              live paper rules, replay parity, dashboard export
 scripts/collect_pool_snapshots.py   SQLite pool-state collector (not scheduled)
@@ -248,6 +303,7 @@ scripts/test_collect_pool_snapshots.py
 docs/data-sources.md                tested free sources and the collect decision
 contracts/                          snapshot JSON Schema and status contract
 data/paper-position.json            engine-owned dashboard paper state
+data/scanner-snapshot.json          committed pool-scanner audit copy
 data/paper-engine-state.json        gitignored live engine state
 data/paper-events.jsonl             gitignored append-only event log
 tests/
