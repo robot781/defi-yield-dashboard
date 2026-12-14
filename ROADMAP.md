@@ -31,8 +31,8 @@ Pages:
 - `strategy.html`: interactive strategy lab. Every model knob is a control,
   with live net APR, liquidation distance, P&L vs price, risk vs return,
   presets and a local paper apply.
-- `scanner.html`: parked work-in-progress page. Phase 2 returns only when it can
-  price the gate from sourced data.
+- `scanner.html`: was parked in Phase 0. Phase 2 v1 landed 2026-12-14 (see
+  below); the full fee/LVR gate is still open.
 - `data.html`: added in Phase 1. Every tracked field, its status, source, fetch
   time, age and note, plus source health and the refresh commands.
 
@@ -172,21 +172,29 @@ interest and a 3x short liquidation buffer. A dying filter keeps tokens that
 are down 30d and deep below their high without a 7d crash. The FARTCOIN/SOL
 Orca pool is a pinned reference row.
 
-Measured in the first live snapshot: 235 HL perps, 56 delisted, 145 eligible,
-29 pool rows across 16 tokens, 0 errors, 1 pool-API warning. The full output is
-`js/scanner-data.js` and `data/scanner-snapshot.json`.
+Measured in the live snapshot after the critic pass: 235 HL perps, 56 delisted,
+146 eligible, 33 pool rows across 20 tokens, 0 errors, 0 warnings. The full
+output is `js/scanner-data.js` and `data/scanner-snapshot.json`.
 
 Honest limits of v1:
 
 - Liquidity is total pool TVL. In-range liquidity in USD is not exposed by the
   free APIs. The Orca active-liquidity integer is not converted to dollars
-  without tick arrays, and the naive conversion exceeded TVL on the pools
-  tested. Every row labels the basis `TVL`.
+  without tick arrays. `services/scanner/test/measure-active-liquidity.js`
+  reproduces the check: the naive conversion printed 1.43x TVL for FART/SOL,
+  9.35x for JUP/SOL and 3.25x for BONK/SOL on 2026-12-14. Every row labels the
+  basis `TVL`.
 - Fee APR is pool-wide and before IL. Our concentrated share and LVR are not
   modelled in the scanner.
-- Token identity is anchored on the HL mark (within 5x), which filters
-  same-symbol copies. Perps with a non-1:1 contract unit (for example a 1000x
-  quote) can be skipped until a mapping exists.
+- Token identity is anchored on the HL mark with a 0.8x to 1.25x band (tight
+  0.9x to 1.1x first, then volume). This drops copy tokens like the HBAR and
+  KAS 0.25x/0.50x copies; it also drops real tokens when the symbol search
+  cannot find a pool near the perp price. Perps with a non-1:1 contract unit
+  (for example a 1000x quote) can be skipped until a mapping exists.
+- Liquidation uses Hyperliquid's live per-token maintenance margin,
+  `0.5 / maxLeverage`, and the exact isolated-margin formula from `js/model.js`.
+  The paper position still carries the backtest's legacy 16.7% assumption, so
+  its FART wall differs from the scanner's 5% MMR wall.
 
 Still open from the Phase 2 pipeline: the fee-share and LVR estimate, the
 full gate (fees >= 2x LVR and margin >= 40%), and the 30-day paper record for

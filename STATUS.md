@@ -5,7 +5,8 @@ Branch: `robot781/scanner` (worktree, not pushed). 2026-12-14.
 ## 2026-12-14 `robot781/scanner`
 - Built the pool scanner: Hyperliquid perps -> Solana Orca/Raydium CLMM/Meteora DLMM pools, ranked by 24h volume / TVL; fee tier, implied pool-wide fee APR, 7d/30d change, 90d drawdown, 30d vol, HL funding and OI, 3x liquidation buffer, dying filter, FARTCOIN/SOL reference row.
 - First live snapshot: 235 HL perps, 56 delisted, 145 eligible, 29 rows across 16 tokens, 0 errors, 1 pool-API warning. Committed in `js/scanner-data.js` + `data/scanner-snapshot.json`.
-- Liquidity basis is total TVL, labelled on every row: free APIs do not expose in-range liquidity in USD. Fee APR is pool-wide and before IL. No concentrated share or LVR is modelled in the scanner.
+- Critic pass fixed the important findings: token identity band tightened to 0.8x-1.25x (the HBAR and KAS 0.25x/0.50x wrong-mint rows are gone), the per-token pool cap now ranks by vol/TVL after a DexScreener floor pre-filter (PUMP Raydium 1.80x now included), and the 3x liquidation hint uses per-token HL MMR `0.5 / maxLeverage` with the exact `(1 + 1/lev) / (1 + MMR) - 1` formula. The regenerated snapshot is 33 rows across 20 tokens, 0 errors, 0 warnings; the 29/16 line above is the pre-fix run.
+- Liquidity basis is total TVL, labelled on every row: free APIs do not expose in-range liquidity in USD. `services/scanner/test/measure-active-liquidity.js` reproduces the 1.43x/9.35x/3.25x naive-conversion check. Fee APR is pool-wide and before IL. No concentrated share or LVR is modelled in the scanner.
 - Refresh: `node services/scanner/scan.js`. Offline gate: `node services/scanner/test/scanner.test.js`. Page model: `node tests/scanner-model.test.js`.
 - Screenshot: `shots/scanner.png` (untracked, do not commit; `shots/` is ignored).
 

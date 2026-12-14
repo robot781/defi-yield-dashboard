@@ -90,23 +90,30 @@ that can be shorted on Hyperliquid?
   $50k of 24h HL volume.
 - **Pools:** Solana Orca whirlpools, Raydium CLMM and Meteora DLMM, found
   through DexScreener search and confirmed by each DEX's pool API.
-- **Identity:** the token mint is anchored on the Hyperliquid mark. A mint
-  whose deepest pool trades more than 5x away from the perp price is rejected,
-  which filters the copy tokens that fill a symbol search. FARTCOIN is pinned
-  to its known mint.
+- **Identity:** the token mint is anchored on the Hyperliquid mark. A mint is
+  kept only when its highest-volume pool trades within 0.8x to 1.25x of the
+  perp price; tight 0.9x to 1.1x matches come first, then volume. This rejects
+  the copy tokens that fill a symbol search (HBAR and KAS copies traded at
+  0.25x and 0.50x). FARTCOIN is pinned to its known mint.
 - **Score:** 24h volume / pool TVL. The implied fee APR is `volume * fee tier /
   TVL * 365`, pool-wide and before IL.
 - **Dying:** 7d and 30d price change, drawdown from the 90d high and 30d
   realised vol from Hyperliquid daily candles. `dying` means down 30d, deep
   below the 90d high, but not a 40%+ 7d crash.
 - **Risk:** HL open interest in USD, max leverage, funding, and a 3x short's
-  liquidation distance in daily sigmas.
+  liquidation distance in daily sigmas. The maintenance margin is the live
+  per-token Hyperliquid rule, `0.5 / maxLeverage`, and the distance uses the
+  exact isolated-margin formula from `js/model.js`. A 3x short liquidates at
+  +31.7% on BTC (40x max), +27.0% on FARTCOIN (10x max) and +14.3% on a
+  3x-max market.
 
 The table labels every liquidity number `TVL`. In-range liquidity in USD is not
 exposed by the free APIs; the active-liquidity integer cannot be converted to
-dollars honestly without tick arrays (the naive conversion exceeded TVL on the
-pools tested). TVL is the fallback, and the page says so on every row. Our
-concentrated fee share, LVR and a net APR are not modelled in the scanner.
+dollars honestly without tick arrays. `services/scanner/test/measure-active-liquidity.js`
+reproduces the check: on 2026-12-14 the naive conversion printed 1.43x TVL for
+FART/SOL, 9.35x for JUP/SOL and 3.25x for BONK/SOL. TVL is the fallback, and
+the page says so on every row. Our concentrated fee share, LVR and a net APR
+are not modelled in the scanner.
 
 Outputs:
 
@@ -256,6 +263,7 @@ node tests/layout.test.js      # 1440/860/640/390 + browser controls/presets
 node tests/scanner-model.test.js # scanner filters, sorting, why text, freshness
 node services/scanner/test/scanner.test.js  # offline scanner gate, fixtures
 node services/scanner/test/eval-live.js     # live scanner eval, network required
+node services/scanner/test/measure-active-liquidity.js # TVL-basis measurement
 node services/market-data/test/snapshot.test.js  # offline service gate
 node services/market-data/test/eval-live.js      # live network eval
 node services/yield-history/test/stats.test.js   # quantiles, AR(1), spike study
