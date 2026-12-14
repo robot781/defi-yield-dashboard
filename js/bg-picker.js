@@ -2,11 +2,11 @@
 // Click the small button bottom-left (or press "b") to cycle: none -> 1 -> 2 -> 3 -> 4.
 (function () {
   var KEY = 'yd.bg';
-  var OPTIONS = ['none', '1', '2', '3', '4'];
-  var NAMES = { none: 'plain', '1': 'blue grid', '2': 'purple waves', '3': 'dark dots', '4': 'green hex' };
+  var OPTIONS = ['none', '1', '2', '3', '4', '5', '6'];
+  var NAMES = { none: 'plain', '1': 'blue grid', '2': 'purple waves', '3': 'dark dots', '4': 'green hex', '5': 'steel hex', '6': 'carbon facets' };
 
   function read() {
-    var m = /[?&]bg=(none|[1-4])/.exec(location.search);
+    var m = /[?&]bg=(none|[1-6])/.exec(location.search);
     if (m) return m[1];
     try { return localStorage.getItem(KEY) || 'none'; } catch (e) { return 'none'; }
   }
