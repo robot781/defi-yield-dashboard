@@ -2,12 +2,20 @@
 
 /* DexScreener public search API. No key.
    Given a Hyperliquid symbol, find its Solana token and its concentrated pools.
-   The token mint is chosen by total Solana liquidity for that symbol, unless
-   config pins a known mint. Only Orca whirlpools, Raydium CLMM and Meteora DLMM
-   are kept; a Raydium standard AMM is not a concentrated pool and is excluded.
-   Reversed pairs (SOL/token) are normalised to the token side. */
+   The token mint is chosen by the Hyperliquid mark: a mint whose best pool
+   trades outside 0.8x to 1.25x of the perp is rejected. Tight 0.9x to 1.1x
+   matches come first, then the deepest 24h volume. Config can pin a known
+   mint. Only Orca whirlpools, Raydium CLMM and Meteora DLMM are kept; a
+   Raydium standard AMM is not a concentrated pool and is excluded. Reversed
+   pairs (SOL/token) are normalised to the token side. */
 
 const SOURCE = "DexScreener search";
+
+/* A real DEX pool and the Hyperliquid perp can trade a few percent apart.
+   A copy token is usually far away: HBAR and KAS copies traded at 0.25x and
+   0.50x of the perp. Keep 0.8x to 1.25x, prefer a tight 0.9x to 1.1x match,
+   then the deepest 24h volume. */
+const IDENTITY_BAND = { min: 0.8, max: 1.25, tightMin: 0.9, tightMax: 1.1 };
 
 function normalizeSymbol(value) {
   return String(value === null || value === undefined ? "" : value).trim().toUpperCase();
@@ -169,10 +177,13 @@ function candidatePools(pairs, opts) {
     const ratio = price !== null && Number.isFinite(referencePrice) && referencePrice > 0
       ? price / referencePrice
       : null;
+    const inBand = ratio !== null && ratio >= IDENTITY_BAND.min && ratio <= IDENTITY_BAND.max;
+    const tight = ratio !== null && ratio >= IDENTITY_BAND.tightMin && ratio <= IDENTITY_BAND.tightMax;
     return Object.assign(row, {
       price,
       priceRatio: ratio,
-      priceMatch: ratio === null ? null : (ratio >= 0.2 && ratio <= 5)
+      priceMatch: ratio === null ? null : inBand,
+      tightMatch: tight
     });
   });
 
@@ -183,20 +194,51 @@ function candidatePools(pairs, opts) {
       symbol: options.tokenSymbol,
       mintLiquidityUsd: 0,
       pools: [],
-      reason: "no token mint trades within 5x of the HL mark"
+      reason: "no token mint trades within " + IDENTITY_BAND.min + "x to " + IDENTITY_BAND.max + "x of the HL mark"
     };
   }
-  matched.sort((a, b) => (b.volume - a.volume) || (b.tvl - a.tvl));
+  // Tier: tight price match, then loose band, then no price at all. Inside a
+  // tier the deepest 24h volume wins; closeness breaks a volume tie.
+  function tier(g) {
+    if (g.priceMatch === true && g.tightMatch) return 3;
+    if (g.priceMatch === true) return 2;
+    if (g.priceMatch === null) return 1;
+    return 0;
+  }
+  matched.sort((a, b) => {
+    const td = tier(b) - tier(a);
+    if (td !== 0) return td;
+    const vd = b.volume - a.volume;
+    if (vd !== 0) return vd;
+    const ad = Math.abs(Math.log(a.priceRatio || 1)) - Math.abs(Math.log(b.priceRatio || 1));
+    if (ad !== 0) return ad;
+    return b.tvl - a.tvl;
+  });
   const chosen = matched[0];
 
-  const pools = chosen.items
+  function poolScore(p) {
+    return p.tvlUsd > 0 ? p.volume24hUsd / p.tvlUsd : 0;
+  }
+
+  const minTvl = Number(options.minTvlUsd) || 0;
+  const minVolume = Number(options.minVolumeUsd) || 0;
+  const concentrated = chosen.items
     .map((item) => {
       const kind = poolKind(item.pair);
       return kind ? normalizePool(item.pair, kind, item.orientation, chosen.symbol) : null;
     })
     .filter(Boolean)
-    .filter((pool) => pool.address)
-    .sort((a, b) => b.tvlUsd - a.tvlUsd)
+    .filter((pool) => pool.address);
+  // Drop pools already below the DexScreener floors so a sub-floor pool with
+  // a noisy pre-enrichment ratio cannot take a slot from a real one. The DEX
+  // API gets the final word on TVL and volume after enrichment.
+  const aboveFloor = concentrated.filter((pool) => pool.tvlUsd >= minTvl && pool.volume24hUsd >= minVolume);
+  const preFiltered = concentrated.length - aboveFloor.length;
+
+  // The cap is applied after ranking by the key score, not by TVL. A smaller
+  // high-turnover pool must not lose its slot to a larger, slower pool.
+  const pools = aboveFloor
+    .sort((a, b) => (poolScore(b) - poolScore(a)) || (b.tvlUsd - a.tvlUsd))
     .slice(0, maxPools);
 
   return {
@@ -205,8 +247,10 @@ function candidatePools(pairs, opts) {
     mintLiquidityUsd: chosen.tvl,
     mintVolume24hUsd: chosen.volume,
     priceRatio: chosen.priceRatio,
+    priceMatch: chosen.priceMatch,
+    preFiltered,
     pools,
-    reason: pools.length ? null : "no Solana Orca/Raydium CLMM/Meteora DLMM pool"
+    reason: pools.length ? null : (concentrated.length ? "no pool above the DexScreener floor" : "no Solana Orca/Raydium CLMM/Meteora DLMM pool")
   };
 }
 
@@ -219,6 +263,7 @@ async function search(http, baseUrl, query) {
 
 module.exports = {
   SOURCE,
+  IDENTITY_BAND,
   normalizeSymbol,
   labelsOf,
   poolKind,

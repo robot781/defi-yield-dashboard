@@ -95,7 +95,9 @@ write("dexscreener-fartcoin.json", {
     pair("orca", ["wp"], "Fartcoin ", FART_MINT, "SOL", WSOL, "OrcaFartSol111111111111111111111111111111", "0.06", "0.001", 420000, 60000),
     pair("raydium", ["CLMM"], "Fartcoin ", FART_MINT, "SOL", WSOL, "RayFartClmm111111111111111111111111111111", "0.06", "0.001", 150000, 30000),
     pair("raydium", undefined, "Fartcoin ", FART_MINT, "SOL", WSOL, "RayFartStd1111111111111111111111111111111", "0.06", "0.001", 3000000, 200000),
-    pair("meteora", ["DLMM"], "Fartcoin ", FART_MINT, "SOL", WSOL, "MetFartSol111111111111111111111111111111", "0.06", "0.001", 90000, 5000),
+    // DexScreener says 120k / 15k, above the pre-filter floor; the Meteora API
+    // says 90k / 5k, so this pool exercises the final floor after enrichment.
+    pair("meteora", ["DLMM"], "Fartcoin ", FART_MINT, "SOL", WSOL, "MetFartSol111111111111111111111111111111", "0.06", "0.001", 120000, 15000),
     pair("orca", ["wp"], "FARTCOIN", "ScamFart11111111111111111111111111111111", "SOL", WSOL, "ScamFartPool11111111111111111111111111111", "0.06", "0.001", 900000, 100000)
   ]
 });

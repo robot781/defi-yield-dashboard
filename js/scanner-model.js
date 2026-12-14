@@ -53,7 +53,7 @@
     if (flag === "falling") return "Falling";
     if (flag === "up") return "Up";
     if (flag === "flat") return "Flat";
-    return "No history";
+    return "Unknown";
   }
 
   function trendTone(flag) {
@@ -123,18 +123,23 @@
   function summary(rows) {
     var list = rows || [];
     var tokens = {};
+    var dyingTokens = {};
     var dying = 0;
     var best = null;
     list.forEach(function (row) {
       if (!row) return;
       tokens[row.token] = true;
-      if (row.trend && row.trend.flag === "dying") dying += 1;
+      if (row.trend && row.trend.flag === "dying") {
+        dying += 1;
+        dyingTokens[row.token] = true;
+      }
       if (!best || (row.pool && row.pool.score > best.pool.score)) best = row;
     });
     return {
       rows: list.length,
       tokens: Object.keys(tokens).length,
       dying: dying,
+      dyingTokens: Object.keys(dyingTokens).length,
       best: best
     };
   }
@@ -142,8 +147,12 @@
   function trendSentence(row) {
     if (!row.trend) return row.token + " has no candle history, so the price trend is unknown.";
     var t = row.trend;
+    if (t.flag === "unknown") {
+      return row.token + " has only " + (t.samples || 0) + " daily candles, too short for the 90d/30d trend.";
+    }
+    var highLabel = t.samples && t.samples < 90 ? " from its " + t.samples + "-day high" : " from its 90d high";
     var head = row.token + " is " + fmtPct(t.drawdown90d, { sign: true }) +
-      " from its 90d high, " + fmtPct(t.change30d, { sign: true }) + " over 30d and " +
+      highLabel + ", " + fmtPct(t.change30d, { sign: true }) + " over 30d and " +
       fmtPct(t.change7d, { sign: true }) + " over 7d";
     if (t.flag === "dying") return head + ", a slow bleed rather than a crash.";
     if (t.flag === "crash") return head + ", a 7d crash outside the dying screen.";
@@ -164,9 +173,15 @@
   function riskSentence(row) {
     var risk = row.risk || {};
     var vol = row.trend ? row.trend.vol30d : null;
+    if (risk.leverageAvailable === false) {
+      return "Hyperliquid max leverage is " + (row.hl && row.hl.maxLeverage ? row.hl.maxLeverage + "x" : "unknown") +
+        ", so a 3x short is not available on this market.";
+    }
     if (!finite(vol)) return "30d volatility is unavailable, so the liquidation buffer is not sized.";
+    var maxLev = risk.maxLeverage || (row.hl && row.hl.maxLeverage) || "?";
     var s = "30d vol is " + fmtPct(vol) + " and a 3x short liquidates at " +
-      fmtPct(risk.liquidationDistance, { sign: true }) + ".";
+      fmtPct(risk.liquidationDistance, { sign: true }) +
+      " with " + fmtPct(risk.maintenanceMargin) + " MMR (HL " + maxLev + "x max).";
     if (finite(risk.bufferSigmas)) s += " That wall is " + fmtNum(risk.bufferSigmas, 1) + " daily sigmas away";
     if (finite(risk.move2sigma1d)) s += "; a 2-sigma day is " + fmtPct(risk.move2sigma1d, { sign: true }) + ".";
     else s += ".";
@@ -178,6 +193,9 @@
     var parts = [];
     parts.push("Score " + fmtX(row.pool.score) + ": " + fmtUsd(row.pool.volume24hUsd) +
       " traded against " + fmtUsd(row.pool.tvlUsd) + " TVL in 24h.");
+    if (finite(row.pool.priceRatioVsHl)) {
+      parts.push("Pool price is " + fmtNum(row.pool.priceRatioVsHl, 2) + "x the HL mark.");
+    }
     if (finite(row.pool.feeApr)) {
       parts.push("The " + fmtFeeTier(row.pool.feeTier) + " fee tier implies " +
         fmtPct(row.pool.feeApr) + " APR pool-wide before IL and our share.");

@@ -109,10 +109,10 @@
       "priceNative": "0.001",
       "priceUsd": "0.06",
       "liquidity": {
-        "usd": 90000
+        "usd": 120000
       },
       "volume": {
-        "h24": 5000
+        "h24": 15000
       },
       "priceChange": {
         "h24": 0.5

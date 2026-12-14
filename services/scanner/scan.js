@@ -141,6 +141,7 @@ async function main() {
   const out = args.out ? path.resolve(args.out) : path.join(ROOT, "js/scanner-data.js");
   const audit = args.audit ? path.resolve(args.audit) : path.join(ROOT, "data/scanner-snapshot.json");
 
+  const jsonOut = args.dryRun && args.json;
   let http;
   let cache = null;
   if (args.fixture) {
@@ -150,7 +151,7 @@ async function main() {
     if (args.useCache) {
       const dir = args.cache ? path.resolve(args.cache) : path.join(ROOT, cfg.cache.dir);
       cache = createCache(dir);
-      http = withCache(http, cache, ttlFor(cfg), () => Date.now());
+      http = withCache(http, cache, ttlFor(cfg), () => Date.now(), { readOnly: args.dryRun });
     }
   }
 
@@ -159,7 +160,7 @@ async function main() {
     now: () => Date.now(),
     limit: args.limit,
     onlyTokens: args.token ? args.token.split(",") : null,
-    log: (line) => console.log(line)
+    log: (line) => (jsonOut ? console.error(line) : console.log(line))
   });
 
   const check = validateSnapshot(snapshot);
@@ -169,13 +170,17 @@ async function main() {
     return 1;
   }
 
-  printSummary(snapshot);
-
   if (args.dryRun) {
-    if (args.json) process.stdout.write(JSON.stringify(snapshot, null, 2) + "\n");
+    if (jsonOut) {
+      process.stdout.write(JSON.stringify(snapshot, null, 2) + "\n");
+    } else {
+      printSummary(snapshot);
+    }
     console.error("dry run: wrote nothing");
     return snapshot.rows.length ? 0 : 2;
   }
+
+  printSummary(snapshot);
 
   writeAtomic(out, toScannerScript(snapshot));
   writeAtomic(audit, JSON.stringify(snapshot, null, 2) + "\n");

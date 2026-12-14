@@ -18,14 +18,14 @@ function firstPool(payload) {
   return null;
 }
 
-function fetchPool(http, baseUrl, address) {
+function fetchPool(http, baseUrl, address, fetchedAt) {
   const url = baseUrl + "/pools/info/ids?ids=" + encodeURIComponent(address);
   return http(url, { method: "GET" }).then((payload) => {
     const d = firstPool(payload);
     if (!d) throw new Error("Raydium: no pool in response");
     const type = String(d.type || "");
     if (type !== "Concentrated") {
-      return { dex: "raydium", concentrated: false, sourceUrl: url, fetchedAt: new Date().toISOString() };
+      return { dex: "raydium", concentrated: false, sourceUrl: url, fetchedAt: fetchedAt || new Date().toISOString() };
     }
     const day = d.day || {};
     return {
@@ -36,7 +36,7 @@ function fetchPool(http, baseUrl, address) {
       volume24hUsd: finiteOrNull(day.volume),
       price: finiteOrNull(d.price),
       sourceUrl: url,
-      fetchedAt: new Date().toISOString()
+      fetchedAt: fetchedAt || new Date().toISOString()
     };
   });
 }

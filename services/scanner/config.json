@@ -47,8 +47,7 @@
     "up30d": 0.10
   },
   "risk": {
-    "shortLeverage": 3,
-    "maintenanceMargin": 0.167
+    "shortLeverage": 3
   },
   "http": {
     "timeoutMs": 10000,

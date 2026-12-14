@@ -151,6 +151,8 @@ ok("the scanner model is pure and its data is presorted by score", () => {
     assert.ok(snapshot.rows[i - 1].pool.score >= snapshot.rows[i].pool.score, "rows are not sorted by score");
   }
   assert.ok(snapshot.rows.some((row) => row.token === "FARTCOIN"), "the FARTCOIN reference row is missing");
+  const audit = JSON.parse(read("data/scanner-snapshot.json"));
+  assert.deepStrictEqual(snapshot, audit, "js/scanner-data.js and data/scanner-snapshot.json drifted");
 });
 
 ok("the pages load the deterministic model and paper state where needed", () => {

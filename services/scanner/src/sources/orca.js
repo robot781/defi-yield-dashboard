@@ -38,7 +38,10 @@ function readFee(obj) {
 /* The active liquidity integer is not USD. The collector does not turn it into
    a dollar figure; it keeps TVL as the documented liquidity basis. The raw
    value is retained so a later tick-aware model can use it. */
-function fetchPool(http, baseUrl, address) {
+/* The raw active-liquidity value is returned for callers that need it; the
+   collector keeps TVL as the documented USD liquidity basis, not the raw
+   integer. */
+function fetchPool(http, baseUrl, address, fetchedAt) {
   const url = baseUrl + "/pools/" + encodeURIComponent(address);
   return http(url, { method: "GET" }).then((payload) => {
     const d = payload && payload.data ? payload.data : payload;
@@ -60,7 +63,7 @@ function fetchPool(http, baseUrl, address) {
       tokenMintB: d.tokenMintB || null,
       price: finiteOrNull(d.price),
       sourceUrl: url,
-      fetchedAt: new Date().toISOString()
+      fetchedAt: fetchedAt || new Date().toISOString()
     };
   });
 }

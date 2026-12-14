@@ -56,14 +56,16 @@ function createCache(dir) {
 }
 
 /* Wrap an http function. ttlFor(url) returns the freshness budget in ms.
-   A cache hit returns the stored payload without a network call. */
-function withCache(http, cache, ttlFor, now) {
+   A cache hit returns the stored payload without a network call. readOnly
+   still reads hits but never writes a new entry, so --dry-run writes nothing. */
+function withCache(http, cache, ttlFor, now, opts) {
+  const readOnly = !!(opts && opts.readOnly);
   return async function cachedHttp(url, req = {}) {
     const ttl = typeof ttlFor === "function" ? ttlFor(url, req) : ttlFor;
     const hit = cache.get(url, req, ttl, now());
     if (hit) return hit.payload;
     const payload = await http(url, req);
-    cache.set(url, req, payload, new Date(now()).toISOString());
+    if (!readOnly) cache.set(url, req, payload, new Date(now()).toISOString());
     return payload;
   };
 }

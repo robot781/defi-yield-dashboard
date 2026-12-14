@@ -9,7 +9,7 @@ const { finiteOrNull } = require("../derive");
 
 const SOURCE = "Meteora DLMM API";
 
-function fetchPool(http, baseUrl, address) {
+function fetchPool(http, baseUrl, address, fetchedAt) {
   const url = baseUrl + "/pools/" + encodeURIComponent(address);
   return http(url, { method: "GET" }).then((payload) => {
     if (!payload || typeof payload !== "object") throw new Error("Meteora: empty pool response");
@@ -36,7 +36,7 @@ function fetchPool(http, baseUrl, address) {
       volume24hUsd: volume,
       currentPrice: finiteOrNull(payload.current_price),
       sourceUrl: url,
-      fetchedAt: new Date().toISOString()
+      fetchedAt: fetchedAt || new Date().toISOString()
     };
   });
 }

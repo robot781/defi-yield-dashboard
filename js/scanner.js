@@ -27,6 +27,20 @@
       .replace(/"/g, "&quot;");
   }
 
+  function sortLabelOf(key) {
+    if (key === "score") return "score";
+    if (key === "feeApr") return "fee APR";
+    if (key === "tvl") return "TVL";
+    if (key === "volume") return "24h volume";
+    if (key === "funding") return "funding";
+    if (key === "oi") return "HL open interest";
+    if (key === "vol30d") return "30d volatility";
+    if (key === "drawdown") return "drawdown";
+    if (key === "change7d") return "7d change";
+    if (key === "change30d") return "30d change";
+    return String(key);
+  }
+
   function dexLabel(dex) {
     if (dex === "orca") return "Orca";
     if (dex === "raydium") return "Raydium CLMM";
@@ -87,7 +101,8 @@
         '<div class="eyebrow">Pool scanner / Hyperliquid listed</div>' +
         '<h1 id="scanner-title">Where the next hedge lives</h1>' +
         '<p class="identity-sub">Solana Orca, Raydium CLMM and Meteora DLMM pools for tokens with a Hyperliquid perp. ' +
-          "Sorted by 24h volume over TVL. Snapshot " + esc(at) + ".</p>" +
+          "Sorted by " + esc(sortLabelOf(state.sortKey)) + (state.sortDir === "asc" ? " low to high" : " high to low") +
+          ". Snapshot " + esc(at) + ".</p>" +
       "</div>" +
       '<div class="identity-status">' +
         statusHtml() +
@@ -116,9 +131,9 @@
         '<div class="yd-tile-sub">' + bestSub + "</div>" +
       "</div>" +
       '<div class="yd-tile">' +
-        '<div class="yd-tile-label">Dying candidates</div>' +
-        '<div class="yd-tile-value">' + summary.dying + "</div>" +
-        '<div class="yd-tile-sub">down 30d, not a 7d crash</div>' +
+        '<div class="yd-tile-label">Dying tokens</div>' +
+        '<div class="yd-tile-value">' + summary.dyingTokens + "</div>" +
+        '<div class="yd-tile-sub">' + summary.dying + " rows down 30d, not a 7d crash</div>" +
       "</div>" +
       '<div class="yd-tile">' +
         '<div class="yd-tile-label">HL universe</div>' +
@@ -143,16 +158,7 @@
     var options = MIN_TVL_OPTIONS.map(function (opt) {
       return '<option value="' + opt.value + '"' + (state.minTvl === opt.value ? " selected" : "") + ">" + opt.label + "</option>";
     }).join("");
-    var sortLabel = state.sortKey === "score" ? "score" :
-      state.sortKey === "feeApr" ? "fee APR" :
-      state.sortKey === "tvl" ? "TVL" :
-      state.sortKey === "volume" ? "24h volume" :
-      state.sortKey === "funding" ? "funding" :
-      state.sortKey === "oi" ? "HL open interest" :
-      state.sortKey === "vol30d" ? "30d volatility" :
-      state.sortKey === "drawdown" ? "drawdown" :
-      state.sortKey === "change7d" ? "7d change" :
-      state.sortKey === "change30d" ? "30d change" : state.sortKey;
+    var sortLabel = sortLabelOf(state.sortKey);
     return '<section class="section" aria-labelledby="screen-title">' +
       '<div class="sec-head"><span class="sec-index">01</span><h2 id="screen-title">Screen</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">Click a row for the why</span></div>' +
       '<div class="panel scanner-filters">' +
@@ -169,7 +175,12 @@
     var refs = M.referenceRows(rows).slice().sort(function (a, b) {
       return (b.pool ? b.pool.tvlUsd : 0) - (a.pool ? a.pool.tvlUsd : 0);
     });
-    var ref = refs[0];
+    // Pin the Orca FARTCOIN/SOL pool, the one behind the live paper position,
+    // even if another reference pool has more TVL.
+    var pinned = refs.filter(function (r) {
+      return r.token === "FARTCOIN" && r.pool && r.pool.dex === "orca" && r.pool.quoteSymbol === "SOL";
+    })[0];
+    var ref = pinned || refs[0];
     var body;
     if (!ref) {
       body = '<p class="scanner-ref-note">FARTCOIN/SOL is not in this snapshot. It may have failed the volume, TVL or token identity checks.</p>';
@@ -226,6 +237,8 @@
     var vol30 = row.trend ? M.fmtPct(t.vol30d) : "n/a";
     var funding = M.fmtPct(row.hl.fundingApr, { sign: true });
     var fundingTone = M.fundingTone(row.hl.fundingApr);
+    var strongNegativeFunding = isFinite(row.hl.fundingApr) && row.hl.fundingApr <= -0.15;
+    var fundingCell = funding + (strongNegativeFunding ? ' <span class="tag tag-crit">SHORTS PAY</span>' : "");
 
     var main = '<tr class="scanner-row' + (expanded ? " is-open" : "") + '" data-row="' + row.rank + '" tabindex="0" aria-expanded="' + (expanded ? "true" : "false") + '">' +
       '<td class="num scanner-rank" data-label="#">' +
@@ -244,7 +257,7 @@
       cell("7d", change7, toneClass(t.change7d)) +
       cell("30d", change30, toneClass(t.change30d)) +
       cell("Drawdown 90d", drawdown, toneClass(t.drawdown90d)) +
-      cell("HL funding", funding, fundingTone) +
+      cell("HL funding", fundingCell, fundingTone) +
       cell("HL OI", M.fmtUsd(row.hl.openInterestUsd)) +
       cell("Vol 30d", vol30) +
       '<td data-label="Trend">' + trendTag(row) +
@@ -267,12 +280,19 @@
         '<p class="scanner-why">' + esc(M.why(row)) + "</p>" +
         '<div class="scanner-detail-grid">' +
           '<div><span>Liquidity basis</span><b>Total TVL</b><small>In-range USD is not exposed by the free APIs.</small></div>' +
-          '<div><span>3x short liquidation</span><b class="amber">' + M.fmtPct(risk.liquidationDistance, { sign: true }) + "</b><small>" +
-            (isFinite(risk.bufferSigmas) ? M.fmtNum(risk.bufferSigmas, 1) + " daily sigmas away" : "no 30d vol") + "</small></div>" +
+          '<div><span>3x short liquidation</span><b class="amber">' +
+            (risk.leverageAvailable === false ? "n/a" : M.fmtPct(risk.liquidationDistance, { sign: true })) + "</b><small>" +
+            (risk.leverageAvailable === false
+              ? "HL max " + (row.hl.maxLeverage === null ? "unknown" : row.hl.maxLeverage + "x") + ", 3x not available"
+              : "MMR " + M.fmtPct(risk.maintenanceMargin) + " from HL " + (risk.maxLeverage || row.hl.maxLeverage) + "x max / " +
+                (isFinite(risk.bufferSigmas) ? M.fmtNum(risk.bufferSigmas, 1) + " daily sigmas" : "no 30d vol")) + "</small></div>" +
           '<div><span>2 sigma day</span><b>' + M.fmtPct(risk.move2sigma1d, { sign: true }) + "</b><small>30d realised volatility</small></div>" +
           '<div><span>HL open interest</span><b>' + M.fmtUsd(row.hl.openInterestUsd) + "</b><small>" +
             (row.pool.tvlUsd > 0 ? M.fmtNum(row.hl.openInterestUsd / row.pool.tvlUsd, 1) + "x pool TVL" : "no TVL") + "</small></div>" +
-          '<div><span>Token mint</span><b class="scanner-mint">' + esc(row.mint) + "</b><small>identity checked against the HL mark</small></div>" +
+          '<div><span>Token mint</span><b class="scanner-mint">' + esc(row.mint) + "</b><small>" +
+            (isFinite(row.pool.priceRatioVsHl)
+              ? "pool price " + M.fmtNum(row.pool.priceRatioVsHl, 2) + "x HL mark (0.8x to 1.25x band)"
+              : "price ratio vs HL mark unavailable") + "</small></div>" +
           '<div><span>Pool fetched</span><b>' + esc(M.formatSnapshotTime(row.pool.fetchedAt)) + "</b><small>" +
             (row.pool.feeTierStatus === "live" ? esc(row.pool.feeTierSource || "source timestamp") : "fee tier not sourced") + "</small></div>" +
         "</div>" +

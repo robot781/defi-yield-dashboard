@@ -37,6 +37,7 @@ function row(over) {
       feeTier: 0.003,
       feeApr: 0.438,
       score: 0.4,
+      priceRatioVsHl: 1.02,
       liquidityBasis: "tvl",
       liquidityNote: "Total pool TVL.",
       sourceUrl: "https://example.invalid/orca",
@@ -47,10 +48,12 @@ function row(over) {
     },
     risk: {
       shortLeverage: 3,
-      maintenanceMargin: 0.167,
-      liquidationDistance: 0.1663,
+      maxLeverage: 10,
+      maintenanceMargin: 0.05,
+      leverageAvailable: true,
+      liquidationDistance: 0.26984,
       sigma1d: 0.0419,
-      bufferSigmas: 3.7,
+      bufferSigmas: 5.7,
       move2sigma1d: 0.0875
     },
     notes: []
@@ -92,12 +95,13 @@ ok("summary counts rows, tokens, dying rows and the best score", () => {
   assert.strictEqual(s.rows, 2);
   assert.strictEqual(s.tokens, 2);
   assert.strictEqual(s.dying, 2);
+  assert.strictEqual(s.dyingTokens, 2);
   assert.strictEqual(s.best.token, "DYING");
 });
 
 ok("trend and funding tones map to readable labels and colours", () => {
   assert.strictEqual(M.trendLabel("dying"), "Dying");
-  assert.strictEqual(M.trendLabel("unknown"), "No history");
+  assert.strictEqual(M.trendLabel("unknown"), "Unknown");
   assert.strictEqual(M.trendTone("dying"), "good");
   assert.strictEqual(M.trendTone("crash"), "crit");
   assert.strictEqual(M.fundingTone(-0.2), "crit");
@@ -115,9 +119,56 @@ ok("why explains the score, trend, funding and liquidation with real numbers", (
   assert.ok(text.indexOf("43.8%") >= 0, text);
   assert.ok(text.indexOf("slow bleed") >= 0, text);
   assert.ok(text.indexOf("short pays") >= 0, text);
+  assert.ok(text.indexOf("1.02x the HL mark") >= 0, text);
   assert.ok(text.indexOf("3x short liquidates") >= 0, text);
+  assert.ok(text.indexOf("5.0% MMR") >= 0, text);
+  assert.ok(text.indexOf("(HL 10x max)") >= 0, text);
   assert.ok(text.indexOf("daily sigmas") >= 0, text);
   assert.ok(text.indexOf("Total pool TVL") < 0, "why should not repeat the liquidity note raw");
+  assert.ok(!/NaN|undefined/.test(text), text);
+});
+
+ok("short candle history is labelled as short, not as a 90d trend", () => {
+  const short = row();
+  short.trend = {
+    flag: "unknown",
+    samples: 10,
+    historyDays: 10,
+    change7d: -0.02,
+    change30d: null,
+    drawdown90d: -0.18,
+    vol30d: null
+  };
+  const text = M.why(short);
+  assert.ok(text.indexOf("10 daily candles") >= 0, text);
+  assert.ok(text.indexOf("too short") >= 0, text);
+  assert.ok(!/NaN|undefined/.test(text), text);
+  assert.strictEqual(M.trendLabel(short.trend.flag), "Unknown");
+
+  const partial = row();
+  partial.trend = {
+    flag: "dying",
+    samples: 45,
+    historyDays: 45,
+    change7d: -0.03,
+    change30d: -0.2,
+    drawdown90d: -0.3,
+    vol30d: 0.9
+  };
+  const partialText = M.why(partial);
+  assert.ok(partialText.indexOf("45-day high") >= 0, partialText);
+  assert.ok(partialText.indexOf("90d high") < 0, partialText);
+});
+
+ok("a market below 3x max leverage reports that the 3x short is unavailable", () => {
+  const noLev = row();
+  noLev.hl.maxLeverage = 2;
+  noLev.risk.maxLeverage = 2;
+  noLev.risk.leverageAvailable = false;
+  noLev.risk.liquidationDistance = null;
+  noLev.risk.bufferSigmas = null;
+  const text = M.why(noLev);
+  assert.ok(text.indexOf("3x short is not available") >= 0, text);
   assert.ok(!/NaN|undefined/.test(text), text);
 });
 

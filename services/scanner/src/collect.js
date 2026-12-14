@@ -68,7 +68,7 @@ function thresholdsOf(cfg) {
     crash7d: cfg.trend.crash7d,
     dyingDrawdown90d: cfg.trend.dyingDrawdown90d,
     shortLeverage: cfg.risk.shortLeverage,
-    maintenanceMargin: cfg.risk.maintenanceMargin
+    maintenanceMarginRule: "0.5 / maxLeverage"
   };
 }
 
@@ -77,10 +77,10 @@ function skipName(name, cfg) {
   return needles.some((n) => String(name).indexOf(n) >= 0);
 }
 
-async function enrichPool(http, cfg, pool) {
-  if (pool.dex === "orca") return orca.fetchPool(http, cfg.orca.baseUrl, pool.address);
-  if (pool.dex === "raydium") return raydium.fetchPool(http, cfg.raydium.baseUrl, pool.address);
-  if (pool.dex === "meteora") return meteora.fetchPool(http, cfg.meteora.baseUrl, pool.address);
+async function enrichPool(http, cfg, pool, fetchedAt) {
+  if (pool.dex === "orca") return orca.fetchPool(http, cfg.orca.baseUrl, pool.address, fetchedAt);
+  if (pool.dex === "raydium") return raydium.fetchPool(http, cfg.raydium.baseUrl, pool.address, fetchedAt);
+  if (pool.dex === "meteora") return meteora.fetchPool(http, cfg.meteora.baseUrl, pool.address, fetchedAt);
   throw new Error("unknown pool family: " + pool.dex);
 }
 
@@ -94,6 +94,7 @@ async function collect(cfg, deps = {}) {
   const warnings = [];
   const excluded = [];
   const rows = [];
+  let preFilteredDex = 0;
 
   function skip(token, reason, extra) {
     excluded.push(Object.assign({ token, reason }, extra || {}));
@@ -126,8 +127,13 @@ async function collect(cfg, deps = {}) {
     const wanted = deps.onlyTokens.map((s) => String(s).trim().toUpperCase());
     universe = universe.filter((a) => wanted.indexOf(String(a.name).toUpperCase()) >= 0);
   }
-  if (deps.limit && deps.limit > 0) universe = universe.slice(0, deps.limit);
-  universe.sort((a, b) => (b.dayNtlVlm || 0) - (a.dayNtlVlm || 0));
+  if (deps.limit && deps.limit > 0) {
+    // Sort before slicing so --limit N means the top N by 24h volume, not the
+    // first N in the meta universe order.
+    universe = universe.slice().sort((a, b) => (b.dayNtlVlm || 0) - (a.dayNtlVlm || 0)).slice(0, deps.limit);
+  } else {
+    universe = universe.slice().sort((a, b) => (b.dayNtlVlm || 0) - (a.dayNtlVlm || 0));
+  }
 
   log("HL universe: " + all.length + " perps, " + delisted + " delisted, " + universe.length + " scanned");
 
@@ -180,8 +186,11 @@ async function collect(cfg, deps = {}) {
       quoteSymbols: cfg.universe.quoteSymbols,
       knownMint: knownMints[symbol] || null,
       maxPools: cfg.filters.maxPoolsPerToken,
+      minTvlUsd: cfg.filters.minPoolTvlUsd,
+      minVolumeUsd: cfg.filters.minPoolVolume24hUsd,
       referencePriceUsd: coin.markPx
     });
+    if (candidate && candidate.preFiltered) preFilteredDex += candidate.preFiltered;
     if (!candidate || !candidate.pools.length) {
       skip(symbol, candidate && candidate.reason ? candidate.reason : "no Solana Orca/Raydium CLMM/Meteora DLMM pool", {
         priceRatio: candidate && candidate.priceRatio !== undefined ? candidate.priceRatio : null
@@ -190,18 +199,19 @@ async function collect(cfg, deps = {}) {
       continue;
     }
 
-    // Token identity check: a same-symbol scam usually trades at a different
-    // price. If the deepest pool is more than 5x away from the HL mark, the
-    // pair is not the perp's asset.
+    // Token identity check: a same-symbol copy usually trades far from the
+    // perp. The candidate picker already keeps 0.8x to 1.25x; this is the
+    // final guard on the deepest kept pool.
     const deepest = candidate.pools.slice().sort((a, b) => (b.tvlUsd || 0) - (a.tvlUsd || 0))[0];
     if (deepest && deepest.priceUsd && Number.isFinite(deepest.priceUsd) && coin.markPx > 0) {
       const ratio = deepest.priceUsd / coin.markPx;
-      if (ratio < 0.2 || ratio > 5) {
+      if (ratio < ds.IDENTITY_BAND.min || ratio > ds.IDENTITY_BAND.max) {
         skip(symbol, "price mismatch vs HL mark", {
           dex: deepest.dex,
           pool: deepest.address,
           poolPriceUsd: deepest.priceUsd,
-          hlMarkPx: coin.markPx
+          hlMarkPx: coin.markPx,
+          priceRatio: ratio
         });
         log(label + " price mismatch " + deepest.priceUsd + " vs " + coin.markPx);
         continue;
@@ -220,9 +230,21 @@ async function collect(cfg, deps = {}) {
     }
 
     const fundingApr = derive.annualizeFunding(coin.funding);
-    const liqDistance = derive.shortLiquidationDistance(cfg.risk.shortLeverage, cfg.risk.maintenanceMargin);
+    const leverageAvailable = coin.maxLeverage !== null && coin.maxLeverage >= cfg.risk.shortLeverage;
+    let maintenanceMargin = null;
+    let liqDistance = null;
+    try {
+      if (coin.maxLeverage !== null && coin.maxLeverage > 0) {
+        maintenanceMargin = derive.maintenanceMarginFor(coin.maxLeverage);
+      }
+      if (leverageAvailable && maintenanceMargin !== null) {
+        liqDistance = derive.shortLiquidationDistance(cfg.risk.shortLeverage, maintenanceMargin);
+      }
+    } catch (err) {
+      warnings.push({ code: "liquidation", token: symbol, message: err.message, at: nowIso });
+    }
     const sigma1d = trend && trend.vol30d !== null ? derive.sigmaDaily(trend.vol30d) : null;
-    const bufferSigma = sigma1d !== null && sigma1d > 0
+    const bufferSigma = liqDistance !== null && sigma1d !== null && sigma1d > 0
       ? derive.bufferSigmas(liqDistance, sigma1d)
       : null;
     const move2sigma = sigma1d !== null ? derive.moveAtSigmas(sigma1d, 2) : null;
@@ -232,7 +254,7 @@ async function collect(cfg, deps = {}) {
       let enriched = null;
       let enrichError = null;
       try {
-        enriched = await enrichPool(http, cfg, pool);
+        enriched = await enrichPool(http, cfg, pool, nowIso);
       } catch (err) {
         enrichError = err;
         warnings.push({
@@ -272,7 +294,7 @@ async function collect(cfg, deps = {}) {
         skip(symbol, "score not computable", { dex: pool.dex, pool: pool.address, detail: err.message });
         continue;
       }
-      if (score > cfg.filters.maxVolumeToTvl) {
+      if (derive.isWashScore(score, cfg.filters.maxVolumeToTvl)) {
         skip(symbol, "wash filter: volume/TVL above " + cfg.filters.maxVolumeToTvl + "x", {
           dex: pool.dex,
           pool: pool.address,
@@ -305,10 +327,21 @@ async function collect(cfg, deps = {}) {
       if (referenceTokens.indexOf(String(symbol).toUpperCase()) >= 0) flags.push("reference");
       if (trend && trend.flag === "dying") flags.push("dying");
       if (feeTier === null) flags.push("fee-missing");
-      if (!trend) flags.push("trend-unknown");
+      if (!trend || trend.flag === "unknown") flags.push("trend-unknown");
+      if (!leverageAvailable) flags.push("leverage-below-3x");
 
       const notes = [];
       if (!trend) notes.push("No Hyperliquid candle history; price trend is unknown.");
+      else if (trend.flag === "unknown") {
+        notes.push("Only " + trend.samples + " daily candles; too short for the 30d trend window.");
+      }
+      if (trend && trend.samples < 90) {
+        notes.push("Drawdown uses the " + trend.samples + "-day available history, not a full 90 days.");
+      }
+      if (!leverageAvailable) {
+        notes.push("Hyperliquid max leverage is " + (coin.maxLeverage === null ? "unknown" : coin.maxLeverage + "x") +
+          "; a 3x short is not available on this market.");
+      }
       if (feeTier === null) notes.push("Fee tier unavailable; implied fee APR not computed.");
       if (enrichError) notes.push("Pool API failed; TVL and volume fall back to DexScreener.");
 
@@ -328,6 +361,7 @@ async function collect(cfg, deps = {}) {
         trend: trend ? {
           flag: trend.flag,
           samples: trend.samples,
+          historyDays: trend.historyDays === undefined ? trend.samples : trend.historyDays,
           change7d: trend.change7d,
           change30d: trend.change30d,
           drawdown90d: trend.drawdown90d,
@@ -365,7 +399,9 @@ async function collect(cfg, deps = {}) {
         },
         risk: {
           shortLeverage: cfg.risk.shortLeverage,
-          maintenanceMargin: cfg.risk.maintenanceMargin,
+          maxLeverage: coin.maxLeverage,
+          maintenanceMargin,
+          leverageAvailable,
           liquidationDistance: liqDistance,
           sigma1d,
           bufferSigmas: bufferSigma,
@@ -389,17 +425,19 @@ async function collect(cfg, deps = {}) {
 
   const counts = {};
   excluded.forEach((e) => { counts[e.reason] = (counts[e.reason] || 0) + 1; });
+  if (preFilteredDex > 0) counts["pool below floor on DexScreener"] = preFilteredDex;
+  const finishedIso = new Date(deps.now ? deps.now() : Date.now()).toISOString();
 
   return {
     schema: cfg.schema,
-    generatedAt: nowIso,
+    generatedAt: finishedIso,
     universe: {
       hlPerps: all.length,
       delisted,
       eligible: universe.length,
       tokensWithPools: new Set(rows.map((r) => r.token)).size,
       rows: rows.length,
-      excluded: excluded.length
+      excluded: excluded.length + preFilteredDex
     },
     thresholds: thresholdsOf(cfg),
     sources: {

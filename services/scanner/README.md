@@ -20,33 +20,52 @@ No key, no wallet, no account address. Public endpoints only.
    Orca, Raydium CLMM and Meteora DLMM APIs confirm the pool and supply the fee
    tier. A Raydium standard AMM is not a concentrated pool and is excluded.
 3. **Token identity.** A symbol search is polluted by copy tokens: a search for
-   `SOL` returns fake mints quoting billions in TVL. The scanner anchors the
-   token on the Hyperliquid mark. A mint is kept only when its deepest pool
-   trades within 5x of the perp price, and the most 24h volume wins among the
-   matches. `FARTCOIN` is pinned to the known mint in `config.json`.
+   `SOL` returns fake mints quoting billions in TVL, and HBAR and KAS copies
+   traded at 0.25x and 0.50x of the perp. The scanner anchors the token on the
+   Hyperliquid mark. A mint is kept only when its highest-volume pool trades
+   within 0.8x to 1.25x of the perp price. Tight 0.9x to 1.1x matches come
+   first, then the most 24h volume, then price closeness. `FARTCOIN` is pinned
+   to the known mint in `config.json`. Every row shows its price ratio against
+   the HL mark in the expanded view.
 4. **Pool floors.** TVL at or above `filters.minPoolTvlUsd` ($100k), 24h volume
    at least $10k, and volume / TVL at most 50x. A row above 50x is treated as
-   wash-looking and excluded.
+   wash-looking and excluded. Pools already below the DexScreener floors are
+   dropped before the per-token pool cap, so a sub-floor pool with a noisy
+   ratio cannot take a slot from a real one. The DEX API gets the final word on
+   TVL and volume after enrichment.
 
 ## Columns and scoring
 
 - **Liquidity.** Total pool TVL, labelled `TVL` in the table. The free APIs do
   not expose in-range liquidity in USD. Orca returns an active-liquidity
   integer, but converting it to dollars without tick arrays is not honest: the
-  naive `2 * L * sqrt(P)` conversion can exceed the pool's own TVL, and it did
-  by 1.4x to 9x on the pools tested. TVL is the documented fallback.
+  naive `2 * L * sqrt(P)` conversion is not a dollar amount comparable to TVL.
+  `test/measure-active-liquidity.js` reproduces the check; on 2026-12-14 it
+  printed 1.43x TVL for FART/SOL, 9.35x for JUP/SOL and 3.25x for BONK/SOL.
+  TVL is the documented fallback.
 - **Vol / liq (score).** 24h volume / TVL. The table is sorted by it.
 - **Implied fee APR.** `volume * fee tier / TVL * 365`. This is pool-wide and
   before IL. It is not our concentrated share and it is not a net number.
+  Orca's adaptive fee can add to the base tier; the scanner uses the base fee
+  tier from the pool response.
 - **Trend.** Hyperliquid daily candles over 90 days: 7d and 30d change,
   drawdown from the 90d high, and 30d realised volatility. `dying` means down
   at least 10% over 30d, at least 20% below the 90d high, and not a 40%+ 7d
   crash. `crash`, `falling`, `flat`, `up` and `unknown` are the other flags.
+  A token with fewer than 31 daily candles gets no 30d change and no 30d vol;
+  its drawdown is labelled with the actual history length and the flag is
+  `unknown` instead of inventing a 30d number.
 - **Risk.** HL open interest in USD (open interest is in base units), max
-  leverage, 30d vol, and a 3x short's liquidation distance. The default
-  maintenance is 16.7% from the backtest, so the wall sits at
-  `1/3 - 0.167 = 16.3%` above entry. The page also shows how many daily sigmas
-  away that wall is and the size of a 2-sigma day.
+  leverage, 30d vol, and a 3x short's liquidation distance. Hyperliquid's
+  maintenance margin is half the initial margin at the market's max leverage:
+  `MMR = 0.5 / maxLeverage` (40x -> 1.25%, 10x -> 5%, 3x -> 16.7%). The short's
+  liquidation move is the exact isolated-margin formula used by `js/model.js`:
+  `(1 + 1/leverage) / (1 + MMR) - 1`. For a 3x short that is +31.7% on BTC
+  (40x max, 1.25% MMR), +27.0% on FARTCOIN (10x max, 5% MMR) and +14.3% on a
+  3x-max market (16.7% MMR). The page shows the MMR used, how many daily sigmas
+  away the wall is and the size of a 2-sigma day. The paper position keeps the
+  backtest's legacy 16.7% assumption; the scanner uses the live per-token HL
+  MMR.
 
 ## Commands
 
@@ -59,6 +78,7 @@ node services/scanner/scan.js --token FARTCOIN --no-cache
 node services/scanner/scan.js --fixture services/scanner/test/fixtures --dry-run
 node services/scanner/test/scanner.test.js    # gate tests, no network
 node services/scanner/test/eval-live.js       # live lane, network required
+node services/scanner/test/measure-active-liquidity.js  # why TVL is the basis
 ```
 
 `scan.js` writes:
@@ -91,7 +111,8 @@ caps response size, and caches successful responses on disk. The cache lives in
 - Sourced: HL marks, funding, OI, perp volume, max leverage, daily candles;
   pool identity, TVL, 24h volume, fee tier.
 - Computed: score, implied fee APR, 7d/30d change, drawdown, realised vol,
-  trend flag, liquidation distance and sigma buffer.
+  trend flag, per-token maintenance margin, liquidation distance and sigma
+  buffer.
 - Not sourced: in-range liquidity in USD. TVL is used and labelled on every
   row. The scanner does not model our concentrated fee share, LVR, IL, range
   policy or a net APR. Those remain Phase 1/2 work.
@@ -103,18 +124,27 @@ caps response size, and caches successful responses on disk. The cache lives in
 network:
 
 - HL meta parsing, delisted filtering, OI USD and funding annualisation.
-- Trend metrics and the dying/crash/falling/up/flat classes.
-- Score and fee APR arithmetic.
-- 3x liquidation distance and sigma buffer.
-- Token identity anchored on the HL mark, including a same-symbol copy.
+- Trend metrics, the dying/crash/falling/up/flat classes and short-history
+  handling (no 30d change or 30d vol from fewer than 31 candles).
+- Score and fee APR arithmetic, and the strict wash boundary at 50x.
+- Per-token HL maintenance margin and the exact 3x liquidation formula.
+- Token identity anchored on the HL mark: 0.25x and 0.5x copies rejected, the
+  tight match preferred over a looser higher-volume mint.
+- Pool selection ranked by score, with the DexScreener floor pre-filter so a
+  sub-floor pool cannot take a slot from a real one.
 - Reversed SOL/token pair normalisation.
 - Orca, Raydium and Meteora fee parsing.
-- The full fixture refresh: rows, filters, reference flags, excluded reasons.
-- A failed DEX API falling back to DexScreener with a missing fee tier.
-- Generated script round trip and the offline CLI.
+- The full fixture refresh: rows, filters, reference flags, excluded reasons,
+  per-token MMR and the snapshot timestamp after every row fetch.
+- `--limit` picks the top perps by 24h volume, not meta order.
+- A failed DEX API falling back to DexScreener with a missing fee tier while
+  sibling pools survive.
+- Read-only cache for `--dry-run`, pure JSON for `--dry-run --json`, generated
+  script round trip and the offline CLI.
 
 `test/make-fixtures.js` regenerates the committed fixtures. It is a dev tool,
-not part of the test path.
+not part of the test path. `test/measure-active-liquidity.js` reproduces the
+TVL-basis measurement against live Orca pools.
 
 The page model is tested in `tests/scanner-model.test.js`. The page integrity
 and headless render suites include `scanner.html`.

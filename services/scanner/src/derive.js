@@ -51,11 +51,14 @@ function annualizedVol(closes, periodsPerYear = DAYS_PER_YEAR) {
 }
 
 /* Daily candles from Hyperliquid, oldest first. A short history yields null
-   for the window it cannot cover, with the sample count kept for the UI. */
+   for the window it cannot cover, with the sample count kept for the UI. A
+   token listed 10 days ago has no 30d change and no 30d realised vol; the
+   drawdown is still reported from its available high and labelled with the
+   actual history length. */
 function computeTrend(candles, thresholds) {
   const t = thresholds || {};
   if (!Array.isArray(candles) || !candles.length) {
-    return { flag: "unknown", samples: 0, reason: "no candle history" };
+    return { flag: "unknown", samples: 0, historyDays: 0, reason: "no candle history" };
   }
   const rows = candles
     .map((c) => ({ t: num(c.t, "candle.t"), c: positive(c.c, "candle.c"), h: positive(c.h, "candle.h") }))
@@ -67,10 +70,9 @@ function computeTrend(candles, thresholds) {
   const change30d = closes.length >= 31 ? last / closes[closes.length - 31] - 1 : null;
   const drawdown90d = high > 0 ? last / high - 1 : null;
   let vol30d = null;
-  if (closes.length >= 4) {
-    const window = closes.slice(Math.max(0, closes.length - 31));
+  if (closes.length >= 31) {
     try {
-      vol30d = annualizedVol(window);
+      vol30d = annualizedVol(closes.slice(closes.length - 31));
     } catch (err) {
       vol30d = null;
     }
@@ -78,6 +80,7 @@ function computeTrend(candles, thresholds) {
   return {
     flag: classifyTrend(change7d, change30d, drawdown90d, t),
     samples: rows.length,
+    historyDays: rows.length,
     lastClose: last,
     high,
     change7d,
@@ -128,13 +131,30 @@ function volToTvl(volume24hUsd, tvlUsd) {
   return scorePool(volume24hUsd, tvlUsd);
 }
 
-/* A 3x short with maintenance m is liquidated after the price rises by
-   margin ratio minus maintenance: 1/3 - 0.167 = 16.3% here. The repo's
-   backtest uses 16.7% maintenance, which gives the same wall. */
+function isWashScore(score, maxVolumeToTvl) {
+  return nonNegative(score, "score") > nonNegative(maxVolumeToTvl, "maxVolumeToTvl");
+}
+
+/* Hyperliquid maintenance margin is half the initial margin at the market's
+   max leverage: 0.5 / maxLeverage. A 40x market uses 1.25%, a 10x market 5%,
+   a 3x market 16.7%. */
+function maintenanceMarginFor(maxLeverage) {
+  const lev = positive(maxLeverage, "maxLeverage");
+  const mm = 0.5 / lev;
+  if (!(mm > 0 && mm < 1)) throw new Error("maintenance margin out of range: " + mm);
+  return mm;
+}
+
+/* Exact isolated-margin short liquidation move, matching js/model.js:
+   equity after a rise m is marginRatio - m, maintenance is mm * (1 + m),
+   so liquidation is at (1 + marginRatio) / (1 + mm) - 1 with
+   marginRatio = 1 / leverage. A 3x short on a 10x max-leverage market
+   (5% MMR) liquidates at +26.98%, not +16.3%. */
 function shortLiquidationDistance(leverage, maintenanceMargin) {
   const lev = positive(leverage, "leverage");
   const mm = nonNegative(maintenanceMargin, "maintenanceMargin");
-  const distance = 1 / lev - mm;
+  if (mm >= 1) throw new Error("maintenance margin must be below 100%");
+  const distance = (1 + 1 / lev) / (1 + mm) - 1;
   if (distance <= 0) throw new Error("liquidation distance is not positive");
   return distance;
 }
@@ -183,6 +203,8 @@ module.exports = {
   scorePool,
   feeApr,
   volToTvl,
+  isWashScore,
+  maintenanceMarginFor,
   shortLiquidationDistance,
   sigmaDaily,
   bufferSigmas,

@@ -27,7 +27,7 @@ if (!chrome) {
 const pages = {
   "index.html": ["Yield manager", "Paper position", "Paper equity", "Position range", "Market inputs"],
   "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
-  "scanner.html": ["Pool scanner", "Where the next hedge lives", "Known reference", "FARTCOIN", "Vol / liq"],
+  "scanner.html": ["Pool scanner", "Where the next hedge lives", "Known reference", "FARTCOIN", "Vol / liq", "SHORTS PAY"],
   "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
 };
 
