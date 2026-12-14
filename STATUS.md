@@ -18,3 +18,7 @@ Screenshot: `shots/pnl-split.png` (untracked, do not commit; `shots/` is untrack
 - The paper engine accrues fees but never collects/claims them: `collectedFeesUsd` is 0 and all accrued fees stay unrealised.
 - Windows task `YieldDeskPaperEngine` runs the engine every 10 min; not created by this branch.
 - The desk is anchored to the paper entry: dragging cannot cross it.
+
+## Reference (restored after pnl-split trimmed it)
+- Recreate the engine schedule: `schtasks /Create /SC MINUTE /MO 10 /TN "YieldDeskPaperEngine" /TR "cmd /c cd /d C:\Users\Jakub\Desktop\Bordel\defi-yield-dashboard && node services\paper-engine\run.js" /F`
+- Extra suites: `node services/market-data/test/snapshot.test.js`, `node services/yield-history/test/{stats,series,output}.test.js`, `python -m unittest scripts/test_collect_pool_snapshots.py`.
