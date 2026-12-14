@@ -8,7 +8,7 @@
   function read() {
     var m = /[?&]bg=(none|[1-6])/.exec(location.search);
     if (m) return m[1];
-    try { return localStorage.getItem(KEY) || 'none'; } catch (e) { return 'none'; }
+    try { return localStorage.getItem(KEY) || '1'; } catch (e) { return '1'; }
   }
   function save(v) {
     try { localStorage.setItem(KEY, v); } catch (e) { /* private mode: just don't remember */ }
