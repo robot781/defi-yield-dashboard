@@ -2051,7 +2051,7 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 }
 
 /* Grok Imagine background tiles (try-out, js/bg-picker.js). A dark veil keeps panels readable. */
-body[data-bg] { background-repeat: repeat; background-size: 512px 512px; background-attachment: fixed; }
+body[data-bg] { background-repeat: repeat; background-size: 192px 192px; background-attachment: fixed; }
 body[data-bg="1"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(11,11,11,.35)), url("bg/pattern-1.jpg"); }
 body[data-bg="2"] { background-image: linear-gradient(rgba(11,11,11,.55), rgba(11,11,11,.55)), url("bg/pattern-2.jpg"); }
 body[data-bg="3"] { background-image: url("bg/pattern-3.jpg"); }

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-12 10:29 UTC",
+  "asOf": "2026-12-14 04:55 UTC",
   "openedAt": "2026-12-12 09:28 UTC",
   "label": "PAPER",
   "priceSource": "LIVE",
@@ -50,32 +50,40 @@
     "liveFunding": true
   },
   "marks": {
-    "fartUsd": 0.05448,
-    "solUsd": 57.92047629172868,
-    "ratio": 0.0009406,
-    "poolFartUsd": 0.05448,
-    "poolSolUsd": 57.92047629172868,
-    "hlFartUsd": 0.05434,
-    "hlSolUsd": 57.945,
+    "fartUsd": 0.05902,
+    "solUsd": 57.91952894995094,
+    "ratio": 0.001019,
+    "poolFartUsd": 0.05902,
+    "poolSolUsd": 57.91952894995094,
+    "hlFartUsd": 0.05909,
+    "hlSolUsd": 57.996,
     "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-    "asOf": "2026-12-12 10:29 UTC",
+    "asOf": "2026-12-14 04:55 UTC",
     "status": "live"
   },
   "accruals": {
-    "feesEarnedUsd": 0.79,
+    "feesEarnedUsd": 125.41,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 0,
     "recentres": 0,
     "realisedPnlUsd": 0,
     "injectedUsd": 0,
-    "ilUsd": -2.71,
-    "currentIlUsd": -2.71,
-    "hedgePnlUsd": 63.92
+    "ilUsd": -288.54,
+    "currentIlUsd": -288.54,
+    "hedgePnlUsd": -803.51
   },
   "history": [
     {
       "date": "2026-12-12",
-      "equityUsd": 15025.99
+      "equityUsd": 14699.6
+    },
+    {
+      "date": "2026-12-13",
+      "equityUsd": 14777.55
+    },
+    {
+      "date": "2026-12-14",
+      "equityUsd": 14652.07
     }
   ],
   "recentres": [],
@@ -86,16 +94,16 @@
     "eventsFile": "data\\paper-events.jsonl",
     "tickMinutes": 10,
     "openedAt": "2026-12-12T09:28:12.985Z",
-    "lastTickAt": "2026-12-12T10:29:14.424Z",
-    "tickCount": 4,
-    "gaps": 1,
+    "lastTickAt": "2026-12-14T04:55:06.830Z",
+    "tickCount": 251,
+    "gaps": 3,
     "below": {
       "hours": 0,
       "side": null,
       "since": null
     },
     "triggerHours": 3,
-    "feeSource": "gap",
+    "feeSource": "orca-fee-growth",
     "lastSampleStatus": "live",
     "lastError": null,
     "reserveUsd": 1666.67,
