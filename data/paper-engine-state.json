@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-15T11:28:46.021Z",
+  "updatedAt": "2026-12-15T11:39:40.445Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
@@ -37,7 +37,7 @@
     "entrySolQty": 11.833849046452006
   },
   "accruals": {
-    "feesEarnedUsd": 13.71214651837002,
+    "feesEarnedUsd": 13.86453554122443,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 1.9791803685564928,
     "realisedPnlUsd": 2.079588128442765,
@@ -70,25 +70,25 @@
     }
   ],
   "lastTick": {
-    "ts": 1797334126021,
-    "at": "2026-12-15T11:28:46.021Z",
-    "ratio": 0.0009927,
-    "fartUsd": 0.05522,
-    "solUsd": 55.626070313286995,
-    "hlFartUsd": 0.05531,
-    "poolFartUsd": 0.05522,
-    "poolSolUsd": 55.626070313286995,
+    "ts": 1797334780445,
+    "at": "2026-12-15T11:39:40.445Z",
+    "ratio": 0.0009917,
+    "fartUsd": 0.05532,
+    "solUsd": 55.782998890793586,
+    "hlFartUsd": 0.05537,
+    "poolFartUsd": 0.05532,
+    "poolSolUsd": 55.782998890793586,
     "inRange": true,
     "Lraw": 1190607614841.2024,
-    "feeGrowthA": "4644573074375279896",
-    "feeGrowthB": "1922529957157779715",
-    "feeGrowthFart": "1922529957157779715",
-    "feeGrowthSol": "4644573074375279896",
+    "feeGrowthA": "4644609509088429853",
+    "feeGrowthB": "1922535897325549275",
+    "feeGrowthFart": "1922535897325549275",
+    "feeGrowthSol": "4644609509088429853",
     "poolLiquidity": 5493827668059,
-    "poolFeePerDay": 0.000273871832491491,
-    "poolTvlUsd": 396270.9757706309,
+    "poolFeePerDay": 0.000273545719166006,
+    "poolTvlUsd": 397049.76835543074,
     "status": "live",
-    "feeSource": "gap"
+    "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
@@ -97,18 +97,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 4987.586075057185
+      "equityUsd": 4991.159377438467
     }
   ],
   "stats": {
-    "ticks": 127,
-    "inRangeTicks": 104,
+    "ticks": 128,
+    "inRangeTicks": 105,
     "aboveTicks": 0,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 127
+    "tickCount": 128
   }
 }
