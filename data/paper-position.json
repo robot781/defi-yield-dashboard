@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-15 12:49 UTC",
+  "asOf": "2026-12-15 12:59 UTC",
   "openedAt": "2026-12-14 12:06 UTC",
   "label": "PAPER",
   "priceSource": "LIVE",
@@ -50,27 +50,27 @@
     "liveFunding": true
   },
   "marks": {
-    "fartUsd": 0.05623,
-    "solUsd": 56.32575378142843,
-    "ratio": 0.0009983,
-    "poolFartUsd": 0.05623,
-    "poolSolUsd": 56.32575378142843,
-    "hlFartUsd": 0.05628,
-    "hlSolUsd": 56.376,
+    "fartUsd": 0.05716,
+    "solUsd": 56.42645607107601,
+    "ratio": 0.001013,
+    "poolFartUsd": 0.05716,
+    "poolSolUsd": 56.42645607107601,
+    "hlFartUsd": 0.05686,
+    "hlSolUsd": 56.35,
     "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-    "asOf": "2026-12-15 12:49 UTC",
+    "asOf": "2026-12-15 12:59 UTC",
     "status": "live"
   },
   "accruals": {
-    "feesEarnedUsd": 15.35,
+    "feesEarnedUsd": 15.91,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 1.98,
     "recentres": 1,
     "realisedPnlUsd": 2.08,
     "injectedUsd": 0,
-    "ilUsd": -23.93,
-    "currentIlUsd": -7.07,
-    "hedgePnlUsd": 87.17
+    "ilUsd": -37.76,
+    "currentIlUsd": -20.9,
+    "hedgePnlUsd": 53.79
   },
   "history": [
     {
@@ -79,7 +79,7 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 4984.18
+      "equityUsd": 4981
     }
   ],
   "recentres": [
@@ -102,8 +102,8 @@
     "eventsFile": "data/paper-events.jsonl",
     "tickMinutes": 10,
     "openedAt": "2026-12-14T12:06:21.734Z",
-    "lastTickAt": "2026-12-15T12:49:38.473Z",
-    "tickCount": 135,
+    "lastTickAt": "2026-12-15T12:59:41.635Z",
+    "tickCount": 136,
     "gaps": 1,
     "below": {
       "hours": 0,
@@ -120,7 +120,7 @@
   },
   "portfolio": {
     "schema": "yd.paper-portfolio/1",
-    "asOf": "2026-12-15 12:49 UTC",
+    "asOf": "2026-12-15 12:59 UTC",
     "label": "PAPER",
     "priceSource": "LIVE",
     "capitalUsd": 15000,
@@ -142,7 +142,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-15 12:49 UTC",
+          "asOf": "2026-12-15 12:59 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -192,27 +192,27 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.05623,
-            "solUsd": 56.32575378142843,
-            "ratio": 0.0009983,
-            "poolFartUsd": 0.05623,
-            "poolSolUsd": 56.32575378142843,
-            "hlFartUsd": 0.05628,
-            "hlSolUsd": 56.376,
+            "fartUsd": 0.05716,
+            "solUsd": 56.42645607107601,
+            "ratio": 0.001013,
+            "poolFartUsd": 0.05716,
+            "poolSolUsd": 56.42645607107601,
+            "hlFartUsd": 0.05686,
+            "hlSolUsd": 56.35,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-15 12:49 UTC",
+            "asOf": "2026-12-15 12:59 UTC",
             "status": "live"
           },
           "accruals": {
-            "feesEarnedUsd": 15.35,
+            "feesEarnedUsd": 15.91,
             "fundingReceivedUsd": 0,
             "recentreCostUsd": 1.98,
             "recentres": 1,
             "realisedPnlUsd": 2.08,
             "injectedUsd": 0,
-            "ilUsd": -23.93,
-            "currentIlUsd": -7.07,
-            "hedgePnlUsd": 87.17
+            "ilUsd": -37.76,
+            "currentIlUsd": -20.9,
+            "hedgePnlUsd": 53.79
           },
           "history": [
             {
@@ -221,7 +221,7 @@
             },
             {
               "date": "2026-12-15",
-              "equityUsd": 4984.18
+              "equityUsd": 4981
             }
           ],
           "recentres": [
@@ -244,8 +244,8 @@
             "eventsFile": "data/paper-events.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:21.734Z",
-            "lastTickAt": "2026-12-15T12:49:38.473Z",
-            "tickCount": 135,
+            "lastTickAt": "2026-12-15T12:59:41.635Z",
+            "tickCount": 136,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -277,7 +277,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-15 12:49 UTC",
+          "asOf": "2026-12-15 12:59 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -327,27 +327,27 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.7508,
+            "fartUsd": 0.7536,
             "solUsd": 1,
-            "ratio": 0.7508,
-            "poolFartUsd": 0.7508,
+            "ratio": 0.7536,
+            "poolFartUsd": 0.7536,
             "poolSolUsd": 1,
-            "hlFartUsd": 0.75082,
+            "hlFartUsd": 0.74866,
             "hlSolUsd": 1,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-15 12:49 UTC",
+            "asOf": "2026-12-15 12:59 UTC",
             "status": "live"
           },
           "accruals": {
-            "feesEarnedUsd": 50.23,
+            "feesEarnedUsd": 50.36,
             "fundingReceivedUsd": 0,
             "recentreCostUsd": 3.86,
             "recentres": 2,
             "realisedPnlUsd": 17.82,
             "injectedUsd": 0,
-            "ilUsd": -81.1,
-            "currentIlUsd": -15.54,
-            "hedgePnlUsd": 274.38
+            "ilUsd": -85.04,
+            "currentIlUsd": -19.48,
+            "hedgePnlUsd": 283.2
           },
           "history": [
             {
@@ -356,7 +356,7 @@
             },
             {
               "date": "2026-12-15",
-              "equityUsd": 5019.28
+              "equityUsd": 5033.31
             }
           ],
           "recentres": [
@@ -390,8 +390,8 @@
             "eventsFile": "data/paper-events-trump-usdc.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:22.529Z",
-            "lastTickAt": "2026-12-15T12:49:38.619Z",
-            "tickCount": 135,
+            "lastTickAt": "2026-12-15T12:59:41.730Z",
+            "tickCount": 136,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -423,7 +423,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-15 12:49 UTC",
+          "asOf": "2026-12-15 12:59 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -473,15 +473,15 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.08558,
-            "solUsd": 56.33969716919026,
-            "ratio": 0.001519,
-            "poolFartUsd": 0.08558,
-            "poolSolUsd": 56.33969716919026,
-            "hlFartUsd": 0.085045,
-            "hlSolUsd": 56.33969716919026,
+            "fartUsd": 0.08592,
+            "solUsd": 56.37795275590551,
+            "ratio": 0.001524,
+            "poolFartUsd": 0.08592,
+            "poolSolUsd": 56.37795275590551,
+            "hlFartUsd": 0.085502,
+            "hlSolUsd": 56.37795275590551,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-15 12:49 UTC",
+            "asOf": "2026-12-15 12:59 UTC",
             "status": "live"
           },
           "accruals": {
@@ -491,9 +491,9 @@
             "recentres": 1,
             "realisedPnlUsd": -10.67,
             "injectedUsd": 0,
-            "ilUsd": -240.85,
-            "currentIlUsd": -211.51,
-            "hedgePnlUsd": -165.55
+            "ilUsd": -250.12,
+            "currentIlUsd": -220.77,
+            "hedgePnlUsd": -184.27
           },
           "history": [
             {
@@ -502,7 +502,7 @@
             },
             {
               "date": "2026-12-15",
-              "equityUsd": 4762.02
+              "equityUsd": 4745.48
             }
           ],
           "recentres": [
@@ -525,8 +525,8 @@
             "eventsFile": "data/paper-events-useless-sol.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:23.073Z",
-            "lastTickAt": "2026-12-15T12:49:38.926Z",
-            "tickCount": 135,
+            "lastTickAt": "2026-12-15T12:59:42.218Z",
+            "tickCount": 136,
             "gaps": 1,
             "below": {
               "hours": 0,
