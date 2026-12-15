@@ -122,6 +122,248 @@
     });
   }
 
+  /* PnL ledger: every line comes from the same snapshot the card already
+     renders, rounded to cents, with any cent rounding shown as its own line
+     so every subtotal adds up exactly as printed. Costs the paper engine does
+     not record are listed as "not tracked", never as 0. */
+  function centsOf(n) { return Math.round((Number(n) || 0) * 100); }
+
+  function settleRows(rows, exactTotal) {
+    var totalCents = centsOf(exactTotal);
+    var sumCents = 0;
+    var out = rows.map(function (r) {
+      var row = Object.assign({}, r);
+      if (row.tracked === false) {
+        row.cents = null;
+      } else {
+        row.cents = centsOf(row.value);
+        if (row.adds !== false) sumCents += row.cents;
+      }
+      return row;
+    });
+    var diff = totalCents - sumCents;
+    if (diff !== 0) {
+      out.push({
+        key: "rounding",
+        label: "Rounding to cents",
+        formula: "lines rounded to 2 decimals",
+        value: diff / 100,
+        cents: diff,
+        adds: true,
+        rounding: true
+      });
+    }
+    return { rows: out, subtotalCents: totalCents, subtotal: totalCents / 100 };
+  }
+
+  function statsFromSnapshot(s) {
+    return {
+      capitalUsd: s.config.capitalUsd,
+      poolPnlUsd: s.pool.pnlUsd,
+      ilUsd: s.currentIlUsd,
+      shortPnlUsd: s.short.unrealisedPnlUsd,
+      closedPnlUsd: s.realisedTradesPnlUsd || 0,
+      feesEarnedUsd: s.feesEarnedUsd || 0,
+      collectedFeesUsd: s.collectedFeesUsd || 0,
+      uncollectedFeesUsd: s.uncollectedFeesUsd,
+      fundingReceivedUsd: s.fundingReceivedUsd || 0,
+      recentreCostUsd: s.recentreCostUsd || 0,
+      injectedUsd: s.injectedUsd || 0,
+      realisedPnlUsd: s.realisedPnlUsd,
+      unrealisedPnlUsd: s.unrealisedPnlUsd,
+      netPnlUsd: s.netPnlUsd,
+      equityUsd: s.equityUsd,
+      recentres: s.recentres || 0
+    };
+  }
+
+  function statsFromPortfolio(summary) {
+    var out = {
+      capitalUsd: 0, poolPnlUsd: 0, ilUsd: 0, shortPnlUsd: 0, closedPnlUsd: 0,
+      feesEarnedUsd: 0, collectedFeesUsd: 0, uncollectedFeesUsd: 0,
+      fundingReceivedUsd: 0, recentreCostUsd: 0, injectedUsd: 0,
+      realisedPnlUsd: 0, unrealisedPnlUsd: 0, netPnlUsd: 0, equityUsd: 0, recentres: 0
+    };
+    var ilTracked = true;
+    summary.coins.forEach(function (c) {
+      var a = statsFromSnapshot(c.snapshot);
+      if (a.ilUsd === null || a.ilUsd === undefined || !isFinite(a.ilUsd)) ilTracked = false;
+      out.capitalUsd += a.capitalUsd;
+      out.poolPnlUsd += a.poolPnlUsd;
+      out.ilUsd += Number(a.ilUsd) || 0;
+      out.shortPnlUsd += a.shortPnlUsd;
+      out.closedPnlUsd += a.closedPnlUsd;
+      out.feesEarnedUsd += a.feesEarnedUsd;
+      out.collectedFeesUsd += a.collectedFeesUsd;
+      out.uncollectedFeesUsd += Number(a.uncollectedFeesUsd) || 0;
+      out.fundingReceivedUsd += a.fundingReceivedUsd;
+      out.recentreCostUsd += a.recentreCostUsd;
+      out.injectedUsd += a.injectedUsd;
+      out.recentres += a.recentres;
+    });
+    if (!ilTracked) out.ilUsd = null;
+    var t = summary.totals;
+    out.capitalUsd = t.capitalUsd;
+    out.realisedPnlUsd = t.realisedPnlUsd;
+    out.unrealisedPnlUsd = t.unrealisedPnlUsd;
+    out.netPnlUsd = t.netPnlUsd;
+    out.equityUsd = t.equityUsd;
+    out.injectedUsd = t.injectedUsd;
+    out.feesEarnedUsd = t.feesEarnedUsd;
+    out.fundingReceivedUsd = t.fundingReceivedUsd;
+    out.recentreCostUsd = t.recentreCostUsd;
+    return out;
+  }
+
+  function buildLedger(x) {
+    var ilTracked = x.ilUsd !== null && x.ilUsd !== undefined && isFinite(x.ilUsd);
+    var il = ilTracked ? Number(x.ilUsd) : null;
+    var poolPnl = x.poolPnlUsd;
+    var priceMove = ilTracked ? poolPnl - il : null;
+    var shortPnl = x.shortPnlUsd;
+    var closed = x.closedPnlUsd || 0;
+    var fees = x.feesEarnedUsd || 0;
+    var collected = x.collectedFeesUsd || 0;
+    var uncollected = x.uncollectedFeesUsd === undefined ? fees - collected : x.uncollectedFeesUsd;
+    var funding = x.fundingReceivedUsd || 0;
+    var recost = x.recentreCostUsd || 0;
+    var injected = x.injectedUsd || 0;
+    var capital = x.capitalUsd;
+    var nRecentres = x.recentres || 0;
+
+    var priceExact = poolPnl + shortPnl + closed;
+    var netDerived = priceExact + fees + funding - recost;
+    var realisedDerived = collected + closed + funding - recost;
+    var unrealisedDerived = poolPnl + shortPnl + uncollected;
+    var netExact = x.netPnlUsd === undefined ? netDerived : x.netPnlUsd;
+    var realisedExact = x.realisedPnlUsd === undefined ? realisedDerived : x.realisedPnlUsd;
+    var unrealisedExact = x.unrealisedPnlUsd === undefined ? unrealisedDerived : x.unrealisedPnlUsd;
+    var equityExact = x.equityUsd === undefined ? capital + netExact + injected : x.equityUsd;
+
+    var price = settleRows([
+      { key: "lp", label: "LP pool value change", value: poolPnl, formula: "pool value now - pool cost at open", adds: true },
+      { key: "lp-il", label: "of which IL", value: ilTracked ? il : null, tracked: ilTracked, formula: "pool value - hold entry LP tokens at today's prices", adds: false, depth: 1 },
+      { key: "lp-move", label: "of which price move", value: ilTracked ? priceMove : null, tracked: ilTracked, formula: "pool value change - IL", adds: false, depth: 1 },
+      { key: "short", label: "Short price leg", value: shortPnl, formula: "short size x (entry - mark)", adds: true },
+      { key: "closed", label: "Closed price legs", value: closed, formula: "LP + short legs locked in at each re-centre (" + nRecentres + ")", adds: true }
+    ], priceExact);
+
+    var net = settleRows([
+      { key: "price", label: "Price PnL", value: priceExact, formula: "from above", adds: true },
+      { key: "fees", label: "+ LP fees earned", value: fees, formula: "Orca fee growth accrued since open", adds: true },
+      { key: "funding", label: "+ HL funding received / paid", value: funding, formula: "short notional x funding APR x hours / 8760", adds: true },
+      { key: "recost", label: "- Re-centre cost", value: -recost, formula: "swap fee + short resize taker at each re-centre", adds: true },
+      { key: "trade-fees", label: "- Trading fees (open / close / resize)", tracked: false, adds: false, formula: "resize taker sits inside re-centre cost; open/close fees are not booked by the paper engine" },
+      { key: "gas", label: "- Gas / other rebalance costs", tracked: false, adds: false, formula: "gas is not tracked; no gas field is collected by the paper engine" }
+    ], netExact);
+
+    var realised = settleRows([
+      { key: "r-collected", label: "Collected LP fees", value: collected, formula: "LP fees claimed so far (no collect step yet)", adds: true },
+      { key: "r-closed", label: "+ Closed price legs", value: closed, formula: "LP + short legs locked in at each re-centre", adds: true },
+      { key: "r-funding", label: "+ HL funding received / paid", value: funding, formula: "accrued on the short", adds: true },
+      { key: "r-recost", label: "- Re-centre cost", value: -recost, formula: "swap fee + short resize taker", adds: true }
+    ], realisedExact);
+
+    var unrealised = settleRows([
+      { key: "u-pool", label: "LP pool value change", value: poolPnl, formula: "open LP mark vs pool cost at open", adds: true },
+      { key: "u-short", label: "+ Short price leg", value: shortPnl, formula: "open short mark vs entry", adds: true },
+      { key: "u-fees", label: "+ Uncollected LP fees", value: uncollected, formula: "accrued fees not collected yet", adds: true }
+    ], unrealisedExact);
+
+    var split = settleRows([
+      { key: "s-realised", label: "Realised", value: realisedExact, formula: "closed legs + funding - re-centre cost + collected fees", adds: true },
+      { key: "s-unrealised", label: "+ Unrealised", value: unrealisedExact, formula: "open LP + open short + uncollected fees", adds: true }
+    ], netExact);
+
+    var equity = settleRows([
+      { key: "e-capital", label: "Start capital", value: capital, formula: "paper capital at open", adds: true },
+      { key: "e-net", label: "+ Net PnL", value: netExact, formula: "from above", adds: true },
+      { key: "e-injected", label: "+ Outside cash injected", value: injected, formula: "top-ups added from outside the paper book", adds: true }
+    ], equityExact);
+
+    return {
+      price: price,
+      net: net,
+      realised: realised,
+      unrealised: unrealised,
+      split: split,
+      equity: equity,
+      derived: {
+        priceExact: priceExact,
+        netExact: netDerived,
+        realisedExact: realisedDerived,
+        unrealisedExact: unrealisedDerived,
+        equityExact: capital + netExact + injected
+      }
+    };
+  }
+
+  function calcValueHtml(cents, tracked) {
+    if (tracked === false) return '<span class="yd-calc-val muted">not tracked</span>';
+    if (cents === null || cents === undefined) return '<span class="yd-calc-val muted">n/a</span>';
+    var cls = cents > 0 ? " green" : cents < 0 ? " red" : "";
+    return '<span class="yd-calc-val' + cls + '">' + usd(cents / 100, { sign: true, decimals: 2 }) + "</span>";
+  }
+
+  function calcRowHtml(r) {
+    var cls = "yd-calc-row" + (r.depth ? " yd-calc-row--sub" : "") + (r.rounding ? " yd-calc-row--round" : "");
+    return '<div class="' + cls + '">' +
+      '<span class="yd-calc-main"><span class="yd-calc-label">' + esc(r.label) + "</span>" +
+        (r.formula ? '<small class="yd-calc-formula">' + esc(r.formula) + "</small>" : "") +
+      "</span>" +
+      calcValueHtml(r.tracked === false ? null : r.cents, r.tracked) +
+    "</div>";
+  }
+
+  function calcTotalRowHtml(label, formula, cents) {
+    return '<div class="yd-calc-row yd-calc-row--total">' +
+      '<span class="yd-calc-main"><span class="yd-calc-label">' + esc(label) + "</span>" +
+        (formula ? '<small class="yd-calc-formula">' + esc(formula) + "</small>" : "") +
+      "</span>" +
+      calcValueHtml(cents) +
+    "</div>";
+  }
+
+  function calcGroupHtml(title, settled, totalLabel, totalFormula) {
+    return '<div class="yd-calc-group">' +
+      '<div class="yd-calc-group-title">' + esc(title) + "</div>" +
+      settled.rows.map(calcRowHtml).join("") +
+      calcTotalRowHtml(totalLabel, totalFormula, settled.subtotalCents) +
+    "</div>";
+  }
+
+  function breakdownBodyHtml(L) {
+    return '<div class="yd-calc-body">' +
+      '<p class="yd-calc-note">Card rows round to whole dollars; this ledger is to the cent. Realised counts only closed price legs, funding and re-centre costs. Open LP and short legs plus uncollected LP fees are Unrealised, so Realised differs per coin.</p>' +
+      calcGroupHtml("Price PnL", L.price, "= Price PnL", "LP + short + closed legs") +
+      calcGroupHtml("Income and costs", L.net, "= Net PnL", "price PnL + fees + funding - costs") +
+      calcGroupHtml("Realised PnL (card row)", L.realised, "= Realised PnL", "collected fees + closed legs + funding - re-centre cost") +
+      calcGroupHtml("Unrealised PnL (card row)", L.unrealised, "= Unrealised PnL", "open LP + open short + uncollected fees") +
+      calcGroupHtml("Net check", L.split, "= Net PnL", "Realised + Unrealised") +
+      calcGroupHtml("Equity check", L.equity, "= Equity", "start capital + net + outside cash injected") +
+    "</div>";
+  }
+
+  function breakdownLedger(s) { return buildLedger(statsFromSnapshot(s)); }
+
+  function breakdownHtml(s) {
+    return '<details class="yd-calc">' +
+      "<summary>How this is calculated</summary>" +
+      breakdownBodyHtml(breakdownLedger(s)) +
+    "</details>";
+  }
+
+  function portfolioBreakdownLedger(summary) {
+    return buildLedger(statsFromPortfolio(summary));
+  }
+
+  function portfolioBreakdownHtml(summary) {
+    return '<details class="yd-calc yd-calc--total">' +
+      "<summary>How this is calculated</summary>" +
+      breakdownBodyHtml(portfolioBreakdownLedger(summary)) +
+    "</details>";
+  }
+
   function coinCardHtml(coin, opts) {
     opts = opts || {};
     var s = coin.snapshot;
@@ -186,6 +428,7 @@
             pnlMiniRow("Net", usd(s.netPnlUsd, { sign: true }), true, pct(s.netPct, { sign: true })) +
             pnlMiniRow("Yield", pct(s.netPct, { sign: true }), false, null, s.netPct >= 0 ? "green" : "red") +
           "</div>" +
+          breakdownHtml(s) +
           '<div class="yd-stack-note">Unrealised breakdown</div>' +
           stackHtml(s) +
           contribHtml(s) +
@@ -244,6 +487,7 @@
         "</div>" +
         '<div class="yd-tile-sub">' + t.inRangeCount + " of " + t.coinCount + " coins in range" +
           (liqText ? " / " + esc(liqText) : "") + "</div>" +
+        portfolioBreakdownHtml(summary) +
       "</div>" +
       '<div class="yd-tile hero-net">' +
         '<div class="yd-tile-label">Projected net APR</div>' +
@@ -366,6 +610,11 @@
     stackHtml: stackHtml,
     contribHtml: contribHtml,
     pnlMiniRow: pnlMiniRow,
+    breakdownLedger: breakdownLedger,
+    breakdownHtml: breakdownHtml,
+    portfolioBreakdownLedger: portfolioBreakdownLedger,
+    portfolioBreakdownHtml: portfolioBreakdownHtml,
+    statsFromPortfolio: statsFromPortfolio,
     usd: usd,
     pct: pct,
     price: price,
