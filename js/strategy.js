@@ -34,7 +34,7 @@
   var paperState = initial.state;
   var defaults = YDPaper.controls(paperState);
 
-  // Jakub's original setup, from POOL/backtest_strategy.py. The rest of the
+  // Original setup, from POOL/backtest_strategy.py. The rest of the
   // controls stay at the live paper config so the fee/funding assumptions do
   // not silently change when the preset is loaded.
   var JAKUB_ORIGINAL = {
@@ -796,7 +796,7 @@
     var select = byId("preset-select");
     if (!select) return;
     var opts = [
-      '<option value="__jakub">Jakub\'s original</option>',
+      '<option value="__jakub">Original setup</option>',
       '<option value="__paper">Current paper config</option>'
     ];
     store.list().forEach(function (preset) {
@@ -810,7 +810,7 @@
     var name = byId("preset-select").value;
     if (name === "__jakub") {
       setControls(Object.assign({}, YDPaper.controls(paperState), JAKUB_ORIGINAL));
-      presetStatus("Loaded Jakub's original: $10k pool, -2%/+8%, 3x short, re-centre after 3h below. Nothing is applied yet.", "good");
+      presetStatus("Loaded the original setup: $10k pool, -2%/+8%, 3x short, re-centre after 3h below. Nothing is applied yet.", "good");
       return;
     }
     if (name === "__paper") {
@@ -865,7 +865,7 @@
     var label = "the current controls";
     if (selected === "__jakub") {
       ctr = Object.assign({}, ctr, JAKUB_ORIGINAL);
-      label = "Jakub's original";
+      label = "the original setup";
       setControls(ctr);
     } else if (selected !== "__paper") {
       var preset = store.load(selected);
@@ -981,9 +981,9 @@
 
   UI.init("strategy", {
     data: data,
-    meta: ["Strategy lab", marksMeta()],
+    meta: ["Strategy builder", marksMeta()],
     footer: {
-      right: "FART/SOL / local controls"
+      right: "Orca + Hyperliquid / local controls"
     }
   });
 
@@ -1273,12 +1273,12 @@
   // study stay in the collapsed "Details / research" section untouched.
 
   var WIZ_STEPS = [
-    { key: "coin", title: "Pick a pool" },
-    { key: "amount", title: "How much paper money?" },
-    { key: "range", title: "Choose the price range" },
-    { key: "hedge", title: "Set the hedge" },
-    { key: "rule", title: "When should the range move?" },
-    { key: "review", title: "Review and start" }
+    { key: "coin", title: "Which pool?" },
+    { key: "amount", title: "How much?" },
+    { key: "range", title: "How wide?" },
+    { key: "hedge", title: "How much to short?" },
+    { key: "rule", title: "When to move?" },
+    { key: "review", title: "Ready?" }
   ];
 
   var wiz = { step: 0, coins: [], coinId: null, w: null, host: null };
@@ -1356,8 +1356,11 @@
     if (!(shortPct > 0)) shortPct = 100;
     return {
       capitalUsd: Math.round(ctr.capitalUsd),
-      lpSharePct: ctr.lpSharePct,
-      leverage: ctr.leverage,
+      // Engine rules: two thirds of capital in the pool, 3x Hyperliquid
+      // short (margin = notional / 3). The live paper position drifts from
+      // these after top-ups and re-centres; a new strategy starts clean.
+      lpSharePct: 200 / 3,
+      leverage: 3,
       shortPctPool: shortPct,
       lowerWidthPct: ctr.lowerWidthPct,
       upperWidthPct: ctr.upperWidthPct,
@@ -1465,11 +1468,11 @@
     var p = preview.p;
     var reserve = p.allocation.reserveUsd;
     if (p.allocation.overBudget) {
-      return "Pool " + usd(cfg.poolUsd) + " · Short margin " + usd(p.allocation.marginUsd) +
+      return "Pool " + usd(cfg.poolUsd) + " · Margin " + usd(p.allocation.marginUsd) +
         ' · <span class="red">over budget by ' + usd(-reserve) + "</span>";
     }
-    return "Pool " + usd(cfg.poolUsd) + " · Short margin " + usd(p.allocation.marginUsd) +
-      " · Cash buffer " + usd(reserve);
+    return "Pool " + usd(cfg.poolUsd) + " · Margin " + usd(p.allocation.marginUsd) +
+      " · Buffer " + usd(reserve);
   }
 
   function hedgeReadout(preview) {
@@ -1492,29 +1495,40 @@
       usd(p.allocation.marginUsd) + ") is lost.";
   }
 
-  function stepDotsHtml() {
-    var out = "";
-    for (var i = 0; i < WIZ_STEPS.length; i++) {
-      out += '<i class="' + (i === wiz.step ? "is-now" : i < wiz.step ? "is-done" : "") + '"></i>';
-    }
-    return '<span class="wiz-progress" aria-hidden="true">' + out + "</span>";
+  function whyHtml(text) {
+    return '<details class="wiz-why"><summary aria-label="Why?">?</summary><div class="wiz-why-body">' + esc(text) + "</div></details>";
   }
 
-  function wizHeadHtml(step) {
-    return '<div class="wiz-top"><span class="wiz-step">Step ' + (wiz.step + 1) + " of " + WIZ_STEPS.length + "</span>" +
-      stepDotsHtml() + "</div>" +
-      '<h2 class="wiz-title" id="wiz-title">' + esc(step.title) + "</h2>";
+  function progressHtml() {
+    var total = WIZ_STEPS.length;
+    var pct = Math.round((wiz.step + 1) / total * 100);
+    return '<div class="wiz-top">' +
+      '<div class="wiz-progress" role="progressbar" aria-label="Step progress" aria-valuemin="1" aria-valuemax="' + total +
+        '" aria-valuenow="' + (wiz.step + 1) + '"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="wiz-step">' + (wiz.step + 1) + " / " + total + "</span>" +
+    "</div>";
+  }
+
+  function wizIntroHtml(title, lede, why) {
+    return progressHtml() +
+      '<h2 class="wiz-title" id="wiz-title">' + esc(title) + "</h2>" +
+      '<p class="wiz-lede">' + esc(lede) + "</p>" +
+      whyHtml(why);
+  }
+
+  function stepClass() {
+    return "wiz-step-" + WIZ_STEPS[wiz.step].key;
   }
 
   function wizFootHtml(preview) {
     var bad = !!(preview && preview.p.allocation.overBudget);
-    var left = wiz.step > 0 ? '<button class="btn wiz-btn" type="button" id="wiz-back">Back</button>' : "";
+    var left = wiz.step > 0 ? '<button class="btn wiz-btn wiz-btn-back" type="button" id="wiz-back">Back</button>' : "";
     var right;
     if (wiz.step === WIZ_STEPS.length - 1) {
-      right = '<button class="btn btn-primary wiz-btn wiz-btn-primary" type="button" id="wiz-start"' +
+      right = '<button class="btn wiz-btn wiz-btn-primary" type="button" id="wiz-start"' +
         (bad ? " disabled" : "") + ">Start paper strategy</button>";
     } else {
-      right = '<button class="btn btn-primary wiz-btn wiz-btn-primary" type="button" id="wiz-next"' +
+      right = '<button class="btn wiz-btn wiz-btn-primary" type="button" id="wiz-next"' +
         (bad ? " disabled" : "") + ">Next</button>";
     }
     return '<div class="wiz-foot"><div class="wiz-foot-left">' + left + '</div><div class="wiz-foot-right">' + right + "</div></div>";
@@ -1538,19 +1552,25 @@
       "</div>";
   }
 
+  function coinTone(coin) {
+    if (coin.id === "fart-sol") return "blue";
+    if (coin.id === "trump-usdc") return "amber";
+    return "violet";
+  }
+
   function coinCardHtml(coin, selected) {
     var st = coin.state;
     var nowRatio = st.marks.ratio;
     var inRange = nowRatio > st.config.rangeLow && nowRatio < st.config.rangeHigh;
-    return '<button type="button" class="wiz-coin' + (selected ? " is-selected" : "") + '" role="radio" aria-checked="' +
-      (selected ? "true" : "false") + '" data-coin-pick="' + esc(coin.id) + '">' +
-      '<span class="wiz-coin-head"><b>' + esc(coin.symbol) + " / " + esc(coin.quote) + "</b>" +
-        (coin.overrideActive ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
+    return '<button type="button" class="wiz-coin tone-' + coinTone(coin) + (selected ? " is-selected" : "") +
+      '" role="radio" aria-checked="' + (selected ? "true" : "false") + '" data-coin-pick="' + esc(coin.id) +
+      '" title="Marks ' + esc(marksTime(st)) + '">' +
+      '<span class="wiz-coin-top"><span class="wiz-coin-name">' + esc(coin.symbol) + " / " + esc(coin.quote) + "</span>" +
         '<span class="yd-pill yd-pill--' + (inRange ? "good" : "crit") + '"><span class="yd-pill-dot" aria-hidden="true"></span>' +
           (inRange ? "IN RANGE" : "OUT OF RANGE") + "</span></span>" +
-      '<span class="wiz-coin-price">' + YDRange.fmtQuote(nowRatio, "fart-sol") +
-        " <small>" + esc(coin.symbol) + " / " + esc(coin.quote) + "</small></span>" +
-      '<span class="wiz-coin-meta">Pool price now · marks ' + esc(marksTime(st)) + "</span>" +
+      (coin.overrideActive ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
+      '<span class="wiz-coin-price">' + YDRange.fmtQuote(nowRatio, "fart-sol") + "</span>" +
+      '<span class="wiz-opt-label">Pool price</span>' +
     "</button>";
   }
 
@@ -1558,8 +1578,8 @@
     var cards = wiz.coins.map(function (c) {
       return coinCardHtml(c, c.id === wiz.coinId);
     }).join("");
-    return wizHeadHtml(WIZ_STEPS[0]) +
-      '<p class="wiz-lede">Pick the coin you want to paper-trade. Every pool pairs a meme coin with SOL or USDC, and the short sells that coin so a price drop hurts the pool less.</p>' +
+    return wizIntroHtml(WIZ_STEPS[0].title, "Pick one of the three paper pools.",
+      "Each pool pairs a meme coin with SOL or USDC; TRUMP stays paired with USDC on purpose. The dashboard shorts the meme coin so a price drop hurts the pool less. All three use the same rules and $5,000 of paper money.") +
       '<div class="wiz-coins' + (wiz.coins.length === 1 ? " wiz-coins--single" : "") + '" role="radiogroup" aria-labelledby="wiz-title">' + cards + "</div>" +
       wizFootHtml(null);
   }
@@ -1567,13 +1587,13 @@
   function stepAmountHtml(preview) {
     var w = wiz.w;
     var chips = [1000, 5000, 10000].map(function (v) {
-      return '<button type="button" class="wiz-chip' + (w.capitalUsd === v ? " is-selected" : "") + '" data-amount-preset="' + v + '" aria-pressed="' + (w.capitalUsd === v ? "true" : "false") + '">' + usd(v) + "</button>";
+      return '<button type="button" class="wiz-chip' + (w.capitalUsd === v ? " is-selected" : "") + '" data-amount-preset="' + v +
+        '" aria-pressed="' + (w.capitalUsd === v ? "true" : "false") + '">' + usd(v) + "</button>";
     }).join("");
-    return wizHeadHtml(WIZ_STEPS[1]) +
-      '<p class="wiz-lede">This is play money for the test; nothing real is spent. ' + usd(5000) +
-        " is the default size of every coin in the paper book, split between the pool and the short, with a small cash buffer left over.</p>" +
+    return wizIntroHtml(WIZ_STEPS[1].title, "Play money for the test.",
+      "Nothing real is spent. Most of the money goes into the pool, part backs the short, and a small cash buffer stays aside. $5,000 is the default size of every coin in the paper book.") +
       '<div class="wiz-choice">' +
-        '<div class="wiz-field-head"><label class="label" for="w-amount">Paper amount (USD)</label><span class="wiz-big" id="w-amount-big">' + usd(w.capitalUsd) + "</span></div>" +
+        '<div class="wiz-big-row"><span class="label">Paper amount</span><span class="wiz-big" id="w-amount-big">' + usd(w.capitalUsd) + "</span></div>" +
         '<input type="range" id="w-amount" min="1000" max="50000" step="500" value="' + w.capitalUsd + '">' +
         '<div class="wiz-chips">' + chips + "</div>" +
         '<p class="wiz-out" id="w-amount-split">' + splitHtml(preview) + "</p>" +
@@ -1587,6 +1607,12 @@
     return p.id === "jakub" ? "-2% / +8%" : p.label;
   }
 
+  function rangePresetSub(p) {
+    if (p.id === "jakub") return "Default";
+    if (p.id === "wide") return "Very wide";
+    return p.note;
+  }
+
   function activeRangePresetId(w) {
     var list = YDRange.PRESETS;
     for (var i = 0; i < list.length; i++) {
@@ -1598,14 +1624,16 @@
   function stepRangeHtml(preview) {
     var w = wiz.w;
     var activeId = activeRangePresetId(w);
-    var presets = YDRange.PRESETS.map(function (p) {
+    var tones = ["teal", "blue", "amber", "violet", "coral"];
+    var presets = YDRange.PRESETS.map(function (p, i) {
       var on = p.id === activeId;
-      return '<button type="button" class="wiz-option' + (on ? " is-selected" : "") + '" data-wiz-range="' + p.id +
-        '" aria-pressed="' + (on ? "true" : "false") + '"><b>' + esc(rangePresetLabel(p)) + "</b><small>" +
-        (p.id === "jakub" ? "Default · Jakub's rule" : esc(p.note)) + "</small></button>";
+      return '<button type="button" class="wiz-option wiz-range-card tone-' + tones[i % tones.length] + (on ? " is-selected" : "") +
+        '" data-wiz-range="' + p.id + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="wiz-opt-value">' + esc(rangePresetLabel(p)) + "</span>" +
+        '<span class="wiz-opt-label">' + esc(rangePresetSub(p)) + "</span></button>";
     }).join("");
-    return wizHeadHtml(WIZ_STEPS[2]) +
-      '<p class="wiz-lede">This is the price band where the pool earns fees. A narrower band earns more fees while the price stays inside it, but leaves the band more often, which pauses fees and can trigger a move.</p>' +
+    return wizIntroHtml(WIZ_STEPS[2].title, "Narrow bands earn more and move more often.",
+      "The pool only earns fees while the coin's price is inside the band. A narrower band earns more fees while price is inside, but leaves the band more often, which pauses fees and can trigger a move.") +
       '<div class="wiz-choice">' +
         '<div class="wiz-options wiz-options--range" role="group" aria-label="Range presets">' + presets + "</div>" +
         '<div class="wiz-axis" id="wiz-range-axis">' + wizAxisHtml(preview.coin, preview.cfg) + "</div>" +
@@ -1621,19 +1649,20 @@
   function stepHedgeHtml(preview) {
     var w = wiz.w;
     var chips = [50, 100, 150].map(function (v) {
-      return '<button type="button" class="wiz-chip' + (w.shortPctPool === v ? " is-selected" : "") + '" data-hedge-preset="' + v + '" aria-pressed="' + (w.shortPctPool === v ? "true" : "false") + '">' + v + "%</button>";
+      return '<button type="button" class="wiz-chip' + (w.shortPctPool === v ? " is-selected" : "") + '" data-hedge-preset="' + v +
+        '" aria-pressed="' + (w.shortPctPool === v ? "true" : "false") + '">' + v + "%</button>";
     }).join("");
-    return wizHeadHtml(WIZ_STEPS[3]) +
-      '<p class="wiz-lede">A short profits when the coin falls and loses when it rises. Shorting roughly the same value as your pool offsets the pool\'s losses if the coin drops; shorting less ties up less cash but leaves more downside.</p>' +
+    return wizIntroHtml(WIZ_STEPS[3].title, "Defaults to the whole pool at 3x.",
+      "A short profits when the coin falls and loses when it rises. Shorting the same value as the pool offsets the pool's losses if the coin drops. 3x is the paper rule: the short ties up one third of its value as margin, which sets the liquidation price. Liquidation means the short is closed automatically when its losses use up the margin; higher leverage uses less cash but liquidates sooner.") +
       '<div class="wiz-choice">' +
-        '<div class="wiz-field-head"><label class="label" for="w-hedge">Short size (% of pool value)</label><span class="wiz-big" id="w-hedge-big">' + w.shortPctPool + "%</span></div>" +
+        '<div class="wiz-big-row"><span class="label">Short size</span><span class="wiz-big" id="w-hedge-big">' + w.shortPctPool + "%</span></div>" +
         '<input type="range" id="w-hedge" min="25" max="200" step="5" value="' + w.shortPctPool + '">' +
         '<div class="wiz-chips">' + chips + "</div>" +
         '<p class="wiz-out" id="w-hedge-out">' + hedgeReadout(preview) + "</p>" +
         '<p class="wiz-liq" id="w-hedge-liq">' + esc(liqSentence(preview)) + "</p>" +
         wizWarnHtml(preview) +
       "</div>" +
-      advHtml(sliderBlock("w-lev", "Leverage", "w-lev-out", w.leverage.toFixed(2) + "x", 1, 10, 0.05, w.leverage, "Higher leverage ties up less cash as margin but liquidates after a smaller price rise.")) +
+      advHtml(sliderBlock("w-lev", "Leverage", "w-lev-out", w.leverage.toFixed(2) + "x", 1, 10, 0.05, w.leverage, "Higher leverage uses less cash as margin but liquidates sooner.")) +
       wizFootHtml(preview);
   }
 
@@ -1642,14 +1671,16 @@
     var outOn = w.rule !== "price";
     var priceOn = w.rule === "price";
     var hrs = Math.round(w.confirmHours);
-    return wizHeadHtml(WIZ_STEPS[4]) +
-      '<p class="wiz-lede">The pool only earns fees while the coin\'s price is inside your band. If price stays outside, the band is moved around the new price, which costs a small swap fee. The default waits ' + hrs + " hours so a quick spike that comes back does not trigger a move.</p>" +
+    return wizIntroHtml(WIZ_STEPS[4].title, "Move the band when price leaves it.",
+      "The pool only earns fees while the coin's price is inside your band. If price stays outside, the band is moved around the new price, which costs a small swap fee. The default waits " + hrs + " hours so a quick spike that comes back does not trigger a move.") +
       '<div class="wiz-choice">' +
         '<div class="wiz-options wiz-options--rule" role="radiogroup" aria-labelledby="wiz-title">' +
-          '<button type="button" class="wiz-option wiz-option--rule' + (outOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (outOn ? "true" : "false") + '" data-wiz-rule="out">' +
-            '<b id="w-rule-out-title">Wait ' + hrs + (hrs === 1 ? " hour" : " hours") + " outside the band</b><small>Default · fewer moves</small></button>" +
-          '<button type="button" class="wiz-option wiz-option--rule' + (priceOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (priceOn ? "true" : "false") + '" data-wiz-rule="price">' +
-            '<b id="w-rule-price-title">Move when price shifts ' + w.priceTriggerPct.toFixed(1) + "% from the middle</b><small>Faster · more moves</small></button>" +
+          '<button type="button" class="wiz-option wiz-option--rule tone-amber' + (outOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (outOn ? "true" : "false") + '" data-wiz-rule="out">' +
+            '<span class="wiz-opt-value" id="w-rule-out-value">' + hrs + (hrs === 1 ? " hour" : " hours") + "</span>" +
+            '<span class="wiz-opt-label">Outside the band</span></button>' +
+          '<button type="button" class="wiz-option wiz-option--rule tone-coral' + (priceOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (priceOn ? "true" : "false") + '" data-wiz-rule="price">' +
+            '<span class="wiz-opt-value" id="w-rule-price-value">' + w.priceTriggerPct.toFixed(1) + "% move</span>" +
+            '<span class="wiz-opt-label">From the middle</span></button>' +
         "</div>" +
         wizWarnHtml(preview) +
       "</div>" +
@@ -1663,8 +1694,8 @@
   }
 
   function ruleSummary(w) {
-    if (w.rule === "price") return "Move when price shifts " + w.priceTriggerPct.toFixed(1) + "% from the middle";
-    return "Move after " + Math.round(w.confirmHours) + "h outside the band";
+    if (w.rule === "price") return "Move at " + w.priceTriggerPct.toFixed(1) + "% move";
+    return "Wait " + Math.round(w.confirmHours) + "h outside";
   }
 
   function stepReviewHtml(preview) {
@@ -1673,63 +1704,44 @@
     var cfg = preview.cfg;
     var p = preview.p;
     var s50 = scenarioAt(cfg, p, 0.5);
-    var s50Pct = cfg.capitalUsd > 0 ? s50.pnl / cfg.capitalUsd * 100 : 0;
     var netPctNum = p.netPct * 100;
-    var m = coin.state.marks;
-    var markHl = m.hlFartUsd === undefined ? m.fartUsd : m.hlFartUsd;
     var liqMove = p.liq.moveFromNow;
-    var liqLine;
-    if (liqMove === null || !isFinite(liqMove)) {
-      liqLine = "No liquidation price at these settings.";
-    } else if (liqMove <= 0) {
-      liqLine = "The short is already past its liquidation price.";
-    } else {
-      liqLine = "If " + coin.symbol + " rises to " + price(p.liq.price) + " (+" + (liqMove * 100).toFixed(1) + "%), the short is liquidated.";
-    }
-    var pumpBig = usd(s50.pnl, { sign: true });
-    var pumpNote = (s50.liquidated ? "Short liquidated. " : "") + "Instant move from today's price, before fees and funding. That is " +
-      Math.abs(s50Pct).toFixed(0) + "% of your " + usd(cfg.capitalUsd) + " paper amount.";
-    var netLine = usd(p.netUsd, { sign: true }) + " per year on " + usd(cfg.capitalUsd);
-    var summaryRows = [
-      ["Pool", esc(coin.symbol) + " / " + esc(coin.quote) + " · Orca Whirlpool + Hyperliquid " + esc(coin.symbol) + " short"],
-      ["Paper amount", usd(w.capitalUsd)],
-      ["Price range", "-" + w.lowerWidthPct.toFixed(1) + "% / +" + w.upperWidthPct.toFixed(1) + "% around today's pool price"],
-      ["Short", w.shortPctPool + "% of the pool (" + usd(p.allocation.notionalUsd) + ") at " + w.leverage.toFixed(2) + "x"],
-      ["Range moves", esc(ruleSummary(w))]
+    var liqOk = liqMove !== null && isFinite(liqMove) && liqMove > 0;
+    var liqValue = liqOk ? "+" + (liqMove * 100).toFixed(1) + '<span class="unit">%</span>' : "n/a";
+    var pumpValue = usd(s50.pnl, { sign: true });
+    var chipItems = [
+      { cls: "tone-blue", text: coin.symbol + " / " + coin.quote },
+      { cls: "", text: usd(w.capitalUsd) },
+      { cls: "tone-teal", text: "Range -" + w.lowerWidthPct.toFixed(1) + "% / +" + w.upperWidthPct.toFixed(1) + "%" },
+      { cls: "tone-violet", text: "Short " + w.shortPctPool + "% · " + w.leverage.toFixed(2) + "x" },
+      { cls: "tone-amber", text: ruleSummary(w) }
     ];
-    var summaryHtml = summaryRows.map(function (row) {
-      return '<div class="wiz-sum-row"><span>' + row[0] + "</span><b>" + row[1] + "</b></div>";
+    var chips = chipItems.map(function (c) {
+      return '<span class="wiz-sum-chip' + (c.cls ? " " + c.cls : "") + '">' + esc(c.text) + "</span>";
     }).join("");
-    return wizHeadHtml(WIZ_STEPS[5]) +
-      '<p class="wiz-lede">These are the numbers that matter before you start. The yield is a model estimate; the losses in a fast move are what the short is there for.</p>' +
+    return wizIntroHtml(WIZ_STEPS[5].title, "Check the numbers, then start.",
+      "The yearly yield is a model estimate after pool fees, impermanent loss (the pool's loss when price moves), range-move costs, short costs, funding and slippage. The liquidation and +50% numbers are instant moves from today's price, before fees and funding. Starting only changes this browser's paper position.") +
       '<div class="wiz-results">' +
-        '<div class="wiz-result">' +
-          '<div class="label">Projected net yield</div>' +
-          '<div class="wiz-result-big">' + netPctNum.toFixed(1) + '<span class="unit">%</span><span class="per">/yr</span></div>' +
-          '<div class="wiz-result-line">' + netLine + "</div>" +
-          '<p class="wiz-result-note">After pool fees, impermanent loss (the pool\'s loss when price moves), range-move costs, short costs, funding and slippage. A model estimate, not a promise.</p>' +
+        '<div class="wiz-result tone-green">' +
+          '<div class="wiz-result-value">' + netPctNum.toFixed(1) + '<span class="unit">%</span><span class="per">/yr</span></div>' +
+          '<div class="wiz-result-label">Estimated yearly yield</div>' +
         "</div>" +
-        '<div class="wiz-result">' +
-          '<div class="label">Distance to liquidation</div>' +
-          '<div class="wiz-result-big red">' + (liqMove !== null && isFinite(liqMove) && liqMove > 0 ? "+" + (liqMove * 100).toFixed(1) : "n/a") + '<span class="unit">%</span></div>' +
-          '<div class="wiz-result-line">' + esc(liqLine) + "</div>" +
-          '<p class="wiz-result-note">The short is closed automatically when its losses use up the margin. Current ' + esc(coin.symbol) +
-            " short price " + price(markHl) + " (USD).</p>" +
+        '<div class="wiz-result tone-amber">' +
+          '<div class="wiz-result-value">' + liqValue + "</div>" +
+          '<div class="wiz-result-label">Price rise to liquidation</div>' +
         "</div>" +
-        '<div class="wiz-result">' +
-          '<div class="label">If the coin jumps +50% right now</div>' +
-          '<div class="wiz-result-big ' + (s50.pnl >= 0 ? "green" : "red") + '">' + esc(pumpBig) + "</div>" +
-          '<div class="wiz-result-line">' + esc(pumpNote) + "</div>" +
-          '<p class="wiz-result-note">A sudden move from the current price. If the short is liquidated, its margin is gone and the pool still moves with the coin.</p>' +
+        '<div class="wiz-result tone-coral">' +
+          '<div class="wiz-result-value">' + esc(pumpValue) + "</div>" +
+          '<div class="wiz-result-label">If coin jumps +50%</div>' +
         "</div>" +
       "</div>" +
-      '<div class="wiz-summary"><div class="label">Your setup</div>' + summaryHtml + "</div>" +
+      '<div class="wiz-summary" aria-label="Your setup">' + chips + "</div>" +
       wizWarnHtml(preview) +
       '<div class="wiz-status" id="wiz-status" role="status"></div>' +
       (coin.overrideActive
         ? '<div class="wiz-override"><span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' +
-          '<span>This coin is using settings started in this browser.</span>' +
-          '<button class="btn wiz-btn" type="button" id="wiz-reset">Reset to paper book</button></div>'
+          "<span>This coin is using settings started in this browser.</span>" +
+          '<button class="btn wiz-btn wiz-btn-reset" type="button" id="wiz-reset">Reset to paper book</button></div>'
         : "") +
       '<div class="wiz-slot" id="wiz-wallet-slot">' +
         '<div class="label">Next step / not built yet</div>' +
@@ -1754,7 +1766,7 @@
     else if (step.key === "hedge") body = stepHedgeHtml(preview);
     else if (step.key === "rule") body = stepRuleHtml(preview);
     else body = stepReviewHtml(preview);
-    host.innerHTML = '<section class="wiz panel wiz-panel" aria-labelledby="wiz-title">' + body + "</section>";
+    host.innerHTML = '<section class="wiz panel wiz-panel ' + stepClass() + '" aria-labelledby="wiz-title">' + body + "</section>";
   }
 
   function wizById(id) { return document.getElementById(id); }
@@ -1810,8 +1822,8 @@
       setWizText("w-out-out", w.outOfRangePct.toFixed(1) + "%");
       setWizText("w-trigger-out", w.priceTriggerPct.toFixed(1) + "%");
       setWizText("w-episode-out", Math.round(w.avgHoursOutPerEvent) + "h");
-      setWizText("w-rule-out-title", "Wait " + hrs + (hrs === 1 ? " hour" : " hours") + " outside the band");
-      setWizText("w-rule-price-title", "Move when price shifts " + w.priceTriggerPct.toFixed(1) + "% from the middle");
+      setWizText("w-rule-out-value", hrs + (hrs === 1 ? " hour" : " hours"));
+      setWizText("w-rule-price-value", w.priceTriggerPct.toFixed(1) + "% move");
     }
     var warn = document.getElementById("wiz-warn");
     if (warn) {

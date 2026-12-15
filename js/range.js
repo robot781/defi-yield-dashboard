@@ -9,7 +9,7 @@
   "use strict";
 
   var PRESETS = [
-    { id: "jakub", label: "Jakub -2 / +8", lowerPct: 2, upperPct: 8, note: "Jakub's live rule" },
+    { id: "jakub", label: "-2 / +8", lowerPct: 2, upperPct: 8, note: "Original rule" },
     { id: "pm2", label: "±2%", lowerPct: 2, upperPct: 2, note: "Narrow" },
     { id: "pm5", label: "±5%", lowerPct: 5, upperPct: 5, note: "Medium" },
     { id: "pm10", label: "±10%", lowerPct: 10, upperPct: 10, note: "Wide" },

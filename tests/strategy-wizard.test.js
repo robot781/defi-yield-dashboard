@@ -236,25 +236,34 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     await open(true);
     const step1 = JSON.parse(await evalJs("JSON.stringify({" +
       "step: document.querySelector('.wiz-step').textContent," +
+      "progress: document.querySelector('.wiz-progress').getAttribute('aria-valuenow')," +
       "title: document.getElementById('wiz-title').textContent," +
       "lede: document.querySelector('.wiz-lede').textContent," +
-      "cards: Array.from(document.querySelectorAll('[data-coin-pick]')).map(function (b) { return { id: b.getAttribute('data-coin-pick'), text: b.textContent.replace(/\\s+/g, ' ').trim(), checked: b.getAttribute('aria-checked') }; })," +
+      "whyOpen: document.querySelector('.wiz-why').open," +
+      "whySummary: document.querySelector('.wiz-why summary').textContent," +
+      "why: document.querySelector('.wiz-why-body').textContent," +
+      "cards: Array.from(document.querySelectorAll('[data-coin-pick]')).map(function (b) { return { id: b.getAttribute('data-coin-pick'), text: b.textContent.replace(/\\s+/g, ' ').trim(), checked: b.getAttribute('aria-checked'), tone: b.className }; })," +
       "detailsOpen: document.getElementById('research-details').open," +
       "detailsText: document.getElementById('research-details').textContent," +
       "back: !!document.getElementById('wiz-back')," +
       "next: !!document.getElementById('wiz-next')" +
     "})"));
     ok("step 1 offers the three pools with the first one selected by default", () => {
-      assert.strictEqual(step1.step, "Step 1 of 6");
-      assert.strictEqual(step1.title, "Pick a pool");
+      assert.strictEqual(step1.step, "1 / 6");
+      assert.strictEqual(step1.progress, "1");
+      assert.strictEqual(step1.title, "Which pool?");
+      assert.ok(step1.lede.split(/\s+/).length <= 9, "lede should be one short line: " + step1.lede);
       assert.strictEqual(step1.cards.length, 3);
       assert.deepStrictEqual(step1.cards.map(c => c.id), ["fart-sol", "trump-usdc", "useless-sol"]);
       assert.ok(step1.cards.every(c => c.text.indexOf("$") === -1), "pool card shows a USD price: " + JSON.stringify(step1.cards));
       assert.ok(step1.cards[0].text.includes("FARTCOIN / SOL") && step1.cards[1].text.includes("TRUMP / USDC") && step1.cards[2].text.includes("USELESS / SOL"));
+      assert.ok(step1.cards.every(c => /wiz-coin/.test(c.tone) && /tone-/.test(c.tone)), "choice cards should carry a colour tone");
       assert.strictEqual(step1.cards[0].checked, "true");
       assert.strictEqual(step1.cards[1].checked, "false");
-      assert.ok(!/first pool|order/i.test(step1.lede), "lede should explain the pool in plain words");
-      assert.ok(/short sells that coin/i.test(step1.lede), step1.lede);
+      assert.strictEqual(step1.whyOpen, false, "the long explanation hides behind the ? tap");
+      assert.strictEqual(step1.whySummary.trim(), "?");
+      assert.ok(/shorts the meme coin so a price drop hurts the pool less/i.test(step1.why), step1.why);
+      assert.ok(/TRUMP stays paired with USDC/i.test(step1.why), step1.why);
       assert.strictEqual(step1.back, false);
       assert.strictEqual(step1.next, true);
     });
@@ -278,11 +287,12 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "back: !!document.getElementById('wiz-back')" +
     "})"));
     ok("step 2 shows the prepared paper amount with its default selected", () => {
-      assert.strictEqual(amount.step, "Step 2 of 6");
+      assert.strictEqual(amount.step, "2 / 6");
+      assert.strictEqual(amount.title, "How much?");
       assert.strictEqual(amount.value, "5000");
       assert.strictEqual(amount.big, "$5,000");
       assert.strictEqual(amount.selectedChip, "$5,000");
-      assert.ok(/Pool \$[0-9,]+ · Short margin \$[0-9,]+ · Cash buffer \$[0-9,]+/.test(amount.split), amount.split);
+      assert.ok(/Pool \$[0-9,]+ · Margin \$[0-9,]+ · Buffer \$[0-9,]+/.test(amount.split), amount.split);
       assert.strictEqual(amount.advOpen, false, "advanced should start collapsed");
       assert.strictEqual(amount.back, true);
     });
@@ -309,16 +319,23 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "selected: (document.querySelector('[data-wiz-range].is-selected') || {}).getAttribute('data-wiz-range')," +
       "labels: Array.from(document.querySelectorAll('#wiz-range-axis .rp-limit, #wiz-range-axis .rp-now-tag')).map(function (el) { return el.textContent.replace(/\\s+/g, ' ').trim(); })," +
       "band: (function(){ var b=document.querySelector('#wiz-range-axis .rp-band'); return b ? b.style.left + '|' + b.style.width : ''; })()," +
-      "lede: document.querySelector('.wiz-lede').textContent" +
+      "lede: document.querySelector('.wiz-lede').textContent," +
+      "why: document.querySelector('.wiz-why-body').textContent," +
+      "wizardText: document.querySelector('.wiz').textContent," +
+      "presetText: Array.from(document.querySelectorAll('[data-wiz-range]')).map(function (b) { return b.textContent.replace(/\\s+/g, ' ').trim(); }).join(' | ')" +
     "})"));
     ok("step 3 presets the -2% / +8% band and draws it in pool units", () => {
-      assert.strictEqual(range0.title, "Choose the price range");
+      assert.strictEqual(range0.title, "How wide?");
       assert.strictEqual(range0.selected, "jakub");
       assert.ok(range0.labels.some(t => /^Range low0\.0\d+FARTCOIN \/ SOL$/.test(t)), range0.labels.join(" | "));
       assert.ok(range0.labels.some(t => /^Range high0\.0\d+FARTCOIN \/ SOL$/.test(t)), range0.labels.join(" | "));
       assert.ok(range0.labels.some(t => /^NOW 0\.0\d+ FARTCOIN \/ SOL$/.test(t)), range0.labels.join(" | "));
       assert.ok(range0.labels.every(t => t.indexOf("$") === -1), "USD leaked into pool range: " + range0.labels.join(" | "));
-      assert.ok(/narrower band earns more fees/i.test(range0.lede) && /leaves the band more often/i.test(range0.lede), range0.lede);
+      assert.ok(/narrow bands earn more/i.test(range0.lede) && /move more often/i.test(range0.lede), range0.lede);
+      assert.ok(/narrower band earns more fees/i.test(range0.why) && /leaves the band more often/i.test(range0.why), range0.why);
+      assert.ok(!/Jakub/i.test(range0.wizardText), "owner name must not appear in the public builder: " + range0.wizardText);
+      assert.ok(/^-2% \/ \+8%Default$/.test(range0.presetText.split(" | ")[0]), range0.presetText);
+      assert.ok(/Default/.test(range0.presetText), range0.presetText);
     });
     await click('[data-wiz-range="pm5"]');
     const range1 = JSON.parse(await evalJs("JSON.stringify({" +
@@ -355,7 +372,8 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       "selectedChip: (document.querySelector('[data-hedge-preset].is-selected') || {}).textContent || ''" +
     "})"));
     ok("step 4 defaults to a full-pool short and explains liquidation in plain words", () => {
-      assert.strictEqual(hedge0.title, "Set the hedge");
+      assert.strictEqual(hedge0.title, "How much to short?");
+      assert.ok(/at 3\.00x$/.test(hedge0.out), "default leverage should be the configured 3.00x: " + hedge0.out);
       assert.strictEqual(hedge0.big, "100%");
       assert.strictEqual(hedge0.selectedChip, "100%");
       assert.ok(/^Short \$[0-9,]+ · Margin \$[0-9,]+ at \d\.\d{2}x$/.test(hedge0.out), hedge0.out);
@@ -393,21 +411,25 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     const rule0 = JSON.parse(await evalJs("JSON.stringify({" +
       "title: document.getElementById('wiz-title').textContent," +
       "selected: (document.querySelector('[data-wiz-rule].is-selected') || {}).getAttribute('data-wiz-rule')," +
-      "outTitle: document.getElementById('w-rule-out-title').textContent," +
-      "priceTitle: document.getElementById('w-rule-price-title').textContent" +
+      "outValue: document.getElementById('w-rule-out-value').textContent," +
+      "outLabel: document.querySelector('[data-wiz-rule=\"out\"] .wiz-opt-label').textContent," +
+      "priceValue: document.getElementById('w-rule-price-value').textContent," +
+      "priceLabel: document.querySelector('[data-wiz-rule=\"price\"] .wiz-opt-label').textContent" +
     "})"));
     ok("step 5 defaults to waiting 3 hours outside the band", () => {
-      assert.strictEqual(rule0.title, "When should the range move?");
+      assert.strictEqual(rule0.title, "When to move?");
       assert.strictEqual(rule0.selected, "out");
-      assert.strictEqual(rule0.outTitle, "Wait 3 hours outside the band");
-      assert.ok(/price shifts 5\.0% from the middle/.test(rule0.priceTitle), rule0.priceTitle);
+      assert.strictEqual(rule0.outValue, "3 hours");
+      assert.strictEqual(rule0.outLabel, "Outside the band");
+      assert.strictEqual(rule0.priceValue, "5.0% move");
+      assert.strictEqual(rule0.priceLabel, "From the middle");
     });
     await evalJs("document.querySelector('.wiz-adv').open = true");
     await setRange("w-confirm", 6);
-    const rule1 = JSON.parse(await evalJs("JSON.stringify({ outTitle: document.getElementById('w-rule-out-title').textContent, out: document.getElementById('w-confirm-out').textContent })"));
+    const rule1 = JSON.parse(await evalJs("JSON.stringify({ outValue: document.getElementById('w-rule-out-value').textContent, out: document.getElementById('w-confirm-out').textContent })"));
     ok("confirmation hours in advanced update the plain option label", () => {
       assert.strictEqual(rule1.out, "6h");
-      assert.strictEqual(rule1.outTitle, "Wait 6 hours outside the band");
+      assert.strictEqual(rule1.outValue, "6 hours");
     });
     await click('[data-wiz-rule="price"]');
     const rule2 = JSON.parse(await evalJs("JSON.stringify({ selected: (document.querySelector('[data-wiz-rule].is-selected') || {}).getAttribute('data-wiz-rule') })"));
@@ -419,25 +441,29 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     const review = JSON.parse(await evalJs("JSON.stringify({" +
       "title: document.getElementById('wiz-title').textContent," +
       "text: document.querySelector('.wiz').textContent.replace(/\\s+/g, ' ').trim()," +
-      "tiles: Array.from(document.querySelectorAll('.wiz-result')).map(function (el) { return { big: el.querySelector('.wiz-result-big').textContent, line: el.querySelector('.wiz-result-line').textContent, note: el.querySelector('.wiz-result-note').textContent }; })," +
-      "summary: document.querySelector('.wiz-summary').textContent.replace(/\\s+/g, ' ').trim()," +
+      "why: document.querySelector('.wiz-why-body').textContent," +
+      "tiles: Array.from(document.querySelectorAll('.wiz-result')).map(function (el) { return { value: el.querySelector('.wiz-result-value').textContent.replace(/\\s+/g, ''), label: el.querySelector('.wiz-result-label').textContent.trim(), tone: el.className }; })," +
+      "summary: Array.from(document.querySelectorAll('.wiz-summary .wiz-sum-chip')).map(function (el) { return el.textContent.trim(); }).join(' | ')," +
       "slot: document.getElementById('wiz-wallet-slot').textContent.replace(/\\s+/g, ' ').trim()," +
       "slotButtons: document.querySelectorAll('#wiz-wallet-slot button').length," +
       "start: !!document.getElementById('wiz-start')" +
     "})"));
     ok("step 6 shows only the numbers that matter with units", () => {
-      assert.strictEqual(review.title, "Review and start");
-      assert.strictEqual(review.tiles.length, 3);
-      assert.ok(/^[-0-9.]+%\/yr$/.test(review.tiles[0].big), review.tiles[0].big);
-      assert.ok(/^[+-]?\$[0-9,]+ per year on \$5,000$/.test(review.tiles[0].line), review.tiles[0].line);
-      assert.ok(/impermanent loss/i.test(review.tiles[0].note), review.tiles[0].note);
-      assert.ok(/^\+[0-9.]+%$/.test(review.tiles[1].big), review.tiles[1].big);
-      assert.ok(/^If FARTCOIN rises to \$[0-9.]+ \(\+[0-9.]+%\), the short is liquidated\.$/.test(review.tiles[1].line), review.tiles[1].line);
-      assert.ok(/^[+-]?\$[0-9,]+$/.test(review.tiles[2].big), review.tiles[2].big);
-      assert.ok(/\$5,000 paper amount/.test(review.tiles[2].line), review.tiles[2].line);
+      assert.strictEqual(review.title, "Ready?");
+      assert.ok(review.tiles.length === 3, "expected 3 review tiles");
+      assert.ok(review.tiles.every(t => /tone-/.test(t.tone)), "review tiles should be coloured");
+      assert.ok(/^[-0-9.]+%\/yr$/.test(review.tiles[0].value), review.tiles[0].value);
+      assert.strictEqual(review.tiles[0].label, "Estimated yearly yield");
+      assert.ok(/^\+[0-9.]+%$/.test(review.tiles[1].value), review.tiles[1].value);
+      assert.strictEqual(review.tiles[1].label, "Price rise to liquidation");
+      assert.ok(/^[+-]?\$[0-9,]+$/.test(review.tiles[2].value), review.tiles[2].value);
+      assert.strictEqual(review.tiles[2].label, "If coin jumps +50%");
+      assert.ok(/impermanent loss/i.test(review.why), review.why);
       assert.ok(review.summary.includes("FARTCOIN / SOL"));
-      assert.ok(review.summary.includes("100% of the pool"));
-      assert.ok(review.summary.includes("Move after 6h outside the band"), review.summary);
+      assert.ok(review.summary.includes("$5,000"));
+      assert.ok(review.summary.includes("Range -2.0% / +8.0%"));
+      assert.ok(review.summary.includes("Short 100% · 3.00x"));
+      assert.ok(review.summary.includes("Wait 6h outside"), review.summary);
       assert.strictEqual(review.start, true);
     });
     ok("review leaves a clean slot for the future wallet step and adds no wallet code", () => {
@@ -470,17 +496,32 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     // Start TRUMP/USDC from step 1 and make sure it persists per coin.
     await open(true);
     await click('[data-coin-pick="trump-usdc"]');
-    await nextSteps(5);
+    await nextSteps(2);
+    const trumpRange = JSON.parse(await evalJs("JSON.stringify({" +
+      "labels: Array.from(document.querySelectorAll('#wiz-range-axis .rp-limit, #wiz-range-axis .rp-now-tag')).map(function (el) { return el.textContent.replace(/\\s+/g, ' ').trim(); })" +
+    "})"));
+    await click("#wiz-next");
+    const trumpHedge = JSON.parse(await evalJs("JSON.stringify({" +
+      "liq: document.getElementById('w-hedge-liq').textContent," +
+      "out: document.getElementById('w-hedge-out').textContent" +
+    "})"));
+    await nextSteps(2);
     const trumpReview = JSON.parse(await evalJs("JSON.stringify({" +
-      "summary: document.querySelector('.wiz-summary').textContent.replace(/\\s+/g, ' ').trim()," +
-      "text: document.querySelector('.wiz').textContent," +
-      "axisQuote: (function(){ var el=document.querySelector('#wiz-range-axis .rp-now-tag'); return el ? el.textContent : ''; })()" +
+      "summary: Array.from(document.querySelectorAll('.wiz-summary .wiz-sum-chip')).map(function (el) { return el.textContent.trim(); }).join(' | ')," +
+      "headerPill: (document.querySelector('.mast-meta .paper-badge') || {}).textContent || ''," +
+      "footerPill: (document.querySelector('.footer-mock') || {}).textContent || ''" +
     "})"));
     ok("switching to TRUMP/USDC keeps the same steps and USDC pool units", () => {
+      assert.ok(trumpRange.labels.some(t => /^NOW 0\.\d+ TRUMP \/ USDC$/.test(t)), trumpRange.labels.join(" | "));
+      assert.ok(trumpRange.labels.every(t => t.indexOf("$") === -1), "USD leaked into pool axis: " + trumpRange.labels.join(" | "));
+      assert.ok(/If TRUMP rises \d+\.\d% \(from \$[0-9.]+ to \$[0-9.]+\), the short is liquidated/.test(trumpHedge.liq), trumpHedge.liq);
+      assert.ok(/at 3\.00x$/.test(trumpHedge.out), trumpHedge.out);
       assert.ok(trumpReview.summary.includes("TRUMP / USDC"));
-      assert.ok(trumpReview.summary.includes("100% of the pool"));
-      assert.ok(/If TRUMP rises to \$[0-9.]+/.test(trumpReview.text), "TRUMP review sentence missing");
-      assert.ok(/TRUMP short price \$[0-9.]+ \(USD\)/.test(trumpReview.text), "TRUMP short price missing");
+      assert.ok(trumpReview.summary.includes("Short 100% · 3.00x"));
+    });
+    ok("header and footer show the same paper status", () => {
+      assert.ok(trumpReview.headerPill.length > 0, "header status pill missing");
+      assert.strictEqual(trumpReview.footerPill, trumpReview.headerPill);
     });
     await click("#wiz-start");
     const trumpStart = JSON.parse(await evalJs("JSON.stringify({" +
@@ -527,6 +568,14 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
               assert.deepStrictEqual(ax.outside, [], "label outside axis: " + ax.outside.join(", "));
               ax.labels.forEach((t) => assert.ok(t.indexOf("$") === -1, "USD leaked into pool axis: " + t));
             });
+          });
+          await evalJs("Array.from(document.querySelectorAll('#wizard-host .wiz-why')).forEach(function (d) { d.open = true; });");
+          await sleep(80);
+          const mw = JSON.parse(await evalJs(MEASURE));
+          ok(coinId + " step " + (step + 1) + " why open fits at " + width, () => {
+            assert.ok(mw.scrollW <= mw.vw + 1, "scrollWidth " + mw.scrollW + " > " + mw.vw);
+            assert.deepStrictEqual(mw.overflow, [], "overflow why: " + mw.overflow.join(", "));
+            assert.deepStrictEqual(mw.clipped, [], "clipped why: " + mw.clipped.join(", "));
           });
           if (step === 2 || step === 3 || step === 4) {
             await evalJs("Array.from(document.querySelectorAll('#wizard-host .wiz-adv')).forEach(function (d) { d.open = true; });");

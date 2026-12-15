@@ -253,7 +253,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     });
 
     ok("strategy presets and apply work in the browser", () => {
-      assert.strictEqual(ui.presetDefault, "__jakub", "Jakub's original preset is not selected by default");
+      assert.strictEqual(ui.presetDefault, "__jakub", "original setup preset is not selected by default");
       if (storageWorks) {
         assert.ok(/reserved/i.test(ui.reservedStatus), ui.reservedStatus);
         assert.ok(/Saved Browser test/.test(ui.saveStatus), ui.saveStatus);
@@ -314,14 +314,24 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       const overviewR = await send("Runtime.evaluate", {
         expression: "JSON.stringify({" +
           "net: document.querySelector('.hero-net .net-figure') ? document.querySelector('.hero-net .net-figure').textContent : ''," +
+          "coinCount: document.querySelectorAll('.yd-coin-card').length," +
+          "fartCard: (document.querySelector('.yd-coin-card[data-coin=\"fart-sol\"]') || {}).textContent || ''," +
           "delever: /AUTO-DELEVERAGED/.test(document.body.textContent)" +
         "})",
         returnByValue: true
       });
       const overview = JSON.parse(overviewR.result.value);
       ok("overview agrees with the applied lab projection", () => {
-        assert.ok(overview.net.includes(ui.appliedNet),
-          "overview says " + overview.net + ", lab said " + ui.appliedNet);
+        // The overview hero is capital-weighted across every coin in the book;
+        // the lab applies to FARTCOIN/SOL only, so compare its card. With a
+        // single-coin book the hero must match directly.
+        assert.ok(/LOCAL OVERRIDE/.test(overview.fartCard), "overview lost the FART LOCAL OVERRIDE badge");
+        assert.ok(overview.fartCard.includes("Projected net APR") && overview.fartCard.includes(ui.appliedNet),
+          "overview FART card does not match lab " + ui.appliedNet + ": " + overview.fartCard.slice(0, 400));
+        if (overview.coinCount === 1) {
+          assert.ok(overview.net.includes(ui.appliedNet),
+            "overview says " + overview.net + ", lab said " + ui.appliedNet);
+        }
         assert.ok(overview.delever, "overview lost the AUTO-DELEVERAGED badge");
       });
 

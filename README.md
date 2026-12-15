@@ -41,7 +41,7 @@ Pages:
 | File | What it is |
 |---|---|
 | `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
-| `strategy.html` | Strategy lab. Every model knob, live net APR, liquidation distance, P&L and risk charts, the fee-yield wave study, presets and apply, provenance badges. |
+| `strategy.html` | Strategy builder. Six-step wizard to pick a pool, amount, range, hedge and re-centre rule, then review and start a paper position. The full lab, charts, P&L waterfall, fee-yield study, presets and provenance badges sit in one collapsed Details / research section. |
 | `scanner.html` | Pool scanner. Hyperliquid-listed Solana Orca, Raydium CLMM and Meteora DLMM pools for meme tokens ranked by 24h volume over TVL, with ATH date, % below ATH, a dying-meme filter, funding, open interest and a FARTCOIN/SOL reference row. |
 | `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
 

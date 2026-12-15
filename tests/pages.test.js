@@ -144,14 +144,16 @@ ok("the strategy page exposes live controls, charts and presets", () => {
 ok("the strategy page is a step-by-step builder with the old lab collapsed", () => {
   const s = read("js/strategy.js");
   for (const needle of [
-    "Pick a pool", "How much paper money?", "Choose the price range", "Set the hedge",
-    "When should the range move?", "Review and start", "Start paper strategy",
-    "Advanced", "Details / research", "wiz-wallet-slot"
+    "Which pool?", "How much?", "How wide?", "How much to short?",
+    "When to move?", "Ready?", "Start paper strategy",
+    "Advanced", "Details / research", "wiz-wallet-slot", "wiz-why", "wiz-progress"
   ]) {
     assert.ok(s.includes(needle), "strategy.js missing wizard copy: " + needle);
   }
   assert.ok(html["strategy.html"].includes("js/portfolio.js"), "strategy.html does not load js/portfolio.js");
   assert.ok(/id="research-details"/.test(s), "research details container missing");
+  assert.ok(!/Default · Jakub/.test(s), "owner name must not appear on the public default preset");
+  assert.ok(s.includes("lpSharePct: 200 / 3") && s.includes("leverage: 3"), "builder defaults should follow the 2/3 pool, 3x rule");
 });
 
 ok("the scanner is a sourced pool screen with filters and a reference row", () => {

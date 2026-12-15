@@ -26,7 +26,7 @@ if (!chrome) {
 
 const pages = {
   "index.html": ["Yield manager", "Paper position", "Paper equity", "Pool price", "Market inputs"],
-  "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
+  "strategy.html": ["FARTCOIN/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
   "scanner.html": ["Pool scanner", "Where the next hedge lives", "Known reference", "FARTCOIN", "Vol / liq", "SHORTS PAY"],
   "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
 };
@@ -101,8 +101,10 @@ const strategy = render("strategy.html");
 ok("strategy starts on the builder step with the old lab collapsed in details", () => {
   const main = mainOf(strategy);
   assert.ok(main.includes('id="wizard-host"'), "wizard host missing");
-  assert.ok(main.includes("Pick a pool"), "step 1 title missing");
-  assert.ok(main.includes("Step 1 of 6"), "step indicator missing");
+  assert.ok(main.includes("Which pool?"), "step 1 title missing");
+  assert.ok(main.includes('role="progressbar"'), "progress bar missing");
+  assert.ok(main.includes("1 / 6"), "step indicator missing");
+  assert.ok(/class="wiz-why"/.test(main), "Why? reveal missing");
   assert.ok(/id="research-details">/.test(main), "research details should be closed by default");
   assert.ok(/data-coin-pick/.test(main), "pool choice cards missing");
 });
@@ -115,7 +117,7 @@ ok("strategy controls render with values, outputs and charts", () => {
   assert.ok(/id="pnl-chart"[^>]*>\s*<svg/.test(main), "PnL chart did not render");
   assert.ok(/id="risk-chart"[^>]*>\s*<svg/.test(main), "risk chart did not render");
   assert.ok(/id="out-net-pct"[^>]*>[-0-9.]+</.test(main), "net APR did not render");
-  assert.ok(/Jakub's original/.test(main), "Jakub's original preset missing");
+  assert.ok(/Original setup/.test(main), "Original setup preset missing");
   assert.ok(/Re-centre log/.test(main), "re-centre log missing");
   assert.ok(/Below range/.test(main), "below-range readout missing");
   assert.ok(!/\bNaN\b|>undefined</.test(main), "controls rendered a broken value");

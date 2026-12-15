@@ -110,7 +110,6 @@
     if (foot) {
       var f = cfg.footer || {};
       var live = !!(data && data.hasLiveSnapshot);
-      var mockLabel = live ? "PAPER / LIVE MARKS" : "PAPER / MOCK";
       var copy = f.copy || (live
         ? "Market marks and funding follow a timestamped public snapshot. Strategy terms, the fee and IL calibration and the paper accruals are inputs or mock. Nothing here is a track record."
         : "Every number on this page is paper or mock. Nothing here is live, and nothing here is a track record.");
@@ -120,7 +119,8 @@
       var right = f.right || (data ? (data.counts.live || 0) + " live / " + (data.counts.stale || 0) + " stale / " + (data.counts.mock || 0) + " mock" : "");
       // A page that already carries the one global status chip can drop the
       // repeated footer badge without losing the shared footer.
-      var badge = f.badge === false ? "" : '<span class="footer-mock">' + mockLabel + "</span>";
+      // Same status source as the masthead pill, so top and bottom never contradict.
+      var badge = f.badge === false ? "" : '<span class="footer-mock footer-mock--' + kind + '">' + label + "</span>";
       foot.innerHTML =
         '<footer class="footer">' +
           '<div class="footer-head">' +
