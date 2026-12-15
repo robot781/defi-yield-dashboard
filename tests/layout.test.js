@@ -174,6 +174,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       state2 = r.result.value;
     }
     await sleep(200);
+    await send("Runtime.evaluate", { expression: "var d = document.getElementById('research-details'); if (d) d.open = true;" });
     const uiScript = "(() => {" +
       "function setRange(id, value) { var el = document.getElementById(id); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); }" +
       "function press(id) { document.getElementById(id).click(); }" +
@@ -358,6 +359,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     }
     await sleep(200);
     const sizeScript = "(() => {" +
+      "var rd = document.getElementById('research-details'); if (rd) rd.open = true;" +
       "document.querySelectorAll('details.control-group').forEach(function (d) { d.open = true; });" +
       "return JSON.stringify({" +
       "nav: document.querySelector('.mast-nav a').getBoundingClientRect().height," +
@@ -449,6 +451,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
     });
     await goto("strategy.html");
+    await send("Runtime.evaluate", { expression: "var d = document.getElementById('research-details'); if (d) d.open = true;" });
     const rangeScript = "(() => {" +
       "function val(id) { return document.getElementById(id).value; }" +
       "function band() { var b = document.querySelector('.rp-band'); return b ? b.style.left + '|' + b.style.width : ''; }" +

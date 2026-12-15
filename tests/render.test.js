@@ -98,6 +98,14 @@ for (const [page, needles] of Object.entries(pages)) {
 }
 
 const strategy = render("strategy.html");
+ok("strategy starts on the builder step with the old lab collapsed in details", () => {
+  const main = mainOf(strategy);
+  assert.ok(main.includes('id="wizard-host"'), "wizard host missing");
+  assert.ok(main.includes("Pick a pool"), "step 1 title missing");
+  assert.ok(main.includes("Step 1 of 6"), "step indicator missing");
+  assert.ok(/id="research-details">/.test(main), "research details should be closed by default");
+  assert.ok(/data-coin-pick/.test(main), "pool choice cards missing");
+});
 ok("strategy controls render with values, outputs and charts", () => {
   const main = mainOf(strategy);
   for (const id of ["c-capital", "c-leverage", "c-hedge", "c-hedge-threshold", "c-hedge-rebalances", "c-lower", "c-upper", "c-rule", "c-confirm", "c-target", "c-autodelever"]) {

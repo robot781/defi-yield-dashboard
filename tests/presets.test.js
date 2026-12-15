@@ -114,4 +114,19 @@ ok("a storage that throws does not crash the page", () => {
   assert.strictEqual(store.getPaperOverride(), null);
 });
 
+ok("per-coin paper overrides round-trip without touching the legacy slot", () => {
+  const store = P.create(fakeStorage());
+  const s1 = { schemaVersion: 1, config: { capitalUsd: 2 }, marks: { fartUsd: 1 } };
+  const s2 = { schemaVersion: 1, config: { capitalUsd: 3 }, marks: { fartUsd: 1 } };
+  assert.ok(store.setCoinOverride("trump-usdc", s1));
+  assert.ok(store.setCoinOverride("useless-sol", s2));
+  assert.deepStrictEqual(store.getCoinOverride("trump-usdc"), s1);
+  assert.deepStrictEqual(store.getCoinOverride("useless-sol"), s2);
+  assert.strictEqual(store.getCoinOverride("fart-sol"), null);
+  assert.strictEqual(store.getPaperOverride(), null);
+  assert.ok(store.clearCoinOverride("trump-usdc"));
+  assert.strictEqual(store.getCoinOverride("trump-usdc"), null);
+  assert.deepStrictEqual(store.getCoinOverride("useless-sol"), s2);
+});
+
 console.log("\n" + n + " preset checks passed");

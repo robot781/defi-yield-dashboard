@@ -9,6 +9,7 @@
 
   var PRESET_KEY = "yd.presets.v1";
   var PAPER_KEY = "yd.paperState.v1";
+  var COIN_PAPER_KEY = "yd.coinPaperState.v1";
   var MAX_PRESETS = 12;
 
   var NUMERIC = [
@@ -118,6 +119,35 @@
       return removeKey(PAPER_KEY);
     }
 
+    // Per-coin local overrides for the multi-coin paper book. The original
+    // FARTCOIN/SOL slot stays in PAPER_KEY so existing storage and the
+    // Overview legacy path keep working.
+    function coinMap() {
+      var map = read(COIN_PAPER_KEY);
+      return map && typeof map === "object" && !Array.isArray(map) ? map : {};
+    }
+
+    function getCoinOverride(coinId) {
+      if (!coinId) return null;
+      var map = coinMap();
+      return map[coinId] && typeof map[coinId] === "object" ? map[coinId] : null;
+    }
+
+    function setCoinOverride(coinId, state) {
+      if (!coinId) return false;
+      var map = coinMap();
+      map[coinId] = state;
+      return write(COIN_PAPER_KEY, map);
+    }
+
+    function clearCoinOverride(coinId) {
+      if (!coinId) return false;
+      var map = coinMap();
+      if (!Object.prototype.hasOwnProperty.call(map, coinId)) return true;
+      delete map[coinId];
+      return write(COIN_PAPER_KEY, map);
+    }
+
     return {
       list: list,
       save: save,
@@ -126,7 +156,10 @@
       getPaperOverride: getPaperOverride,
       setPaperOverride: setPaperOverride,
       clearPaperOverride: clearPaperOverride,
-      keys: { presets: PRESET_KEY, paper: PAPER_KEY }
+      getCoinOverride: getCoinOverride,
+      setCoinOverride: setCoinOverride,
+      clearCoinOverride: clearCoinOverride,
+      keys: { presets: PRESET_KEY, paper: PAPER_KEY, coinPaper: COIN_PAPER_KEY }
     };
   }
 

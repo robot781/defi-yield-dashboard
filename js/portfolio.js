@@ -169,7 +169,9 @@
             '<span class="yd-coin-unit">' + esc(base) + " / " + esc(quote) + "</span>" +
           "</span>" +
           '<span class="yd-pill yd-pill--' + rangeTone + '"><span class="yd-pill-dot" aria-hidden="true"></span>' + rangeText + "</span>" +
-          (opts.override && coin.id === opts.overrideCoinId ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
+          ((opts.override && coin.id === opts.overrideCoinId) ||
+            (opts.overrideCoinIds && opts.overrideCoinIds.indexOf(coin.id) !== -1)
+            ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
           (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
         "</div>" +
       "</header>" +

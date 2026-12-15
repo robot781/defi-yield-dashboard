@@ -989,17 +989,19 @@
 
   var root = document.getElementById("strategy-root");
   root.innerHTML =
-    '<section class="identity" aria-labelledby="strategy-title">' +
+    '<section class="identity wiz-identity" aria-labelledby="strategy-title">' +
       '<div class="identity-main">' +
-        '<div class="eyebrow">Strategy lab / paper</div>' +
-        '<h1 id="strategy-title">FART/SOL hedged LP</h1>' +
-        '<p class="identity-sub">Move a knob. The projection, the charts and the liquidation distance recalculate. Nothing here sends an order.</p>' +
-      "</div>" +
-      '<div class="identity-status">' +
-        '<div class="status-line ' + statusKind + '"><span class="status-dot" aria-hidden="true"></span><span>Paper only, ' + marksMeta().toLowerCase() + "</span></div>" +
-        '<div class="mock-status">' + marksLabel() + "</div>" +
+        '<div class="eyebrow">Strategy builder / paper</div>' +
+        '<h1 id="strategy-title">Build a paper strategy</h1>' +
+        '<p class="identity-sub">Pick a pool, set a few things, start the paper position. Nothing here sends an order.</p>' +
       "</div>" +
     "</section>" +
+
+    '<div id="wizard-host"></div>' +
+
+    '<details class="about wiz-research" id="research-details">' +
+      '<summary>Details / research: full lab, charts, cost breakdown and yield study</summary>' +
+      '<div class="about-body">' +
 
     '<section class="section" aria-labelledby="marks-title">' +
       '<div class="sec-head"><span class="sec-index">00</span><h2 id="marks-title">Market marks</h2><span class="sec-rule" aria-hidden="true"></span><span class="sec-meta">' + esc(snapshotLine) + '</span></div>' +
@@ -1171,6 +1173,8 @@
         "</div>" +
         '<p class="about-links"><a class="blue" href="index.html">Paper book</a> / <a class="blue" href="data.html">Data status</a> / <a class="blue" href="scanner.html">Scanner (work in progress)</a> / <a class="blue" href="README.md">README</a></p>' +
       "</div>" +
+    "</details>"
+      "</div>" +
     "</details>";
 
   root.addEventListener("input", function (e) {
@@ -1263,7 +1267,758 @@
   byId("preset-apply").addEventListener("click", applyToPaper);
   byId("preset-reset").addEventListener("click", resetPaper);
 
+  // ---------- Strategy builder (step-by-step wizard) ----------
+  // Display layer only: every preview comes from the same YDPaper/YModel math
+  // as the full lab below. The old lab, charts, PnL waterfall and yield-wave
+  // study stay in the collapsed "Details / research" section untouched.
+
+  var WIZ_STEPS = [
+    { key: "coin", title: "Pick a pool" },
+    { key: "amount", title: "How much paper money?" },
+    { key: "range", title: "Choose the price range" },
+    { key: "hedge", title: "Set the hedge" },
+    { key: "rule", title: "When should the range move?" },
+    { key: "review", title: "Review and start" }
+  ];
+
+  var wiz = { step: 0, coins: [], coinId: null, w: null, host: null };
+
+  function cloneWiz(o) { return JSON.parse(JSON.stringify(o)); }
+
+  function isLegacyEntry(entry) {
+    return entry.id === "fart-sol" ||
+      (entry.strategyId && baseState.strategy && entry.strategyId === baseState.strategy.id) ||
+      entry.symbol === "FARTCOIN";
+  }
+
+  // Resolve every coin in the paper book with the same live marks rules the
+  // Overview uses, plus any locally started builder override.
+  function buildCoins() {
+    var forceMock = YDData.forceMockRequested();
+    var now = Date.now();
+    var legacyResolved = YDData.resolve(YDPaper.applyOverride(baseState, store.getPaperOverride()), window.YD_LIVE, {
+      forceMock: forceMock,
+      now: now
+    });
+    var entries = (baseState.portfolio && Array.isArray(baseState.portfolio.coins) && baseState.portfolio.coins.length)
+      ? baseState.portfolio.coins
+      : [{
+          id: "fart-sol",
+          strategyId: baseState.strategy && baseState.strategy.id,
+          symbol: "FARTCOIN",
+          quote: "SOL",
+          name: baseState.strategy && baseState.strategy.name,
+          marketFields: { baseUsd: "market.fartUsd", quoteUsd: "market.solUsd", hlBaseUsd: "market.hlFartUsd" },
+          state: baseState
+        }];
+    return entries.map(function (entry) {
+      var legacy = isLegacyEntry(entry);
+      var id = entry.id || "fart-sol";
+      var st;
+      var overrideActive = false;
+      if (legacy) {
+        st = legacyResolved.state;
+        overrideActive = !!store.getPaperOverride();
+      } else {
+        var ov = store.getCoinOverride ? store.getCoinOverride(id) : null;
+        overrideActive = !!ov;
+        var baseSt = ov ? YDPaper.applyOverride(entry.state, ov) : entry.state;
+        st = YDPortfolio.stateWithLiveMarks({
+          id: id,
+          marketFields: entry.marketFields,
+          state: baseSt
+        }, window.YD_LIVE, { forceMock: forceMock, now: now });
+      }
+      var symbol = entry.symbol || "FARTCOIN";
+      var quote = entry.quote || "SOL";
+      return {
+        id: id,
+        symbol: symbol,
+        quote: quote,
+        name: entry.name || (symbol + "/" + quote + " hedged LP"),
+        state: st,
+        legacy: legacy,
+        overrideActive: overrideActive
+      };
+    });
+  }
+
+  function activeCoin() {
+    for (var i = 0; i < wiz.coins.length; i++) if (wiz.coins[i].id === wiz.coinId) return wiz.coins[i];
+    return wiz.coins[0] || null;
+  }
+
+  // Prepared defaults for each step come from the paper config of the coin.
+  function defaultsForCoin(coin) {
+    var ctr = YDPaper.controls(coin.state);
+    var c = coin.state.config;
+    var shortPct = c.poolUsd > 0 && isFinite(c.shortNotionalUsd) ? Math.round(c.shortNotionalUsd / c.poolUsd * 100) : 100;
+    if (!(shortPct > 0)) shortPct = 100;
+    return {
+      capitalUsd: Math.round(ctr.capitalUsd),
+      lpSharePct: ctr.lpSharePct,
+      leverage: ctr.leverage,
+      shortPctPool: shortPct,
+      lowerWidthPct: ctr.lowerWidthPct,
+      upperWidthPct: ctr.upperWidthPct,
+      rule: ctr.rule === "price" ? "price" : "out",
+      confirmHours: isFinite(ctr.confirmHours) ? ctr.confirmHours : 3,
+      outOfRangePct: isFinite(ctr.outOfRangePct) ? ctr.outOfRangePct : 0,
+      priceTriggerPct: isFinite(ctr.priceTriggerPct) ? ctr.priceTriggerPct : 5,
+      avgHoursOutPerEvent: isFinite(ctr.avgHoursOutPerEvent) ? ctr.avgHoursOutPerEvent : 58
+    };
+  }
+
+  // A new paper strategy opens at today's marks, so previews use the same
+  // entry-at-marks state the Start button writes.
+  function withEntryAtMarks(st) {
+    var s = cloneWiz(st);
+    var m = s.marks;
+    s.config.entryRatio = m.ratio;
+    s.config.entryFartUsd = m.poolFartUsd === undefined ? m.fartUsd : m.poolFartUsd;
+    s.config.entryHlFartUsd = m.hlFartUsd === undefined ? s.config.entryFartUsd : m.hlFartUsd;
+    s.config.entrySolUsd = m.poolSolUsd === undefined ? m.solUsd : m.poolSolUsd;
+    return s;
+  }
+
+  function entryFartLegUsd(cfg) {
+    var pos = YDModel.makePosition({
+      poolUsd: cfg.poolUsd,
+      entryRatio: cfg.entryRatio,
+      entryFartUsd: cfg.entryFartUsd,
+      entrySolUsd: cfg.entrySolUsd,
+      rangeLow: cfg.rangeLow,
+      rangeHigh: cfg.rangeHigh
+    });
+    return YDModel.composition(pos, cfg.entryRatio, cfg.entrySolUsd).fartUsd;
+  }
+
+  function wizardOverrides(w) {
+    return {
+      capitalUsd: w.capitalUsd,
+      lpSharePct: w.lpSharePct,
+      leverage: w.leverage,
+      lowerWidthPct: w.lowerWidthPct,
+      upperWidthPct: w.upperWidthPct,
+      rule: w.rule,
+      confirmHours: w.confirmHours,
+      outOfRangePct: w.outOfRangePct,
+      priceTriggerPct: w.priceTriggerPct,
+      avgHoursOutPerEvent: w.avgHoursOutPerEvent
+    };
+  }
+
+  function wizardPreview() {
+    var coin = activeCoin();
+    if (!coin || !wiz.w) return null;
+    var w = wiz.w;
+    var previewState = withEntryAtMarks(coin.state);
+    var overrides = wizardOverrides(w);
+    var ctrDef = YDPaper.controls(coin.state);
+    // Convert the plain "short % of pool value" choice into the model's
+    // hedgeRatioPct (short notional / entry FART leg). Math untouched.
+    overrides.hedgeRatioPct = ctrDef.hedgeRatioPct;
+    var cfg0 = YDPaper.projectionConfig(previewState, overrides);
+    var leg = entryFartLegUsd(cfg0);
+    overrides.hedgeRatioPct = leg > 0
+      ? (cfg0.poolUsd * w.shortPctPool / 100) / leg * 100
+      : ctrDef.hedgeRatioPct;
+    var cfg = YDPaper.projectionConfig(previewState, overrides);
+    var p = YDModel.projection(cfg);
+    return { coin: coin, state: previewState, overrides: overrides, cfg: cfg, p: p };
+  }
+
+  function wizAxisHtml(coin, cfg) {
+    var sol = cfg.markSolUsd;
+    var low = cfg.rangeLow;
+    var high = cfg.rangeHigh;
+    var now = cfg.markRatio;
+    return YDRange.axisHtml({
+      low: low,
+      high: high,
+      now: now,
+      entry: null,
+      solUsd: sol,
+      quote: "fart-sol",
+      window: YDRange.axisWindow(low * sol, high * sol, now * sol, cfg.entryRatio * sol),
+      lowerWidthPct: wiz.w.lowerWidthPct,
+      upperWidthPct: wiz.w.upperWidthPct,
+      liqPrice: null,
+      recentres: [],
+      baseSymbol: coin.symbol,
+      quoteSymbol: coin.quote,
+      quotePrices: true,
+      compactLegend: true,
+      showOccupancy: true,
+      showLiqZone: false,
+      axisId: null
+    });
+  }
+
+  function marksTime(st) {
+    var e = st.engine;
+    return e && e.lastTickAt ? e.lastTickAt.slice(0, 16).replace("T", " ") + " UTC" : (st.marks.asOf || "mock");
+  }
+
+  function splitHtml(preview) {
+    var cfg = preview.cfg;
+    var p = preview.p;
+    var reserve = p.allocation.reserveUsd;
+    if (p.allocation.overBudget) {
+      return "Pool " + usd(cfg.poolUsd) + " · Short margin " + usd(p.allocation.marginUsd) +
+        ' · <span class="red">over budget by ' + usd(-reserve) + "</span>";
+    }
+    return "Pool " + usd(cfg.poolUsd) + " · Short margin " + usd(p.allocation.marginUsd) +
+      " · Cash buffer " + usd(reserve);
+  }
+
+  function hedgeReadout(preview) {
+    var w = wiz.w;
+    var p = preview.p;
+    return "Short " + usd(p.allocation.notionalUsd) + " · Margin " + usd(p.allocation.marginUsd) +
+      " at " + w.leverage.toFixed(2) + "x";
+  }
+
+  function liqSentence(preview) {
+    var coin = preview.coin;
+    var p = preview.p;
+    var m = coin.state.marks;
+    var mark = m.hlFartUsd === undefined ? m.fartUsd : m.hlFartUsd;
+    var move = p.liq.moveFromNow;
+    if (move === null || !isFinite(move)) return "No liquidation price at these settings.";
+    if (move <= 0) return "At these settings the short is already past its liquidation price.";
+    return "If " + coin.symbol + " rises " + (move * 100).toFixed(1) + "% (from " + price(mark) +
+      " to " + price(p.liq.price) + "), the short is liquidated and its margin (" +
+      usd(p.allocation.marginUsd) + ") is lost.";
+  }
+
+  function stepDotsHtml() {
+    var out = "";
+    for (var i = 0; i < WIZ_STEPS.length; i++) {
+      out += '<i class="' + (i === wiz.step ? "is-now" : i < wiz.step ? "is-done" : "") + '"></i>';
+    }
+    return '<span class="wiz-progress" aria-hidden="true">' + out + "</span>";
+  }
+
+  function wizHeadHtml(step) {
+    return '<div class="wiz-top"><span class="wiz-step">Step ' + (wiz.step + 1) + " of " + WIZ_STEPS.length + "</span>" +
+      stepDotsHtml() + "</div>" +
+      '<h2 class="wiz-title" id="wiz-title">' + esc(step.title) + "</h2>";
+  }
+
+  function wizFootHtml(preview) {
+    var bad = !!(preview && preview.p.allocation.overBudget);
+    var left = wiz.step > 0 ? '<button class="btn wiz-btn" type="button" id="wiz-back">Back</button>' : "";
+    var right;
+    if (wiz.step === WIZ_STEPS.length - 1) {
+      right = '<button class="btn btn-primary wiz-btn wiz-btn-primary" type="button" id="wiz-start"' +
+        (bad ? " disabled" : "") + ">Start paper strategy</button>";
+    } else {
+      right = '<button class="btn btn-primary wiz-btn wiz-btn-primary" type="button" id="wiz-next"' +
+        (bad ? " disabled" : "") + ">Next</button>";
+    }
+    return '<div class="wiz-foot"><div class="wiz-foot-left">' + left + '</div><div class="wiz-foot-right">' + right + "</div></div>";
+  }
+
+  function wizWarnHtml(preview) {
+    var bad = preview && preview.p.allocation.overBudget;
+    return '<p class="wiz-warn"' + (bad ? "" : " hidden") + ' id="wiz-warn" role="alert">' +
+      (bad ? "This split uses more than the paper amount. Lower the pool share or raise the amount." : "") + "</p>";
+  }
+
+  function advHtml(inner) {
+    return '<details class="wiz-adv"><summary>Advanced</summary><div class="wiz-adv-body">' + inner + "</div></details>";
+  }
+
+  function sliderBlock(id, label, outId, outText, min, max, step, value, hint) {
+    return '<div class="wiz-adv-row">' +
+      '<div class="wiz-field-head"><label for="' + id + '">' + label + '</label><output id="' + outId + '" for="' + id + '">' + outText + "</output></div>" +
+      '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + value + '">' +
+      (hint ? '<p class="wiz-hint">' + hint + "</p>" : "") +
+      "</div>";
+  }
+
+  function coinCardHtml(coin, selected) {
+    var st = coin.state;
+    var nowRatio = st.marks.ratio;
+    var inRange = nowRatio > st.config.rangeLow && nowRatio < st.config.rangeHigh;
+    return '<button type="button" class="wiz-coin' + (selected ? " is-selected" : "") + '" role="radio" aria-checked="' +
+      (selected ? "true" : "false") + '" data-coin-pick="' + esc(coin.id) + '">' +
+      '<span class="wiz-coin-head"><b>' + esc(coin.symbol) + " / " + esc(coin.quote) + "</b>" +
+        (coin.overrideActive ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
+        '<span class="yd-pill yd-pill--' + (inRange ? "good" : "crit") + '"><span class="yd-pill-dot" aria-hidden="true"></span>' +
+          (inRange ? "IN RANGE" : "OUT OF RANGE") + "</span></span>" +
+      '<span class="wiz-coin-price">' + YDRange.fmtQuote(nowRatio, "fart-sol") +
+        " <small>" + esc(coin.symbol) + " / " + esc(coin.quote) + "</small></span>" +
+      '<span class="wiz-coin-meta">Pool price now · marks ' + esc(marksTime(st)) + "</span>" +
+    "</button>";
+  }
+
+  function stepCoinHtml() {
+    var cards = wiz.coins.map(function (c) {
+      return coinCardHtml(c, c.id === wiz.coinId);
+    }).join("");
+    return wizHeadHtml(WIZ_STEPS[0]) +
+      '<p class="wiz-lede">Pick the coin you want to paper-trade. Every pool pairs a meme coin with SOL or USDC, and the short sells that coin so a price drop hurts the pool less.</p>' +
+      '<div class="wiz-coins' + (wiz.coins.length === 1 ? " wiz-coins--single" : "") + '" role="radiogroup" aria-labelledby="wiz-title">' + cards + "</div>" +
+      wizFootHtml(null);
+  }
+
+  function stepAmountHtml(preview) {
+    var w = wiz.w;
+    var chips = [1000, 5000, 10000].map(function (v) {
+      return '<button type="button" class="wiz-chip' + (w.capitalUsd === v ? " is-selected" : "") + '" data-amount-preset="' + v + '" aria-pressed="' + (w.capitalUsd === v ? "true" : "false") + '">' + usd(v) + "</button>";
+    }).join("");
+    return wizHeadHtml(WIZ_STEPS[1]) +
+      '<p class="wiz-lede">This is play money for the test; nothing real is spent. ' + usd(5000) +
+        " is the default size of every coin in the paper book, split between the pool and the short, with a small cash buffer left over.</p>" +
+      '<div class="wiz-choice">' +
+        '<div class="wiz-field-head"><label class="label" for="w-amount">Paper amount (USD)</label><span class="wiz-big" id="w-amount-big">' + usd(w.capitalUsd) + "</span></div>" +
+        '<input type="range" id="w-amount" min="1000" max="50000" step="500" value="' + w.capitalUsd + '">' +
+        '<div class="wiz-chips">' + chips + "</div>" +
+        '<p class="wiz-out" id="w-amount-split">' + splitHtml(preview) + "</p>" +
+        wizWarnHtml(preview) +
+      "</div>" +
+      advHtml(sliderBlock("w-lp-share", "Share of the money in the pool", "w-lp-share-out", w.lpSharePct.toFixed(1) + "%", 20, 90, 0.1, w.lpSharePct, "The rest pays for the short margin first; whatever is left stays as cash buffer.")) +
+      wizFootHtml(preview);
+  }
+
+  function rangePresetLabel(p) {
+    return p.id === "jakub" ? "-2% / +8%" : p.label;
+  }
+
+  function activeRangePresetId(w) {
+    var list = YDRange.PRESETS;
+    for (var i = 0; i < list.length; i++) {
+      if (Math.abs(list[i].lowerPct - w.lowerWidthPct) < 0.06 && Math.abs(list[i].upperPct - w.upperWidthPct) < 0.06) return list[i].id;
+    }
+    return null;
+  }
+
+  function stepRangeHtml(preview) {
+    var w = wiz.w;
+    var activeId = activeRangePresetId(w);
+    var presets = YDRange.PRESETS.map(function (p) {
+      var on = p.id === activeId;
+      return '<button type="button" class="wiz-option' + (on ? " is-selected" : "") + '" data-wiz-range="' + p.id +
+        '" aria-pressed="' + (on ? "true" : "false") + '"><b>' + esc(rangePresetLabel(p)) + "</b><small>" +
+        (p.id === "jakub" ? "Default · Jakub's rule" : esc(p.note)) + "</small></button>";
+    }).join("");
+    return wizHeadHtml(WIZ_STEPS[2]) +
+      '<p class="wiz-lede">This is the price band where the pool earns fees. A narrower band earns more fees while the price stays inside it, but leaves the band more often, which pauses fees and can trigger a move.</p>' +
+      '<div class="wiz-choice">' +
+        '<div class="wiz-options wiz-options--range" role="group" aria-label="Range presets">' + presets + "</div>" +
+        '<div class="wiz-axis" id="wiz-range-axis">' + wizAxisHtml(preview.coin, preview.cfg) + "</div>" +
+        wizWarnHtml(preview) +
+      "</div>" +
+      advHtml(
+        sliderBlock("w-lower", "Range below today's price", "w-lower-out", "-" + w.lowerWidthPct.toFixed(1) + "%", 0.5, 10, 0.1, w.lowerWidthPct, "") +
+        sliderBlock("w-upper", "Range above today's price", "w-upper-out", "+" + w.upperWidthPct.toFixed(1) + "%", 0.5, 20, 0.1, w.upperWidthPct, "Set exact widths if a preset is not what you want.")
+      ) +
+      wizFootHtml(preview);
+  }
+
+  function stepHedgeHtml(preview) {
+    var w = wiz.w;
+    var chips = [50, 100, 150].map(function (v) {
+      return '<button type="button" class="wiz-chip' + (w.shortPctPool === v ? " is-selected" : "") + '" data-hedge-preset="' + v + '" aria-pressed="' + (w.shortPctPool === v ? "true" : "false") + '">' + v + "%</button>";
+    }).join("");
+    return wizHeadHtml(WIZ_STEPS[3]) +
+      '<p class="wiz-lede">A short profits when the coin falls and loses when it rises. Shorting roughly the same value as your pool offsets the pool\'s losses if the coin drops; shorting less ties up less cash but leaves more downside.</p>' +
+      '<div class="wiz-choice">' +
+        '<div class="wiz-field-head"><label class="label" for="w-hedge">Short size (% of pool value)</label><span class="wiz-big" id="w-hedge-big">' + w.shortPctPool + "%</span></div>" +
+        '<input type="range" id="w-hedge" min="25" max="200" step="5" value="' + w.shortPctPool + '">' +
+        '<div class="wiz-chips">' + chips + "</div>" +
+        '<p class="wiz-out" id="w-hedge-out">' + hedgeReadout(preview) + "</p>" +
+        '<p class="wiz-liq" id="w-hedge-liq">' + esc(liqSentence(preview)) + "</p>" +
+        wizWarnHtml(preview) +
+      "</div>" +
+      advHtml(sliderBlock("w-lev", "Leverage", "w-lev-out", w.leverage.toFixed(2) + "x", 1, 10, 0.05, w.leverage, "Higher leverage ties up less cash as margin but liquidates after a smaller price rise.")) +
+      wizFootHtml(preview);
+  }
+
+  function stepRuleHtml(preview) {
+    var w = wiz.w;
+    var outOn = w.rule !== "price";
+    var priceOn = w.rule === "price";
+    var hrs = Math.round(w.confirmHours);
+    return wizHeadHtml(WIZ_STEPS[4]) +
+      '<p class="wiz-lede">The pool only earns fees while the coin\'s price is inside your band. If price stays outside, the band is moved around the new price, which costs a small swap fee. The default waits ' + hrs + " hours so a quick spike that comes back does not trigger a move.</p>" +
+      '<div class="wiz-choice">' +
+        '<div class="wiz-options wiz-options--rule" role="radiogroup" aria-labelledby="wiz-title">' +
+          '<button type="button" class="wiz-option wiz-option--rule' + (outOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (outOn ? "true" : "false") + '" data-wiz-rule="out">' +
+            '<b id="w-rule-out-title">Wait ' + hrs + (hrs === 1 ? " hour" : " hours") + " outside the band</b><small>Default · fewer moves</small></button>" +
+          '<button type="button" class="wiz-option wiz-option--rule' + (priceOn ? " is-selected" : "") + '" role="radio" aria-checked="' + (priceOn ? "true" : "false") + '" data-wiz-rule="price">' +
+            '<b id="w-rule-price-title">Move when price shifts ' + w.priceTriggerPct.toFixed(1) + "% from the middle</b><small>Faster · more moves</small></button>" +
+        "</div>" +
+        wizWarnHtml(preview) +
+      "</div>" +
+      advHtml(
+        sliderBlock("w-confirm", "Hours outside before moving", "w-confirm-out", hrs + "h", 0, 24, 1, w.confirmHours, "Used by the wait-outside rule.") +
+        sliderBlock("w-out", "Extra distance outside before the clock starts", "w-out-out", w.outOfRangePct.toFixed(1) + "%", 0, 5, 0.1, w.outOfRangePct, "How far past the band price has to be before the wait starts.") +
+        sliderBlock("w-trigger", "Price move from the middle that triggers a move", "w-trigger-out", w.priceTriggerPct.toFixed(1) + "%", 1, 20, 0.5, w.priceTriggerPct, "Used only by the price-move rule.") +
+        sliderBlock("w-episode", "Assumed hours outside each time", "w-episode-out", Math.round(w.avgHoursOutPerEvent) + "h", 6, 168, 2, w.avgHoursOutPerEvent, "Used to estimate how many moves happen per year.")
+      ) +
+      wizFootHtml(preview);
+  }
+
+  function ruleSummary(w) {
+    if (w.rule === "price") return "Move when price shifts " + w.priceTriggerPct.toFixed(1) + "% from the middle";
+    return "Move after " + Math.round(w.confirmHours) + "h outside the band";
+  }
+
+  function stepReviewHtml(preview) {
+    var w = wiz.w;
+    var coin = preview.coin;
+    var cfg = preview.cfg;
+    var p = preview.p;
+    var s50 = scenarioAt(cfg, p, 0.5);
+    var s50Pct = cfg.capitalUsd > 0 ? s50.pnl / cfg.capitalUsd * 100 : 0;
+    var netPctNum = p.netPct * 100;
+    var m = coin.state.marks;
+    var markHl = m.hlFartUsd === undefined ? m.fartUsd : m.hlFartUsd;
+    var liqMove = p.liq.moveFromNow;
+    var liqLine;
+    if (liqMove === null || !isFinite(liqMove)) {
+      liqLine = "No liquidation price at these settings.";
+    } else if (liqMove <= 0) {
+      liqLine = "The short is already past its liquidation price.";
+    } else {
+      liqLine = "If " + coin.symbol + " rises to " + price(p.liq.price) + " (+" + (liqMove * 100).toFixed(1) + "%), the short is liquidated.";
+    }
+    var pumpBig = usd(s50.pnl, { sign: true });
+    var pumpNote = (s50.liquidated ? "Short liquidated. " : "") + "Instant move from today's price, before fees and funding. That is " +
+      Math.abs(s50Pct).toFixed(0) + "% of your " + usd(cfg.capitalUsd) + " paper amount.";
+    var netLine = usd(p.netUsd, { sign: true }) + " per year on " + usd(cfg.capitalUsd);
+    var summaryRows = [
+      ["Pool", esc(coin.symbol) + " / " + esc(coin.quote) + " · Orca Whirlpool + Hyperliquid " + esc(coin.symbol) + " short"],
+      ["Paper amount", usd(w.capitalUsd)],
+      ["Price range", "-" + w.lowerWidthPct.toFixed(1) + "% / +" + w.upperWidthPct.toFixed(1) + "% around today's pool price"],
+      ["Short", w.shortPctPool + "% of the pool (" + usd(p.allocation.notionalUsd) + ") at " + w.leverage.toFixed(2) + "x"],
+      ["Range moves", esc(ruleSummary(w))]
+    ];
+    var summaryHtml = summaryRows.map(function (row) {
+      return '<div class="wiz-sum-row"><span>' + row[0] + "</span><b>" + row[1] + "</b></div>";
+    }).join("");
+    return wizHeadHtml(WIZ_STEPS[5]) +
+      '<p class="wiz-lede">These are the numbers that matter before you start. The yield is a model estimate; the losses in a fast move are what the short is there for.</p>' +
+      '<div class="wiz-results">' +
+        '<div class="wiz-result">' +
+          '<div class="label">Projected net yield</div>' +
+          '<div class="wiz-result-big">' + netPctNum.toFixed(1) + '<span class="unit">%</span><span class="per">/yr</span></div>' +
+          '<div class="wiz-result-line">' + netLine + "</div>" +
+          '<p class="wiz-result-note">After pool fees, impermanent loss (the pool\'s loss when price moves), range-move costs, short costs, funding and slippage. A model estimate, not a promise.</p>' +
+        "</div>" +
+        '<div class="wiz-result">' +
+          '<div class="label">Distance to liquidation</div>' +
+          '<div class="wiz-result-big red">' + (liqMove !== null && isFinite(liqMove) && liqMove > 0 ? "+" + (liqMove * 100).toFixed(1) : "n/a") + '<span class="unit">%</span></div>' +
+          '<div class="wiz-result-line">' + esc(liqLine) + "</div>" +
+          '<p class="wiz-result-note">The short is closed automatically when its losses use up the margin. Current ' + esc(coin.symbol) +
+            " short price " + price(markHl) + " (USD).</p>" +
+        "</div>" +
+        '<div class="wiz-result">' +
+          '<div class="label">If the coin jumps +50% right now</div>' +
+          '<div class="wiz-result-big ' + (s50.pnl >= 0 ? "green" : "red") + '">' + esc(pumpBig) + "</div>" +
+          '<div class="wiz-result-line">' + esc(pumpNote) + "</div>" +
+          '<p class="wiz-result-note">A sudden move from the current price. If the short is liquidated, its margin is gone and the pool still moves with the coin.</p>' +
+        "</div>" +
+      "</div>" +
+      '<div class="wiz-summary"><div class="label">Your setup</div>' + summaryHtml + "</div>" +
+      wizWarnHtml(preview) +
+      '<div class="wiz-status" id="wiz-status" role="status"></div>' +
+      (coin.overrideActive
+        ? '<div class="wiz-override"><span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' +
+          '<span>This coin is using settings started in this browser.</span>' +
+          '<button class="btn wiz-btn" type="button" id="wiz-reset">Reset to paper book</button></div>'
+        : "") +
+      '<div class="wiz-slot" id="wiz-wallet-slot">' +
+        '<div class="label">Next step / not built yet</div>' +
+        "<p>Real money plugs in here later: connect a wallet, then choose Safe (you confirm each move) or Auto (the rule runs on its own). No wallet is connected now.</p>" +
+      "</div>" +
+      wizFootHtml(preview);
+  }
+
+  function renderWizard() {
+    var host = wiz.host || byId("wizard-host");
+    if (!host) return;
+    wiz.host = host;
+    var coin = activeCoin();
+    if (!coin) return;
+    if (!wiz.w) wiz.w = defaultsForCoin(coin);
+    var preview = wizardPreview();
+    var step = WIZ_STEPS[wiz.step];
+    var body;
+    if (step.key === "coin") body = stepCoinHtml();
+    else if (step.key === "amount") body = stepAmountHtml(preview);
+    else if (step.key === "range") body = stepRangeHtml(preview);
+    else if (step.key === "hedge") body = stepHedgeHtml(preview);
+    else if (step.key === "rule") body = stepRuleHtml(preview);
+    else body = stepReviewHtml(preview);
+    host.innerHTML = '<section class="wiz panel wiz-panel" aria-labelledby="wiz-title">' + body + "</section>";
+  }
+
+  function wizById(id) { return document.getElementById(id); }
+  function setWizText(id, text) {
+    var el = wizById(id);
+    if (el) el.textContent = text;
+  }
+  function setWizHtml(id, html) {
+    var el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+  }
+
+  function syncPresetButtons(groupAttr, matchFn) {
+    var host = wiz.host;
+    if (!host) return;
+    var buttons = host.querySelectorAll("[" + groupAttr + "]");
+    for (var i = 0; i < buttons.length; i++) {
+      var on = matchFn(buttons[i]);
+      buttons[i].classList.toggle("is-selected", on);
+      buttons[i].setAttribute("aria-pressed", on ? "true" : "false");
+      if (buttons[i].getAttribute("role") === "radio") buttons[i].setAttribute("aria-checked", on ? "true" : "false");
+    }
+  }
+
+  function applyPreviewToStep() {
+    if (!activeCoin() || !wiz.w) return;
+    var stepKey = WIZ_STEPS[wiz.step].key;
+    if (stepKey === "review") { renderWizard(); return; }
+    var preview = wizardPreview();
+    if (!preview) return;
+    var w = wiz.w;
+    var bad = preview.p.allocation.overBudget;
+    if (stepKey === "amount") {
+      setWizText("w-amount-big", usd(w.capitalUsd));
+      setWizText("w-lp-share-out", w.lpSharePct.toFixed(1) + "%");
+      setWizHtml("w-amount-split", splitHtml(preview));
+      syncPresetButtons("data-amount-preset", function (b) { return Number(b.getAttribute("data-amount-preset")) === w.capitalUsd; });
+    } else if (stepKey === "range") {
+      setWizText("w-lower-out", "-" + w.lowerWidthPct.toFixed(1) + "%");
+      setWizText("w-upper-out", "+" + w.upperWidthPct.toFixed(1) + "%");
+      setWizHtml("wiz-range-axis", wizAxisHtml(preview.coin, preview.cfg));
+      var activeId = activeRangePresetId(w);
+      syncPresetButtons("data-wiz-range", function (b) { return b.getAttribute("data-wiz-range") === activeId; });
+    } else if (stepKey === "hedge") {
+      setWizText("w-hedge-big", w.shortPctPool + "%");
+      setWizText("w-hedge-out", hedgeReadout(preview));
+      setWizText("w-hedge-liq", liqSentence(preview));
+      setWizText("w-lev-out", w.leverage.toFixed(2) + "x");
+      syncPresetButtons("data-hedge-preset", function (b) { return Number(b.getAttribute("data-hedge-preset")) === w.shortPctPool; });
+    } else if (stepKey === "rule") {
+      var hrs = Math.round(w.confirmHours);
+      setWizText("w-confirm-out", hrs + "h");
+      setWizText("w-out-out", w.outOfRangePct.toFixed(1) + "%");
+      setWizText("w-trigger-out", w.priceTriggerPct.toFixed(1) + "%");
+      setWizText("w-episode-out", Math.round(w.avgHoursOutPerEvent) + "h");
+      setWizText("w-rule-out-title", "Wait " + hrs + (hrs === 1 ? " hour" : " hours") + " outside the band");
+      setWizText("w-rule-price-title", "Move when price shifts " + w.priceTriggerPct.toFixed(1) + "% from the middle");
+    }
+    var warn = document.getElementById("wiz-warn");
+    if (warn) {
+      warn.hidden = !bad;
+      warn.textContent = bad ? "This split uses more than the paper amount. Lower the pool share or raise the amount." : "";
+    }
+    var next = document.getElementById("wiz-next");
+    if (next) next.disabled = bad;
+  }
+
+  function startWizardPaper() {
+    var coin = activeCoin();
+    if (!coin) return;
+    var preview = wizardPreview();
+    if (!preview) return;
+    var w = wiz.w;
+    var cfg = preview.cfg;
+    var p = preview.p;
+    var statusEl = document.getElementById("wiz-status");
+    if (p.allocation.overBudget) {
+      if (statusEl) {
+        statusEl.textContent = "This split uses more than the paper amount. Lower the pool share or raise the amount.";
+        statusEl.className = "wiz-status bad";
+      }
+      return;
+    }
+    var ctrDef = YDPaper.controls(coin.state);
+    var applyNotional = p.allocation.notionalUsd;
+    var delevered = false;
+    if (ctrDef.autoDelever && p.allocation.marginRatio < p.plan.targetMarginRatio) {
+      applyNotional = p.plan.deleverNotionalUsd;
+      delevered = true;
+    }
+    var openedAt = new Date().toISOString().slice(0, 16).replace("T", " ") + " UTC";
+    var next = YDPaper.openFromConfig(preview.state, {
+      capitalUsd: cfg.capitalUsd,
+      poolUsd: cfg.poolUsd,
+      shortNotionalUsd: applyNotional,
+      marginUsd: p.allocation.marginUsd,
+      rangeLow: cfg.rangeLow,
+      rangeHigh: cfg.rangeHigh,
+      feePerDayBase: cfg.feePerDayBase,
+      ilPerDayBase: cfg.ilPerDayBase,
+      fundingApr: cfg.fundingApr,
+      slippagePerYearPct: cfg.slippagePerYearPct,
+      otherUsd: cfg.otherUsd,
+      recentreCostUsd: cfg.recentreCostUsd,
+      avgHoursOutPerEvent: cfg.avgHoursOutPerEvent,
+      hedgeRebalancePct: cfg.hedgeRebalancePct,
+      hedgeRebalancesPerYear: cfg.hedgeRebalancesPerYear,
+      hedgeCostBps: cfg.hedgeCostBps,
+      hedgeFixedCostUsd: cfg.hedgeFixedCostUsd,
+      targetMarginRatio: cfg.targetMarginRatio,
+      entryHlFartUsd: cfg.entryHlFartUsd,
+      liveFunding: ctrDef.liveFunding,
+      rule: cfg.rule,
+      outOfRangePct: cfg.outOfRangePct,
+      confirmHours: cfg.confirmHours,
+      priceTriggerPct: cfg.priceTriggerPct,
+      hoursOut: ctrDef.hoursOut,
+      autoDelever: ctrDef.autoDelever,
+      autoDeleveredFromNotional: delevered ? p.allocation.notionalUsd : null,
+      autoDeleveredFromCoverage: delevered ? p.allocation.hedgeRatio : null
+    }, openedAt);
+
+    var stored;
+    if (coin.legacy) {
+      stored = store.setPaperOverride(next);
+      paperState = next;
+      renderPaper();
+      setControls(YDPaper.controls(paperState));
+    } else {
+      stored = store.setCoinOverride(coin.id, next);
+    }
+    wiz.coins = buildCoins();
+    var message = "Paper strategy started for " + coin.symbol + "/" + coin.quote + ": " + usd(w.capitalUsd) +
+      " paper capital, range -" + w.lowerWidthPct.toFixed(1) + "% / +" + w.upperWidthPct.toFixed(1) + "% around today's price.";
+    if (delevered) message += " Auto-deleverage cut the short to " + usd(applyNotional) + ".";
+    if (!stored) message += " Browser storage refused the write, so this resets on reload.";
+    renderWizard();
+    statusEl = document.getElementById("wiz-status");
+    if (statusEl) {
+      statusEl.textContent = message;
+      statusEl.className = "wiz-status " + (stored ? "good" : "bad");
+    }
+  }
+
+  function resetWizardCoin() {
+    var coin = activeCoin();
+    if (!coin) return;
+    if (coin.legacy) {
+      resetPaper();
+    } else if (store.clearCoinOverride) {
+      store.clearCoinOverride(coin.id);
+    }
+    wiz.coins = buildCoins();
+    wiz.w = defaultsForCoin(activeCoin());
+    renderWizard();
+    var statusEl = document.getElementById("wiz-status");
+    if (statusEl) {
+      statusEl.textContent = "Reset " + coin.symbol + "/" + coin.quote + " to the paper book settings.";
+      statusEl.className = "wiz-status good";
+    }
+  }
+
+  function pickCoin(id) {
+    var found = null;
+    for (var i = 0; i < wiz.coins.length; i++) if (wiz.coins[i].id === id) found = wiz.coins[i];
+    if (!found) return;
+    wiz.coinId = found.id;
+    wiz.w = defaultsForCoin(found);
+    renderWizard();
+  }
+
+  function initWizard() {
+    var host = byId("wizard-host");
+    if (!host) return;
+    wiz.host = host;
+    wiz.coins = buildCoins();
+    if (!wiz.coins.length) return;
+    wiz.coinId = wiz.coins[0].id;
+    wiz.w = defaultsForCoin(activeCoin());
+    wiz.step = 0;
+
+    host.addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t || !t.id || !wiz.w) return;
+      var v = parseFloat(t.value);
+      if (!isFinite(v)) return;
+      if (t.id === "w-amount") wiz.w.capitalUsd = v;
+      else if (t.id === "w-lp-share") wiz.w.lpSharePct = v;
+      else if (t.id === "w-lower") wiz.w.lowerWidthPct = v;
+      else if (t.id === "w-upper") wiz.w.upperWidthPct = v;
+      else if (t.id === "w-hedge") wiz.w.shortPctPool = v;
+      else if (t.id === "w-lev") wiz.w.leverage = v;
+      else if (t.id === "w-confirm") wiz.w.confirmHours = v;
+      else if (t.id === "w-out") wiz.w.outOfRangePct = v;
+      else if (t.id === "w-trigger") wiz.w.priceTriggerPct = v;
+      else if (t.id === "w-episode") wiz.w.avgHoursOutPerEvent = v;
+      else return;
+      applyPreviewToStep();
+    });
+
+    host.addEventListener("click", function (e) {
+      var t = e.target;
+      if (!t || !t.closest || !wiz.w) return;
+      var coinBtn = t.closest("[data-coin-pick]");
+      if (coinBtn) { pickCoin(coinBtn.getAttribute("data-coin-pick")); return; }
+      var rangeBtn = t.closest("[data-wiz-range]");
+      if (rangeBtn) {
+        var preset = YDRange.presetById(rangeBtn.getAttribute("data-wiz-range"));
+        if (preset) {
+          wiz.w.lowerWidthPct = preset.lowerPct;
+          wiz.w.upperWidthPct = preset.upperPct;
+          var lo = wizById("w-lower");
+          var up = wizById("w-upper");
+          if (lo) lo.value = preset.lowerPct;
+          if (up) up.value = preset.upperPct;
+          applyPreviewToStep();
+        }
+        return;
+      }
+      var ruleBtn = t.closest("[data-wiz-rule]");
+      if (ruleBtn) {
+        var r = ruleBtn.getAttribute("data-wiz-rule");
+        wiz.w.rule = r === "price" ? "price" : "out";
+        syncPresetButtons("data-wiz-rule", function (b) { return b.getAttribute("data-wiz-rule") === wiz.w.rule; });
+        applyPreviewToStep();
+        return;
+      }
+      var amtBtn = t.closest("[data-amount-preset]");
+      if (amtBtn) {
+        wiz.w.capitalUsd = Number(amtBtn.getAttribute("data-amount-preset"));
+        var slider = wizById("w-amount");
+        if (slider) slider.value = wiz.w.capitalUsd;
+        applyPreviewToStep();
+        return;
+      }
+      var hedgeBtn = t.closest("[data-hedge-preset]");
+      if (hedgeBtn) {
+        wiz.w.shortPctPool = Number(hedgeBtn.getAttribute("data-hedge-preset"));
+        var hslider = wizById("w-hedge");
+        if (hslider) hslider.value = wiz.w.shortPctPool;
+        applyPreviewToStep();
+        return;
+      }
+      if (t.closest("#wiz-back")) {
+        if (wiz.step > 0) { wiz.step--; renderWizard(); }
+        return;
+      }
+      if (t.closest("#wiz-next")) {
+        var prev = wizardPreview();
+        if (prev && !prev.p.allocation.overBudget && wiz.step < WIZ_STEPS.length - 1) {
+          wiz.step++;
+          renderWizard();
+        }
+        return;
+      }
+      if (t.closest("#wiz-start")) { startWizardPaper(); return; }
+      if (t.closest("#wiz-reset")) { resetWizardCoin(); return; }
+    });
+
+    renderWizard();
+  }
+
   refreshPresetOptions("__jakub");
   renderPaper();
   render();
+  initWizard();
 })();

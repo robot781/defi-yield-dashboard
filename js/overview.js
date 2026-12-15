@@ -51,7 +51,11 @@
         if (isLegacyFart(entry)) {
           st = state;
         } else {
-          st = YDPortfolio.stateWithLiveMarks(entry, window.YD_LIVE, { forceMock: forceMock, now: now });
+          var coinOverride = store.getCoinOverride ? store.getCoinOverride(entry.id) : null;
+          var coinEntry = coinOverride
+            ? Object.assign({}, entry, { state: YDPaper.applyOverride(entry.state, coinOverride) })
+            : entry;
+          st = YDPortfolio.stateWithLiveMarks(coinEntry, window.YD_LIVE, { forceMock: forceMock, now: now });
         }
         entries.push({
           id: entry.id,
@@ -77,6 +81,10 @@
   }
 
   var pfInput = portfolioInput();
+  var coinOverrideIds = [];
+  (state.portfolio && Array.isArray(state.portfolio.coins) ? state.portfolio.coins : []).forEach(function (entry) {
+    if (!isLegacyFart(entry) && store.getCoinOverride && store.getCoinOverride(entry.id)) coinOverrideIds.push(entry.id);
+  });
   var summary = YDPortfolio.summarize(pfInput);
   var totals = summary.totals;
   var proj = YDPaper.portfolioProjection(pfInput);
@@ -147,7 +155,7 @@
       secHead("position-title", "Paper position", "<span>Paper since " + esc(started) + " / " +
         totals.inRangeCount + " of " + totals.coinCount + " in range</span>") +
       '<div class="yd-portfolio-cards">' +
-        YDPortfolio.cardsHtml(pfInput, { summary: summary, override: activeOverride, overrideCoinId: fartCoinId }) +
+        YDPortfolio.cardsHtml(pfInput, { summary: summary, override: activeOverride, overrideCoinId: fartCoinId, overrideCoinIds: coinOverrideIds }) +
       "</div>" +
     "</section>" +
 

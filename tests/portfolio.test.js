@@ -245,4 +245,13 @@ ok("live snapshot marks overlay a non-legacy coin only when present and fresh", 
   assert.strictEqual(stale.marks.status, "stale");
 });
 
+ok("per-coin local overrides mark only their own overview card", () => {
+  const html = Port.cardsHtml(portfolio, { summary: Port.summarize(portfolio), override: false, overrideCoinId: "fart-sol", overrideCoinIds: ["trump-usdc"] });
+  const cards = html.split('<article class="panel yd-coin-card"').slice(1);
+  assert.strictEqual(cards.length, 3);
+  assert.ok(!/LOCAL OVERRIDE/.test(cards[0]), "FART card should not carry a badge without a legacy override");
+  assert.ok(/LOCAL OVERRIDE/.test(cards[1]), "TRUMP card should carry the local override badge");
+  assert.ok(!/LOCAL OVERRIDE/.test(cards[2]), "USELESS card should stay clean");
+});
+
 console.log("\n" + n + " portfolio checks passed");

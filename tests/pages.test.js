@@ -141,6 +141,19 @@ ok("the strategy page exposes live controls, charts and presets", () => {
   assert.ok(!/id="submit"/.test(s), "strategy page must recalculate without a submit button");
 });
 
+ok("the strategy page is a step-by-step builder with the old lab collapsed", () => {
+  const s = read("js/strategy.js");
+  for (const needle of [
+    "Pick a pool", "How much paper money?", "Choose the price range", "Set the hedge",
+    "When should the range move?", "Review and start", "Start paper strategy",
+    "Advanced", "Details / research", "wiz-wallet-slot"
+  ]) {
+    assert.ok(s.includes(needle), "strategy.js missing wizard copy: " + needle);
+  }
+  assert.ok(html["strategy.html"].includes("js/portfolio.js"), "strategy.html does not load js/portfolio.js");
+  assert.ok(/id="research-details"/.test(s), "research details container missing");
+});
+
 ok("the scanner is a sourced pool screen with filters and a reference row", () => {
   const s = read("js/scanner.js");
   for (const needle of [
