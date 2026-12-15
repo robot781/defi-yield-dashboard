@@ -12,3 +12,4 @@
 {"at":"2026-12-15T11:28:46.375Z","type":"gap","elapsedMinutes":142.93766666666667,"note":"Fees were not invented across the gap; below-range time is capped at one tick."}
 {"at":"2026-12-15T11:28:46.375Z","type":"above_start","ratio":0.001471}
 {"at":"2026-12-15T12:29:42.080Z","type":"in_range","ratio":0.001454}
+{"at":"2026-12-15T12:39:39.396Z","type":"above_start","ratio":0.001493}
