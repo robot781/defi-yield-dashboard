@@ -173,7 +173,17 @@ ok("one compact card per coin carries the range desk and the PnL visuals", () =>
   assert.ok(/TRUMP\/USDC hedged LP/.test(html));
   assert.ok(/USELESS\/SOL hedged LP/.test(html));
   assert.ok(/TRUMP \/ USDC/.test(html), "TRUMP/USDC range unit missing");
-  assert.ok(/USELESS \/ SOL/.test(html), "USELESS/SOL range unit missing");
+  assert.ok(/SOL \/ USELESS/.test(html), "USELESS/SOL tiny ratio should display inverted as SOL / USELESS");
+  assert.ok(/SOL \/ FARTCOIN/.test(html), "FARTCOIN/SOL tiny ratio should display inverted as SOL / FARTCOIN");
+  assert.ok(!/USELESS \/ SOL/.test(html), "direct USELESS / SOL tiny ratio should not be shown");
+  assert.ok(!/FARTCOIN \/ SOL/.test(html), "direct FARTCOIN / SOL tiny ratio should not be shown");
+  assert.ok(!/USDC \/ TRUMP/.test(html), "TRUMP/USDC stays in its direct direction");
+  const subs = html.match(/class="rp-limit-sub"[^>]*>([^<]+)</g) || [];
+  assert.strictEqual(subs.length, 6, "expected a pair sublabel under every range bound");
+  subs.forEach((s) => {
+    const body = s.replace(/^[^>]*>/, "");
+    assert.ok(!/^0\.00/.test(body), "tiny decimal leaked into a range label: " + body);
+  });
   assert.strictEqual((html.match(/rp-band/g) || []).length >= 3, true, "range band missing on a card");
   assert.strictEqual((html.match(/yd-stack/g) || []).length >= 3, true, "PnL stack missing on a card");
   assert.strictEqual((html.match(/class="yd-pnl-mini"/g) || []).length, 3, "PnL mini block missing");

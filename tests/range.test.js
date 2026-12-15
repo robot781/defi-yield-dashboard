@@ -105,6 +105,63 @@ ok("quote direction and price steps stay finite", () => {
   assert.ok(R.stepPrice(0.00001, -1, 0.0001) > 0, "a step below zero must clamp");
 });
 
+ok("autoQuote flips tiny base/quote prices and leaves normal pairs alone", () => {
+  assert.strictEqual(R.autoQuote(NOW), "sol-fart");
+  assert.strictEqual(R.autoQuote(0.7195), "fart-sol");
+  assert.strictEqual(R.autoQuote(2.5), "fart-sol");
+  assert.strictEqual(R.autoQuote(0), "fart-sol");
+  assert.strictEqual(R.autoQuote(NaN), "fart-sol");
+  assert.strictEqual(R.pairText(NOW, "sol-fart", "FARTCOIN", "SOL"), "1,063.15 SOL / FARTCOIN");
+});
+
+ok("tiny base/quote prices display inverted with the pair label flipped", () => {
+  const auto = R.deskHtml(panel({ quote: undefined }));
+  assert.ok(/<b>1,063\.15<\/b> SOL \/ FART/.test(auto), "header ratio should be inverted");
+  assert.ok(/Show FART \/ SOL/.test(auto), "toggle should offer the other direction");
+  assert.ok(/1,077\.\d+ SOL \/ FART/.test(auto), "low bound should be inverted");
+  assert.ok(/977\.\d+ SOL \/ FART/.test(auto), "high bound should be inverted");
+  assert.ok(!/0\.0009\d+ FART \/ SOL/.test(auto), "tiny decimal should not be shown by default");
+  assert.ok(/aria-valuetext="\$0\.05378 \([\d,]+\.\d+ SOL \/ FART\)"/.test(auto), "handle value should use the flipped pair");
+
+  const trump = R.axisHtml(panel({
+    low: 0.8036, high: 0.8856, now: 0.82, entry: 0.8208, solUsd: 1,
+    quote: undefined, baseSymbol: "TRUMP", quoteSymbol: "USDC",
+    lowerWidthPct: 2, upperWidthPct: 8, liqPrice: 1.2, recentres: []
+  }));
+  assert.ok(/TRUMP \/ USDC/.test(trump), "normal-sized base/quote pair stays direct");
+  assert.ok(!/USDC \/ TRUMP/.test(trump));
+});
+
+ok("axis prices are attached to bounds, now and entry instead of floating ticks", () => {
+  const html = R.axisHtml(panel({ quote: "fart-sol" }));
+  assert.ok(!/rp-scale/.test(html), "the orphan window tick row must be gone");
+  const win = R.axisWindow(LOW * SOL, HIGH * SOL, NOW * SOL, ENTRY * SOL);
+  const lowP = R.pctOf(LOW * SOL, win.min, win.max);
+  const highP = R.pctOf(HIGH * SOL, win.min, win.max);
+  const low = html.match(/rp-limit--low[^"]*" style="left:([\d.]+)%;"/);
+  const high = html.match(/rp-limit--right[^"]*" style="left:([\d.]+)%;"/);
+  assert.ok(low && Math.abs(Number(low[1]) - lowP) < 0.02, "range low block should sit on the band low edge");
+  assert.ok(high && Math.abs(Number(high[1]) - highP) < 0.02, "range high block should sit on the band high edge");
+  assert.ok(/rp-now-tag">NOW \$0\.05448</.test(html), "current price sits on its own line under the axis");
+  assert.ok(/rp-entry-tag">Entry \$0\.05487</.test(html), "entry price sits on its own row under the axis");
+  assert.ok(/rp-limit-sub[^>]*>0\.000928 FART \/ SOL</.test(html), "explicit direct direction is still supported");
+});
+
+ok("bound labels grow inward from an edge tick when there is no room outside", () => {
+  const leftWin = { min: LOW * SOL * 0.99, max: HIGH * SOL * 3 };
+  const left = R.axisHtml(panel({ window: leftWin }));
+  const lowP = R.pctOf(LOW * SOL, leftWin.min, leftWin.max);
+  assert.ok(lowP < 30, "fixture should put the low bound near the left edge");
+  assert.ok(new RegExp('rp-limit--low rp-limit--clamped" style="left:' + lowP.toFixed(2) + '%;"').test(left),
+    "low label starts at its tick and grows right");
+  const rightWin = { min: LOW * SOL * 0.2, max: HIGH * SOL * 1.01 };
+  const right = R.axisHtml(panel({ window: rightWin }));
+  const highP = R.pctOf(HIGH * SOL, rightWin.min, rightWin.max);
+  assert.ok(highP > 70, "fixture should put the high bound near the right edge");
+  assert.ok(new RegExp('rp-limit--high-clamped" style="left:' + highP.toFixed(2) + '%;"').test(right),
+    "high label ends at its tick and grows left");
+});
+
 function panel(extra) {
   return Object.assign({
     low: LOW, high: HIGH, now: NOW, entry: ENTRY, solUsd: SOL,

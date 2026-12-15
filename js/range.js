@@ -95,6 +95,19 @@
     return parts.join(".");
   }
 
+  // Small base/quote prices (FART/SOL is ~0.001) print as 0.00xxxx. Flip the
+  // display so the number is >= 1 and the pair label turns around
+  // (SOL / FARTCOIN = how many FARTCOIN one SOL buys). Display only.
+  var FLIP_BELOW = 0.01;
+
+  function autoQuote(ratio) {
+    return finite(ratio) && ratio > 0 && ratio < FLIP_BELOW ? "sol-fart" : "fart-sol";
+  }
+
+  function normalizeQuote(quote, ratio) {
+    return quote === "sol-fart" || quote === "fart-sol" ? quote : autoQuote(ratio);
+  }
+
   function fmtQuote(ratio, quote) {
     if (!finite(ratio) || ratio <= 0) return "n/a";
     if (quote === "sol-fart") return groupInt((1 / ratio).toFixed(2));
@@ -105,6 +118,10 @@
     var base = baseSymbol || "FART";
     var quoteLabel = quoteSymbol || "SOL";
     return quote === "sol-fart" ? quoteLabel + " / " + base : base + " / " + quoteLabel;
+  }
+
+  function pairText(ratio, quote, baseSymbol, quoteSymbol) {
+    return fmtQuote(ratio, quote) + " " + quoteUnit(quote, baseSymbol, quoteSymbol);
   }
 
   function fmtUsd(n, decimals) {
@@ -155,16 +172,17 @@
     var nowPrice = o.now * o.solUsd;
     var base = o.baseSymbol || "FART";
     var quoteSymbol = o.quoteSymbol || "SOL";
+    var dir = normalizeQuote(o.quote, o.now);
     var badge = st.inRange
       ? tag("IN RANGE", st.nearEdge ? "warn" : "good")
       : tag("OUT OF RANGE", "crit");
-    var other = o.quote === "sol-fart" ? "fart-sol" : "sol-fart";
+    var other = dir === "sol-fart" ? "fart-sol" : "sol-fart";
     return '<div class="rp-head">' +
       '<div class="rp-state">' + badge + '<span class="rp-state-text">' + esc(st.text) + "</span></div>" +
       '<div class="rp-current">' +
         '<span class="rp-current-label">' + esc(base) + ' price</span>' +
         '<b class="rp-current-price">' + fmtPrice(nowPrice) + "</b>" +
-        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, o.quote) + "</b> " + quoteUnit(o.quote, base, quoteSymbol) + "</span>" +
+        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, dir) + "</b> " + quoteUnit(dir, base, quoteSymbol) + "</span>" +
         '<button class="rp-toggle" type="button" data-quote-toggle aria-label="Switch the quote direction">Show ' + quoteUnit(other, base, quoteSymbol) + "</button>" +
       "</div>" +
     "</div>";
@@ -175,17 +193,15 @@
     var lowPrice = o.low * sol;
     var highPrice = o.high * sol;
     var nowPrice = o.now * sol;
+    var baseSym = o.baseSymbol || "FART";
+    var quoteSym = o.quoteSymbol || "SOL";
+    var dir = normalizeQuote(o.quote, o.now);
     var win = o.window || axisWindow(lowPrice, highPrice, nowPrice, finite(o.entry) ? o.entry * sol : null);
     var lowP = pctOf(lowPrice, win.min, win.max);
     var highP = pctOf(highPrice, win.min, win.max);
     var nowP = pctOf(nowPrice, win.min, win.max);
     var bandLeft = Math.min(lowP, highP);
     var bandWidth = Math.min(100 - bandLeft, Math.max(1.2, Math.abs(highP - lowP)));
-
-    var ticks = [];
-    for (var i = 0; i <= 4; i++) {
-      ticks.push("<span>" + fmtPrice(win.min + (win.max - win.min) * i / 4) + "</span>");
-    }
 
     var marks = [];
 
@@ -201,8 +217,12 @@
     }
 
     var entryPrice = finite(o.entry) ? o.entry * sol : null;
-    if (insideWindow(entryPrice, win)) {
-      marks.push('<span class="rp-mark rp-mark--entry" style="left:' + pctOf(entryPrice, win.min, win.max).toFixed(2) + '%" aria-hidden="true"></span>');
+    var entryInWindow = insideWindow(entryPrice, win);
+    var entryP = entryInWindow ? pctOf(entryPrice, win.min, win.max) : null;
+    if (entryInWindow) {
+      var entryEdge = entryP < 14 ? " rp-entry--left" : entryP > 86 ? " rp-entry--right" : "";
+      marks.push('<span class="rp-mark rp-mark--entry' + entryEdge + '" style="left:' + entryP.toFixed(2) + '%" aria-hidden="true">' +
+        '<span class="rp-entry-tag">Entry ' + fmtPrice(entryPrice) + "</span></span>");
     }
 
     var allRecentres = (o.recentres || []).filter(function (r) {
@@ -229,7 +249,7 @@
 
     if (o.interactive) {
       function handle(edge, pct, price, ratio) {
-        var value = esc(fmtPrice(price) + " (" + fmtQuote(ratio, o.quote) + " " + quoteUnit(o.quote) + ")");
+        var value = esc(fmtPrice(price) + " (" + pairText(ratio, dir, baseSym, quoteSym) + ")");
         return '<span class="rp-handle rp-handle--' + edge + '" role="slider" tabindex="0" data-edge="' + edge + '"' +
           ' aria-orientation="horizontal" aria-label="Range ' + edge + ' price"' +
           ' aria-valuemin="' + win.min.toFixed(6) + '" aria-valuemax="' + win.max.toFixed(6) + '"' +
@@ -241,9 +261,9 @@
     }
 
     var legend = [];
-    // A read-only overview already prints the width above the axis and tags
-    // the price marker NOW, so the compact legend only explains the markers
-    // that carry no visible label.
+    // The overview prints the width above the axis and tags NOW and Entry
+    // directly on the axis, so the compact legend only explains markers that
+    // carry no visible label.
     if (!o.compactLegend) {
       legend.push('<span><i class="rp-swatch rp-swatch--band"></i>' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>");
     }
@@ -253,7 +273,6 @@
     if (!o.compactLegend) {
       legend.push('<span><i class="rp-swatch rp-swatch--now"></i>Now</span>');
     }
-    if (insideWindow(entryPrice, win)) legend.push('<span><i class="rp-swatch rp-swatch--entry"></i>Entry</span>');
     if (finite(o.triggerHours) || o.triggerLabel) {
       legend.push('<span><i class="rp-swatch rp-swatch--recentre"></i>' +
         esc(o.triggerLabel || (o.triggerHours + "h below re-centres")) + "</span>");
@@ -274,7 +293,9 @@
     }
 
     var aria = "Selected range " + fmtPrice(lowPrice) + " to " + fmtPrice(highPrice) +
-      " (" + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + (o.baseSymbol || "FART") + " price now " + fmtPrice(nowPrice) + ", " + st.text + "." +
+      " (" + pairText(o.low, dir, baseSym, quoteSym) + " to " + pairText(o.high, dir, baseSym, quoteSym) +
+      ", " + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + baseSym + " price now " + fmtPrice(nowPrice) +
+      " (" + pairText(o.now, dir, baseSym, quoteSym) + "), " + st.text + "." +
       (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
       (finite(o.liqPrice) ? " Hyperliquid liquidation at " + fmtPrice(o.liqPrice) + "." : "");
 
@@ -296,22 +317,38 @@
         Math.max(0, liqP - highP).toFixed(2) + '%" aria-hidden="true"></span>';
     }
 
+    // Range low/high blocks sit above the band edges they mark, anchored at
+    // their exact axis position. Each block grows away from the band edge
+    // into whichever side has room (30% of the axis), so it stays attached to
+    // its tick without clipping or crossing the other label. This replaces
+    // the old row of arbitrary window ticks floating above the chart.
+    var lowGrowLeft = lowP >= 30;
+    var highGrowRight = highP <= 70;
+    var lowPos = "left:" + lowP.toFixed(2) + "%;";
+    var highPos = "left:" + highP.toFixed(2) + "%;";
+    var nowEdge = nowP < 14 ? " rp-now--left" : nowP > 86 ? " rp-now--right" : "";
+
     return '<div class="rp-limits">' +
-        '<span class="rp-limit"><span class="rp-limit-label">Range low</span><b>' + fmtPrice(lowPrice) + "</b><span class=\"rp-limit-sub\">" +
-          fmtQuote(o.low, o.quote) + " " + quoteUnit(o.quote, o.baseSymbol, o.quoteSymbol) + "</span></span>" +
         '<span class="rp-limits-mid">' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>" +
-        '<span class="rp-limit rp-limit--right"><span class="rp-limit-label">Range high</span><b>' + fmtPrice(highPrice) + "</b><span class=\"rp-limit-sub\">" +
-          fmtQuote(o.high, o.quote) + " " + quoteUnit(o.quote, o.baseSymbol, o.quoteSymbol) + "</span></span>" +
+        '<div class="rp-limits-track">' +
+          '<span class="rp-limit rp-limit--low' + (lowGrowLeft ? "" : " rp-limit--clamped") + '" style="' + lowPos + '">' +
+            '<span class="rp-limit-label">Range low</span><b>' + fmtPrice(lowPrice) + "</b>" +
+            '<span class="rp-limit-sub" title="' + esc(pairText(o.low, dir, baseSym, quoteSym)) + '">' +
+              pairText(o.low, dir, baseSym, quoteSym) + "</span></span>" +
+          '<span class="rp-limit rp-limit--right' + (highGrowRight ? "" : " rp-limit--high-clamped") + '" style="' + highPos + '">' +
+            '<span class="rp-limit-label">Range high</span><b>' + fmtPrice(highPrice) + "</b>" +
+            '<span class="rp-limit-sub" title="' + esc(pairText(o.high, dir, baseSym, quoteSym)) + '">' +
+              pairText(o.high, dir, baseSym, quoteSym) + "</span></span>" +
+        "</div>" +
       "</div>" +
-      '<div class="rp-scale" aria-hidden="true">' + ticks.join("") + "</div>" +
       '<div class="rp-axis"' + (o.axisId === null ? "" : ' id="' + (o.axisId || "range-axis") + '"') +
         (o.interactive ? ' role="group"' : ' role="img"') + ' aria-label="' + esc(aria) + '">' +
         '<span class="rp-band" style="left:' + bandLeft.toFixed(2) + "%;width:" + bandWidth.toFixed(2) + '%"></span>' +
         liqZone +
         occupancy +
         marks.join("") +
-        '<span class="rp-now" style="left:' + nowP.toFixed(2) + '%"><span class="rp-now-tag">NOW' +
-          (o.compactLegend ? "" : " " + fmtPrice(nowPrice)) + "</span></span>" +
+        '<span class="rp-now' + nowEdge + '" style="left:' + nowP.toFixed(2) + '%"><span class="rp-now-tag">NOW ' +
+          fmtPrice(nowPrice) + "</span></span>" +
       "</div>" +
       '<div class="rp-legend">' + legend.join("") + "</div>";
   }
@@ -400,7 +437,7 @@
       now: o.now,
       entry: o.entry,
       solUsd: o.solUsd,
-      quote: o.quote === "sol-fart" ? "sol-fart" : "fart-sol",
+      quote: normalizeQuote(o.quote, o.now),
       baseSymbol: o.baseSymbol || "FART",
       quoteSymbol: o.quoteSymbol || "SOL",
       window: o.window || axisWindow(o.low * o.solUsd, o.high * o.solUsd, o.now * o.solUsd, finite(o.entry) ? o.entry * o.solUsd : null),
@@ -451,6 +488,9 @@
     fmtPrice: fmtPrice,
     fmtQuote: fmtQuote,
     quoteUnit: quoteUnit,
+    autoQuote: autoQuote,
+    normalizeQuote: normalizeQuote,
+    pairText: pairText,
     fmtUsd: fmtUsd,
     fmtPct: fmtPct,
     fmtSignedPct: fmtSignedPct,
@@ -461,7 +501,7 @@
       var st = status(o.now, o.low, o.high);
       var ctx = {
         low: o.low, high: o.high, now: o.now, entry: o.entry, solUsd: o.solUsd,
-        quote: o.quote === "sol-fart" ? "sol-fart" : "fart-sol",
+        quote: normalizeQuote(o.quote, o.now),
         baseSymbol: o.baseSymbol || "FART",
         quoteSymbol: o.quoteSymbol || "SOL",
         window: o.window || axisWindow(o.low * o.solUsd, o.high * o.solUsd, o.now * o.solUsd, finite(o.entry) ? o.entry * o.solUsd : null),

@@ -103,7 +103,7 @@
       entry: c.entryRatio,
       solUsd: quotePrice,
       window: { min: zoomMin, max: zoomMax },
-      quote: "fart-sol",
+      quote: R.autoQuote(m.ratio),
       baseSymbol: coin.symbol,
       quoteSymbol: coin.quote,
       lowerWidthPct: (1 - c.rangeLow / c.entryRatio) * 100,

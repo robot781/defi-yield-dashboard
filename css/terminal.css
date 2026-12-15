@@ -1679,17 +1679,40 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 
 .rp-toggle:hover {border-color: var(--border-strong); color: var(--text);}
 
-.rp-limits {display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 10px;
-      margin-top: 18px;}
+.rp-limits {margin-top: 14px;}
 
-.rp-limit {display: flex;
+.rp-limits-mid {display: block;
+      margin-bottom: 6px;
+      color: var(--muted);
+      font-size: 9.5px;
+      letter-spacing: .06em;
+      text-align: center;
+      text-transform: uppercase;}
+
+.rp-limits-track {position: relative;
+      height: 47px;}
+
+.rp-limit {position: absolute;
+      bottom: 0;
+      display: flex;
       flex-direction: column;
-      min-width: 0;}
+      min-width: 0;
+      white-space: nowrap;}
 
-.rp-limit--right {align-items: flex-end; text-align: right;}
+.rp-limit--low {align-items: flex-end;
+      text-align: right;
+      transform: translateX(-100%);}
+
+.rp-limit--low.rp-limit--clamped {transform: none;
+      align-items: flex-start;
+      text-align: left;}
+
+.rp-limit--right {align-items: flex-start;
+      text-align: left;}
+
+.rp-limit--right.rp-limit--high-clamped {transform: translateX(-100%);
+      align-items: flex-end;
+      text-align: right;}
 
 .rp-limit-label {color: var(--muted);
       font-size: 9.5px;
@@ -1701,26 +1724,9 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 
 .rp-limit-sub {color: var(--muted); font-size: 9.5px;}
 
-.rp-limits-mid {padding-bottom: 2px;
-      color: var(--muted);
-      font-size: 9.5px;
-      letter-spacing: .06em;
-      text-align: center;
-      text-transform: uppercase;}
-
-.rp-scale {display: flex;
-      justify-content: space-between;
-      gap: 4px;
-      margin-top: 12px;
-      color: var(--muted);
-      font-size: 9.5px;
-      letter-spacing: .02em;}
-
-.rp-scale span {min-width: 0; white-space: nowrap;}
-
 .rp-axis {position: relative;
       height: 34px;
-      margin: 6px 0 18px;
+      margin: 6px 0 38px;
       border: 1px solid rgba(255, 255, 255, .08);
       background: rgba(255, 255, 255, .035);}
 
@@ -1760,6 +1766,23 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
       background: var(--amber);
       opacity: .75;}
 
+.rp-mark--entry {background: rgba(255, 255, 255, .55);}
+
+.rp-entry-tag {position: absolute;
+      top: calc(100% + 22px);
+      left: 50%;
+      transform: translateX(-50%);
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 600;
+      line-height: 1.2;
+      letter-spacing: .04em;
+      white-space: nowrap;}
+
+.rp-mark--entry.rp-entry--left .rp-entry-tag {left: 0; transform: none;}
+
+.rp-mark--entry.rp-entry--right .rp-entry-tag {left: auto; right: 0; transform: none;}
+
 .rp-mark--liq {top: 0;
       bottom: 0;
       width: 0;
@@ -1794,8 +1817,13 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
       color: var(--amber);
       font-size: 9.5px;
       font-weight: 700;
+      line-height: 1.2;
       letter-spacing: .06em;
       white-space: nowrap;}
+
+.rp-now--left .rp-now-tag {left: 0; transform: none;}
+
+.rp-now--right .rp-now-tag {left: auto; right: 0; transform: none;}
 
 .rp-flag {position: absolute;
       bottom: 2px;
@@ -2042,8 +2070,15 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
 .rp-head {align-items: flex-start;}
 .rp-current {width: 100%;}
 .rp-toggle {min-height: 44px;}
-.rp-limits {flex-wrap: wrap; margin-top: 14px;}
-.rp-limits-mid {order: -1; flex: 1 1 100%; text-align: left;}
+.rp-limits-mid {text-align: center;}
+.rp-limits-track {position: static; height: auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;}
+.rp-limit,
+.rp-limit--low,
+.rp-limit--low.rp-limit--clamped,
+.rp-limit--right,
+.rp-limit--right.rp-limit--high-clamped {position: static; left: auto; right: auto; transform: none; white-space: normal; align-items: flex-start; text-align: left;}
+.rp-limit--right,
+.rp-limit--right.rp-limit--high-clamped {align-items: flex-end; text-align: right;}
 .rp-controls {grid-template-columns: minmax(0, 1fr);}
 .rp-step {width: 44px;}
 .rp-stepper {max-width: none;}
@@ -2358,7 +2393,7 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
 
 .yd-range-body .rp-limits {margin-top: 14px;}
 
-.yd-range-body .rp-axis {margin-bottom: 28px;}
+.yd-range-body .rp-axis {margin-bottom: 38px;}
 
 .yd-range-body .rp-legend {margin-top: 0;}
 
@@ -3012,7 +3047,7 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
       padding: 0 20px 16px;}
 .yd-coin-range {padding-top: 6px;}
 .yd-coin-range .rp-limits {margin-top: 14px;}
-.yd-coin-range .rp-axis {margin-bottom: 26px;}
+.yd-coin-range .rp-axis {margin-bottom: 38px;}
 .yd-coin-pnl {margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--border);}

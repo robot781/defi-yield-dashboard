@@ -402,6 +402,47 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(markR.result.value.indexOf(expectedFart) >= 0, "expected " + expectedFart + " in " + markR.result.value);
     });
 
+    const labelChecks = [];
+    for (const labelWidth of [390, 1440]) {
+      await send("Emulation.setDeviceMetricsOverride", {
+        width: labelWidth, height: 900, deviceScaleFactor: 1, mobile: false
+      });
+      await goto("index.html");
+      const labelR = await send("Runtime.evaluate", {
+        expression: "(() => {" +
+          "var out = { scale: document.querySelectorAll('.rp-scale').length, axes: [] };" +
+          "document.querySelectorAll('.rp-axis').forEach(function (axis) {" +
+          "  var ar = axis.getBoundingClientRect();" +
+          "  var labels = Array.prototype.slice.call(axis.parentNode.querySelectorAll('.rp-limit, .rp-now-tag, .rp-entry-tag'));" +
+          "  var boxes = labels.map(function (el) { var r = el.getBoundingClientRect(); return { cls: el.className, text: el.textContent.trim(), l: r.left, r: r.right, t: r.top, b: r.bottom }; });" +
+          "  var overlaps = [];" +
+          "  for (var i = 0; i < boxes.length; i++) for (var j = i + 1; j < boxes.length; j++) {" +
+          "    var a = boxes[i], b = boxes[j];" +
+          "    if (a.l < b.r - 1 && b.l < a.r - 1 && a.t < b.b - 1 && b.t < a.b - 1) overlaps.push(a.text + ' x ' + b.text);" +
+          "  }" +
+          "  var outside = boxes.filter(function (b) { return b.l < ar.left - 1 || b.r > ar.right + 1; }).map(function (b) { return b.text; });" +
+          "  out.axes.push({ labels: boxes.map(function (b) { return b.text; }), overlaps: overlaps, outside: outside });" +
+          "});" +
+          "return JSON.stringify(out);" +
+        "})()",
+        returnByValue: true
+      });
+      labelChecks.push({ width: labelWidth, data: JSON.parse(labelR.result.value) });
+    }
+    ok("overview range labels are anchored, unclipped and never overlap", () => {
+      labelChecks.forEach(({ width, data }) => {
+        assert.strictEqual(data.scale, 0, "the old floating tick row is still rendered");
+        assert.ok(data.axes.length > 0, "no range axis found at " + width);
+        data.axes.forEach((ax) => {
+          assert.ok(ax.labels.some(t => /^Range low/i.test(t)), "range low label missing at " + width + ": " + ax.labels.join(" | "));
+          assert.ok(ax.labels.some(t => /^Range high/i.test(t)), "range high label missing at " + width);
+          assert.ok(ax.labels.some(t => /^NOW \$/.test(t)), "now label with price missing at " + width);
+          assert.deepStrictEqual(ax.overlaps, [], "overlapping labels at " + width + ": " + ax.overlaps.join(", "));
+          assert.deepStrictEqual(ax.outside, [], "labels outside the axis at " + width + ": " + ax.outside.join(", "));
+        });
+      });
+    });
+
     // Orca-style range desk: presets, quote direction, price steps and drag.
     await send("Emulation.setDeviceMetricsOverride", {
       width: 1440, height: 900, deviceScaleFactor: 1, mobile: false
@@ -446,7 +487,8 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.strictEqual(rd.up5, "5", "the ±5% preset did not set the upper width");
       assert.ok(/±5%/.test(rd.active), "the active chip is " + rd.active);
       assert.notStrictEqual(rd.quote0, rd.quote1, "the quote toggle did not change the readout");
-      assert.ok(/SOL \/ FART/.test(rd.quote1), rd.quote1);
+      assert.ok(/SOL \/ FART/.test(rd.quote0), "tiny FART/SOL should default to the flipped SOL/FART readout: " + rd.quote0);
+      assert.ok(/FART \/ SOL/.test(rd.quote1), "toggle should switch back to the direct FART/SOL readout: " + rd.quote1);
       assert.notStrictEqual(rd.lowStep, rd.low5, "the min price step did not move the range");
       assert.notStrictEqual(rd.band5, rd.band0, "the preset did not move the drawn band");
       assert.ok(Number(rd.keyAfter) > Number(rd.keyBefore), "arrow keys did not step the high handle");

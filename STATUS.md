@@ -1,18 +1,17 @@
 # STATUS
 
-Branch: `robot781/deltazero-brand` (worktree, not pushed, not merged). 2026-12-15.
+Branch: `robot781/range-chart-fix` (worktree, not pushed, not merged). 2026-12-15.
 
-## DeltaZero branding
-- Project renamed DeltaZero. Assets in `assets/brand/`: `deltazero-a-gold.png`, `deltazero-icon.png`, `deltazero-icon.svg` (same geometry as PNG, renders within antialiasing), `favicon-32.png`, `favicon-64.png`, `make_logo.py`, `make_favicons.py`, README.
-- README: logo on top, title `DeltaZero`, existing description and rest unchanged.
-- Masthead (`js/ui.js`, `css/terminal.css`): 26px icon + `DeltaZero` name, sub stays `YIELD MANAGER`; old `YD` box removed.
-- Pages (`index.html`, `strategy.html`, `data.html`, `scanner.html`): titles use `Page · DeltaZero`, SVG + 32/64 PNG favicon links added.
-- Tests: `pages.test.js` 18/18, `render.test.js` 15/15, `layout.test.js` 26/26 green. Added brand asset/title checks.
-- Screenshot: `shots/deltazero-header.png` (untracked; copy also in shared checkout shots/).
-- Left: owner reviews and merges; not pushed per project rules.
+## Range chart + pair display fix
+- `js/range.js`: removed the orphan `.rp-scale` row of arbitrary window ticks above the axis. Range low/high blocks now render above their exact band edges (anchored at the axis position, growing into the side with room); `NOW $price` sits under the now line; `Entry $price` sits on a second row under the entry mark; width label stays above. Edge clamping for NOW/Entry tags. Legend drops the Entry swatch the on-axis tag replaces.
+- `js/range.js`: `autoQuote(ratio)` flips display when base/quote < 0.01 (0.00xxxx case) to the inverted pair (SOL / FARTCOIN, SOL / USELESS). `fmtQuote`/`quoteUnit`/`pairText` used for bound sublabels, header ratio, handle aria values and axis aria label. Display only; engine maths, state files and stored prices untouched.
+- `js/portfolio.js`: coin card range axis uses `R.autoQuote(m.ratio)`. `js/strategy.js`: range desk/toggle defaults to auto direction; live ratio tile and re-centre log ratio show flipped pair. TRUMP/USDC (ratio ~0.72) stays direct, as requested; threshold lives in `FLIP_BELOW`.
+- `css/terminal.css`: anchored `.rp-limits-track` / `.rp-limit` layout + `.rp-entry-tag` row; axis bottom margin 38px; <=640px falls back to the static two-column limits row. No new fonts or palette.
+- Tests updated/added: `range.test.js` (25), `portfolio.test.js` (6), `portfolio-render.test.js` (1), `layout.test.js` (27, includes label overlap/unclipped check at 390 and 1440). `render.test.js` 15, `pages.test.js` 18 green.
+- Screenshots (ignored by git): `shots/range-fart-before.png`, `shots/range-fart-after.png`, `shots/range-trump-before.png`, `shots/range-trump-after.png` (copied to shared checkout `shots/` too).
 
 ## Gotchas
-- Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json`.
-- `data/scanner-snapshot.json` and `js/scanner-data.js` stay committed and in sync.
+- Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json` (shared checkout has uncommitted live updates; screenshots were rendered from a temp preview copy with those overlaid).
 - `shots/` is gitignored; screenshots never get committed.
-- SVG icon geometry: triangle stroke 14, incircle ring outer radius 129.533333 (inner edges), inner 115.533333, colors #0D0D0F / #F0ECE2 / #C6A052.
+- Inversion threshold is ratio < 0.01 (not < 1) so TRUMP/USDC (~0.72) stays direct while tiny SOL-quoted ratios flip.
+- Left: owner reviews and merges; not pushed per project rules.

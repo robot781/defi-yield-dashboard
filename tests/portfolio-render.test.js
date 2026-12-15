@@ -115,6 +115,21 @@ try {
     assert.ok(/IL estimate/.test(main) && /Hedge \/ short/.test(main));
     assert.ok(/rp-band/.test(main), "range desk missing");
     assert.ok(/yd-stack/.test(main), "PnL stack missing");
+    assert.ok(!/rp-scale/.test(main), "floating tick row should be gone");
+    assert.strictEqual((main.match(/rp-now-tag">NOW \$/g) || []).length, 3, "every card should price its NOW marker");
+    assert.strictEqual((main.match(/rp-entry-tag">Entry \$/g) || []).length, 3, "every card should price its Entry marker");
+    assert.strictEqual((main.match(/rp-limit-label">Range low</g) || []).length, 3, "every card should label its low bound");
+    assert.strictEqual((main.match(/rp-limit-label">Range high</g) || []).length, 3, "every card should label its high bound");
+    assert.ok(/SOL \/ FARTCOIN/.test(main), "FARTCOIN/SOL should show the inverted pair label");
+    assert.ok(/SOL \/ USELESS/.test(main), "USELESS/SOL should show the inverted pair label");
+    assert.ok(/TRUMP \/ USDC/.test(main), "TRUMP/USDC should keep its direct pair label");
+    assert.ok(!/USDC \/ TRUMP/.test(main), "TRUMP/USDC must not flip");
+    const subs = main.match(/class="rp-limit-sub"[^>]*>([^<]+)</g) || [];
+    assert.strictEqual(subs.length, 6, "expected six range bound pair sublabels");
+    subs.forEach((s) => {
+      const body = s.replace(/^[^>]*>/, "");
+      assert.ok(!/^0\.00/.test(body), "tiny decimal leaked into rendered label: " + body);
+    });
     assert.ok(!/\bNaN\b|\bInfinity\b|>undefined<|\[object Object\]/.test(main), "broken value in rendered overview");
   });
 } finally {

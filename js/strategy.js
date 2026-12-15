@@ -542,7 +542,7 @@
     }
   }
 
-  var rangeQuote = "fart-sol";
+  var rangeQuote = YDRange.autoQuote(paperState.marks.ratio);
   var rangeView = null;
   var drag = null;
   var dragRaf = 0;
@@ -680,6 +680,7 @@
 
   function renderPaper() {
     var s = YDPaper.snapshot(paperState);
+    var ratioDir = YDRange.autoQuote(paperState.marks.ratio);
     var local = !!store.getPaperOverride();
     var cut = paperState.config.autoDeleveredFromNotional;
     var engine = paperState.engine || null;
@@ -741,9 +742,10 @@
       (engine
         ? '<div class="recentre-log"><div class="label">Re-centre log</div>' +
           (recentreLog.length
-            ? '<div class="term-table-wrap"><table class="term-table"><thead><tr><th>Date</th><th>Rule</th><th class="num">Ratio</th><th class="num">Cost</th></tr></thead><tbody>' +
+            ? '<div class="term-table-wrap"><table class="term-table"><thead><tr><th>Date</th><th>Rule</th><th class="num">Ratio ' +
+              (ratioDir === "sol-fart" ? "SOL / FART" : "FART / SOL") + '</th><th class="num">Cost</th></tr></thead><tbody>' +
               recentreLog.map(function (r) {
-                return "<tr><td>" + esc(r.date) + '</td><td data-label="Rule">' + esc(r.reason) + '</td><td class="num" data-label="Ratio">' + ratio(r.ratio) + '</td><td class="num" data-label="Cost">' + usd(r.costUsd, { decimals: 2 }) + "</td></tr>";
+                return "<tr><td>" + esc(r.date) + '</td><td data-label="Rule">' + esc(r.reason) + '</td><td class="num" data-label="Ratio">' + YDRange.fmtQuote(r.ratio, ratioDir) + '</td><td class="num" data-label="Cost">' + usd(r.costUsd, { decimals: 2 }) + "</td></tr>";
               }).join("") +
               "</tbody></table></div>"
             : '<p class="panel-note">No re-centres yet. The engine re-centres only after three consecutive hours below the range; while the ratio is above it, the engine waits.</p>') +
@@ -1004,7 +1006,7 @@
       '<div class="panel"><div class="live-strip"><div class="live-strip-grid">' +
         '<div class="live-stat"><span class="label">Pool FART</span><b class="live-stat-value">' + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + "</b>" + badge("market.fartUsd") + "</div>" +
         '<div class="live-stat"><span class="label">Pool SOL</span><b class="live-stat-value">' + price(paperState.marks.solUsd, 2) + "</b>" + badge("market.solUsd") + "</div>" +
-        '<div class="live-stat"><span class="label">FART/SOL ratio</span><b class="live-stat-value">' + ratio(paperState.marks.ratio) + "</b>" + badge("market.ratio") + "</div>" +
+        '<div class="live-stat"><span class="label">' + (YDRange.autoQuote(paperState.marks.ratio) === "sol-fart" ? "SOL/FART ratio" : "FART/SOL ratio") + '</span><b class="live-stat-value">' + YDRange.fmtQuote(paperState.marks.ratio, YDRange.autoQuote(paperState.marks.ratio)) + "</b>" + badge("market.ratio") + "</div>" +
         '<div class="live-stat"><span class="label">HL FART mark</span><b class="live-stat-value">' + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + "</b>" + badge("market.hlFartUsd") + "</div>" +
         '<div class="live-stat"><span class="label">Funding APR 7d</span><b class="live-stat-value">' + value("market.fundingApr7d", "pct") + "</b>" + badge("market.fundingApr7d") + "</div>" +
         '<div class="live-stat"><span class="label">Ratio vol 30d</span><b class="live-stat-value">' + value("market.ratioVolAnnual", "pct") + "</b>" + badge("market.ratioVolAnnual") + "</div>" +
