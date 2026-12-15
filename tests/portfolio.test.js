@@ -190,8 +190,9 @@ ok("one compact card per coin carries the range desk and the PnL visuals", () =>
     const body = p.replace(/^[^>]*>/, "").replace(/<$/, "");
     assert.ok(/^0\.\d{6}$/.test(body), "pool headline should be a 6-decimal quote ratio, not USD: " + body);
   });
-  assert.strictEqual((html.match(/HL short price \$\d+\.\d{1,3}/g) || []).length, 3, "short USD price should be labelled on every card");
-  assert.ok(!/Marks [A-Z]+ \$/.test(html), "marks line must not show pool USD token prices");
+  assert.strictEqual((html.match(/Hyperliquid short: price \$\d+\.\d{1,3}, liquidation \$\d+\.\d{1,3} \([+-]?\d+%\)/g) || []).length, 3, "short summary line should appear once on every card");
+  assert.ok(!/HL short price|HL short liq|Short liq \$/.test(html), "short USD labels must leave the marks line and range bar");
+  assert.ok(!/Marks [^<]*\$/.test(html), "marks line must not show USD prices");
   assert.strictEqual((html.match(/rp-band/g) || []).length >= 3, true, "range band missing on a card");
   assert.strictEqual((html.match(/yd-stack/g) || []).length >= 3, true, "PnL stack missing on a card");
   assert.strictEqual((html.match(/class="yd-pnl-mini"/g) || []).length, 3, "PnL mini block missing");

@@ -253,8 +253,15 @@
     var liqInWindow = finite(o.liqPrice) && insideWindow(o.liqPrice, win);
     if (liqInWindow) {
       var liqP = pctOf(o.liqPrice, win.min, win.max);
+      // Quote mode keeps a thin marker on the pool axis, converted to the
+      // base/quote ratio; the short's USD price and liquidation move to the
+      // card's one-line short summary below the bar.
+      var liqLabel = quotePrices
+        ? "Short liq " + esc(pairText(o.liqPrice / sol, dir, baseSym, quoteSym))
+        : "Short liq " + fmtPrice(o.liqPrice);
+      var liqFlipPct = quotePrices ? 45 : 78;
       marks.push('<span class="rp-mark rp-mark--liq" style="left:' + liqP.toFixed(2) + '%" aria-hidden="true">' +
-        '<span class="rp-mark-label' + (liqP > 78 ? " rp-mark-label--left" : "") + '">Short liq ' + fmtPrice(o.liqPrice) + "</span></span>");
+        '<span class="rp-mark-label' + (liqP > liqFlipPct ? " rp-mark-label--left" : "") + '">' + liqLabel + "</span></span>");
     }
 
     if (finite(o.triggerHours)) {
@@ -302,7 +309,7 @@
         (offAxisRecentres ? " (" + offAxisRecentres + " off axis)" : "") + "</span>");
     }
 
-    if (finite(o.liqPrice)) {
+    if (finite(o.liqPrice) && !quotePrices) {
       var liqMove = nowPrice > 0 ? o.liqPrice / nowPrice - 1 : null;
       if (liqInWindow) {
         legend.push('<span class="red"><i class="rp-swatch rp-swatch--liq"></i>HL short liq ' + fmtPrice(o.liqPrice) + " (" + fmtSignedPct(liqMove, 0) + ")</span>");
@@ -321,7 +328,11 @@
         ", " + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + baseSym + " price now " + fmtPrice(nowPrice) +
         " (" + pairText(o.now, dir, baseSym, quoteSym) + "), " + st.text + ".";
     aria += (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
-      (finite(o.liqPrice) ? " Hyperliquid short liquidation at " + fmtPrice(o.liqPrice) + "." : "");
+      (finite(o.liqPrice)
+        ? (quotePrices
+          ? " Hyperliquid short liquidation at " + pairText(o.liqPrice / sol, dir, baseSym, quoteSym) + "."
+          : " Hyperliquid short liquidation at " + fmtPrice(o.liqPrice) + ".")
+        : "");
 
     // Read-only overview: fill the part of the band already travelled, so the
     // price position is a shape, not a number to decode.

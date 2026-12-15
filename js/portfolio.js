@@ -144,6 +144,13 @@
     var il = s.currentIlUsd === null || s.currentIlUsd === undefined ? 0 : s.currentIlUsd;
     var hedge = s.short.unrealisedPnlUsd || 0;
     var axis = rangeAxisHtml(coin, s);
+    // Same liquidation move the range legend used to print: short liquidation
+    // price against the pool's current base price. Display only.
+    var nowBaseUsd = m.ratio * m.solUsd;
+    var liqMove = nowBaseUsd > 0 ? s.short.liqPrice / nowBaseUsd - 1 : null;
+    var shortLine = '<p class="yd-short-line">Hyperliquid short: price ' + price(hlMark, 5) +
+      ", liquidation " + price(s.short.liqPrice, 5) +
+      " (" + pct(liqMove, { sign: true, decimals: 0 }) + ")</p>";
     var proj = null;
     try { proj = P.projection(st); } catch (e) { proj = null; }
 
@@ -165,10 +172,9 @@
         "</div>" +
       "</header>" +
       '<div class="yd-marks"><span class="paper-head-note">Marks ' + esc(base) + "/" + esc(quote) + " " + poolRatio +
-        " / " + esc(asOf) +
-        " / HL short price " + price(hlMark, 5) + "</span></div>" +
+        " / " + esc(asOf) + "</span></div>" +
       '<div class="yd-coin-grid">' +
-        '<div class="yd-coin-range">' + axis + "</div>" +
+        '<div class="yd-coin-range">' + axis + shortLine + "</div>" +
         '<div class="yd-coin-pnl">' +
           '<div class="yd-pnl-mini">' +
             pnlMiniRow("Realised", usd(s.realisedPnlUsd, { sign: true })) +

@@ -119,8 +119,18 @@ try {
     assert.strictEqual((main.match(/rp-now-tag">NOW 0\.\d{6} /g) || []).length, 3, "every card should show its NOW ratio in quote units");
     assert.strictEqual((main.match(/rp-entry-tag">Entry 0\.\d{6} /g) || []).length, 3, "every card should show its Entry ratio in quote units");
     assert.strictEqual((main.match(/class="yd-coin-price">0\.\d{6}</g) || []).length, 3, "every pool card headline should show the base/quote ratio");
-    assert.strictEqual((main.match(/HL short price \$[0-9.]+/g) || []).length, 3, "every card should label the HL short USD price");
-    assert.strictEqual((main.match(/HL short liq \$[0-9.]+/g) || []).length, 3, "every card should label the short liquidation in USD");
+    assert.strictEqual((main.match(/Hyperliquid short: price \$[0-9.]+, liquidation \$[0-9.]+ \([+-]?\d+%\)/g) || []).length, 3, "every card should show one short summary line below the bar");
+    const liqLabels = main.match(/<span class="rp-mark-label[^"]*">[^<]+<\/span>/g) || [];
+    liqLabels.forEach((label) => {
+      assert.ok(/Short liq 0\.\d{6} (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)</.test(label), "liquidation marker should be labelled in quote units: " + label);
+      assert.ok(label.indexOf("$") === -1, "liquidation marker must not show USD: " + label);
+    });
+    assert.ok(!/Marks [^<]*HL short price/.test(main), "short price should leave the marks line");
+    assert.ok(!/HL short liq|Short liq \$/.test(main), "USD short liquidation label and legend must be gone from the range bar");
+    assert.ok(!/Marks [^<]*HL/.test(main), "marks line must only carry the pool ratio and date");
+    const axes = Array.from(main.matchAll(/<div class="rp-axis"[^>]*>([\s\S]*?)<\/div>/g)).map(m => m[1]);
+    assert.strictEqual(axes.length, 3, "expected three pool range axes");
+    axes.forEach((axis) => assert.ok(axis.indexOf("$") === -1, "USD token price leaked into pool range axis: " + axis));
     assert.ok(!/yd-coin-price">\$/.test(main), "pool card headline must not show a USD token price");
     assert.ok(!/rp-now-tag">NOW \$/.test(main), "range NOW marker must not show a USD token price");
     assert.ok(!/rp-entry-tag">Entry \$/.test(main), "range Entry marker must not show a USD token price");

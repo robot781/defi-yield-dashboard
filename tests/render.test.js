@@ -129,7 +129,9 @@ ok("overview renders the hero, range desk, PnL bars and equity chart", () => {
   assert.ok(/MOCK PRICE/.test(overview), "the one global mock status chip is missing");
   assert.ok(/Market inputs/.test(main), "market inputs strip missing");
   assert.ok(/Pool price/.test(main), "pool price in quote units missing");
-  assert.ok(/HL short price/.test(main), "labeled short price missing");
+  assert.ok(/Hyperliquid short: price \$/.test(main), "labeled short summary line missing");
+  assert.ok(!/HL short liq|Short liq \$/.test(main), "USD short liquidation label and legend must stay out of the range bar");
+  assert.ok(!/Marks [^<]*HL/.test(main), "marks line must not carry the short price");
   assert.ok(!/SOL \/ Orca|Position range \/ FARTCOIN/.test(main), "pool card still shows USD pool token prices");
   assert.ok(/id="data"|href="data.html"/.test(overview), "data page link missing");
   assert.ok(!/class="term-table strategy-table"/.test(main), "the duplicated strategy table is back");

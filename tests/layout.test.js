@@ -391,15 +391,14 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     }
     await sleep(150);
     const markR = await send("Runtime.evaluate", {
-      expression: "document.querySelector('.paper-head-note') ? document.querySelector('.paper-head-note').textContent : ''",
+      expression: "JSON.stringify({ note: document.querySelector('.paper-head-note') ? document.querySelector('.paper-head-note').textContent : '', short: document.querySelector('.yd-short-line') ? document.querySelector('.yd-short-line').textContent : '' })",
       returnByValue: true
     });
-    ok("overview shows the pool ratio and the labeled short price in the marks line", () => {
-      const note = markR.result.value;
-      assert.ok(/^Marks FARTCOIN\/SOL 0\.\d{6} /.test(note), note);
-      assert.ok(/HL short price \$\d/.test(note), note);
-      assert.ok(!/FARTCOIN \$/.test(note), "pool USD token price still shown: " + note);
-      assert.ok(!/SOL \$/.test(note), "quote USD mark still shown: " + note);
+    ok("overview marks show only the pool ratio and date; short info sits under the bar", () => {
+      const copy = JSON.parse(markR.result.value);
+      assert.ok(/^Marks FARTCOIN\/SOL 0\.\d{6} \/ \d{4}-\d{2}-\d{2} \d{2}:\d{2} UTC$/.test(copy.note), copy.note);
+      assert.ok(copy.note.indexOf("$") === -1 && !/HL/i.test(copy.note), "marks line must not carry the short price: " + copy.note);
+      assert.ok(/^Hyperliquid short: price \$[0-9.]+, liquidation \$[0-9.]+ \([+-]?\d+%\)$/.test(copy.short), copy.short);
     });
 
     const labelChecks = [];
@@ -413,7 +412,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
           "var out = { scale: document.querySelectorAll('.rp-scale').length, axes: [] };" +
           "document.querySelectorAll('.rp-axis').forEach(function (axis) {" +
           "  var ar = axis.getBoundingClientRect();" +
-          "  var labels = Array.prototype.slice.call(axis.parentNode.querySelectorAll('.rp-limit, .rp-now-tag, .rp-entry-tag'));" +
+          "  var labels = Array.prototype.slice.call(axis.parentNode.querySelectorAll('.rp-limit, .rp-now-tag, .rp-entry-tag, .rp-mark-label'));" +
           "  var boxes = labels.map(function (el) { var r = el.getBoundingClientRect(); return { cls: el.className, text: el.textContent.trim(), l: r.left, r: r.right, t: r.top, b: r.bottom }; });" +
           "  var overlaps = [];" +
           "  for (var i = 0; i < boxes.length; i++) for (var j = i + 1; j < boxes.length; j++) {" +
@@ -437,6 +436,8 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
           assert.ok(ax.labels.some(t => /^Range low/i.test(t)), "range low label missing at " + width + ": " + ax.labels.join(" | "));
           assert.ok(ax.labels.some(t => /^Range high/i.test(t)), "range high label missing at " + width);
           assert.ok(ax.labels.some(t => /^NOW 0\.\d{6} /.test(t)), "now label with ratio missing at " + width);
+          assert.ok(ax.labels.some(t => /^Short liq 0\.\d{6} FARTCOIN \/ SOL$/.test(t)), "short liquidation ratio marker missing at " + width + ": " + ax.labels.join(" | "));
+          assert.ok(ax.labels.every(t => t.indexOf("$") === -1), "USD token price leaked into pool range axis at " + width + ": " + ax.labels.join(" | "));
           assert.deepStrictEqual(ax.overlaps, [], "overlapping labels at " + width + ": " + ax.overlaps.join(", "));
           assert.deepStrictEqual(ax.outside, [], "labels outside the axis at " + width + ": " + ax.outside.join(", "));
         });

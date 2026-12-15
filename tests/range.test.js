@@ -276,16 +276,21 @@ ok("the overview options fill the travelled band and shade the liquidation corri
   assert.ok(/rp-mark--liq/.test(html), "liquidation line should stay inside the shaded corridor");
 });
 
-ok("quotePrices mode shows base/quote ratios and keeps only the short liquidation in USD", () => {
+ok("quotePrices mode shows base/quote ratios and labels the short liquidation in quote units", () => {
   const liq = HIGH * SOL * 1.02;
   const html = R.axisHtml(panel({ quotePrices: true, liqPrice: liq, compactLegend: true, showOccupancy: true, showLiqZone: true }));
+  const liqPair = R.pairText(liq / SOL, "fart-sol", "FART", "SOL");
   assert.ok(/Range low<\/span><b>0\.000928<\/b>/.test(html), "range low should be the base/quote ratio");
   assert.ok(/Range high<\/span><b>0\.001023<\/b>/.test(html), "range high should be the base/quote ratio");
   assert.ok(/Range low<\/span><b>0\.000928<\/b><span class="rp-limit-sub"[^>]*>FART \/ SOL</.test(html), "range low unit should be base/quote");
   assert.ok(/rp-now-tag">NOW 0\.000941 FART \/ SOL</.test(html), "now tag should be in quote units");
   assert.ok(/rp-entry-tag">Entry 0\.000947 FART \/ SOL</.test(html), "entry tag should be in quote units");
-  assert.ok(html.includes("Short liq " + R.fmtPrice(liq)), "short liquidation marker stays USD and labelled");
-  assert.ok(html.includes("HL short liq " + R.fmtPrice(liq)), "short liquidation legend stays USD and labelled");
+  assert.ok(html.includes("Short liq " + liqPair), "liquidation marker should show the pool ratio and pair");
+  assert.ok(!/HL short liq/.test(html), "quote mode should not repeat the short liquidation legend");
+  assert.ok(!/Short liq \$/.test(html), "liquidation marker must not show a USD price");
+  assert.ok(!/\$/.test(html), "quote axis should contain no USD prices: " + html);
+  const label = (html.match(/aria-label="([^"]+)"/) || [])[1] || "";
+  assert.ok(label.indexOf("Hyperliquid short liquidation at " + liqPair + ".") >= 0, label);
   assert.ok(!/rp-now-tag">NOW \$/.test(html), "now tag must not show a USD token price");
   assert.ok(!/rp-entry-tag">Entry \$/.test(html), "entry tag must not show a USD token price");
   assert.ok(!/Range low<\/span><b>\$/.test(html) && !/Range high<\/span><b>\$/.test(html), "bounds must not show USD token prices");

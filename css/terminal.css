@@ -3058,6 +3058,10 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
 .yd-coin-range {padding-top: 6px;}
 .yd-coin-range .rp-limits {margin-top: 14px;}
 .yd-coin-range .rp-axis {margin-bottom: 38px;}
+.yd-short-line {margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.4;}
 .yd-coin-pnl {margin-top: 12px;
       padding-top: 12px;
       border-top: 1px solid var(--border);}
