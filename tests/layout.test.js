@@ -436,7 +436,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
           assert.ok(ax.labels.some(t => /^Range low/i.test(t)), "range low label missing at " + width + ": " + ax.labels.join(" | "));
           assert.ok(ax.labels.some(t => /^Range high/i.test(t)), "range high label missing at " + width);
           assert.ok(ax.labels.some(t => /^NOW 0\.\d{6} /.test(t)), "now label with ratio missing at " + width);
-          assert.ok(ax.labels.some(t => /^Short liq 0\.\d{6} FARTCOIN \/ SOL$/.test(t)), "short liquidation ratio marker missing at " + width + ": " + ax.labels.join(" | "));
+          assert.ok(!ax.labels.some(t => /Short liq/.test(t)), "liquidation label must stay off the overview bar at " + width + ": " + ax.labels.join(" | "));
           assert.ok(ax.labels.every(t => t.indexOf("$") === -1), "USD token price leaked into pool range axis at " + width + ": " + ax.labels.join(" | "));
           assert.deepStrictEqual(ax.overlaps, [], "overlapping labels at " + width + ": " + ax.overlaps.join(", "));
           assert.deepStrictEqual(ax.outside, [], "labels outside the axis at " + width + ": " + ax.outside.join(", "));

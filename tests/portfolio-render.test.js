@@ -120,11 +120,17 @@ try {
     assert.strictEqual((main.match(/rp-entry-tag">Entry 0\.\d{6} /g) || []).length, 3, "every card should show its Entry ratio in quote units");
     assert.strictEqual((main.match(/class="yd-coin-price">0\.\d{6}</g) || []).length, 3, "every pool card headline should show the base/quote ratio");
     assert.strictEqual((main.match(/Hyperliquid short: price \$[0-9.]+, liquidation \$[0-9.]+ \([+-]?\d+%\)/g) || []).length, 3, "every card should show one short summary line below the bar");
-    const liqLabels = main.match(/<span class="rp-mark-label[^"]*">[^<]+<\/span>/g) || [];
-    liqLabels.forEach((label) => {
-      assert.ok(/Short liq 0\.\d{6} (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)</.test(label), "liquidation marker should be labelled in quote units: " + label);
-      assert.ok(label.indexOf("$") === -1, "liquidation marker must not show USD: " + label);
+    assert.strictEqual((main.match(/class="yd-short-line"/g) || []).length, 3, "every card should carry the short summary line");
+    assert.strictEqual((main.match(/class="rp-mark--liq"|rp-mark-label|rp-liq-zone/g) || []).length, 0, "liquidation drawing must stay off the overview range bar");
+    const bands = main.match(/class="rp-band" style="left:([\d.]+)%;width:([\d.]+)%"/g) || [];
+    assert.strictEqual(bands.length, 3, "expected one range band per card");
+    bands.forEach((band) => {
+      const m = band.match(/left:([\d.]+)%;width:([\d.]+)%/);
+      const left = Number(m[1]);
+      const width = Number(m[2]);
+      assert.ok(Math.abs(left - (100 - width - left)) < 0.02, "range should sit centered in the axis: " + band);
     });
+    assert.strictEqual(new Set(bands.map((b) => b.match(/left:[\d.]+%;width:[\d.]+%/)[0])).size, 1, "every card should share the same range window");
     assert.ok(!/Marks [^<]*HL short price/.test(main), "short price should leave the marks line");
     assert.ok(!/HL short liq|Short liq \$/.test(main), "USD short liquidation label and legend must be gone from the range bar");
     assert.ok(!/Marks [^<]*HL/.test(main), "marks line must only carry the pool ratio and date");

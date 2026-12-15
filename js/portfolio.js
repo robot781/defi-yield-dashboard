@@ -93,11 +93,13 @@
     if (!(quotePrice > 0) || !(c.rangeLow > 0) || !(c.rangeHigh > c.rangeLow)) return "";
     var lowPrice = c.rangeLow * quotePrice;
     var highPrice = c.rangeHigh * quotePrice;
-    var zoomMin = lowPrice * 0.985;
-    var zoomMax = highPrice * 1.025;
-    if (s.short.liqPrice > zoomMax && s.short.liqPrice <= highPrice * 1.15) {
-      zoomMax = s.short.liqPrice * 1.02;
-    }
+    // One identical window for every coin card: the same symmetric padding
+    // around the range keeps it centered and every bar the same shape. The
+    // short liquidation is never drawn on the overview bar; it stays in the
+    // one-line short summary below the bar.
+    var pad = (highPrice - lowPrice) * 0.25;
+    var zoomMin = lowPrice - pad;
+    var zoomMax = highPrice + pad;
     return R.axisHtml({
       low: c.rangeLow,
       high: c.rangeHigh,
@@ -110,12 +112,12 @@
       quoteSymbol: coin.quote,
       lowerWidthPct: (1 - c.rangeLow / c.entryRatio) * 100,
       upperWidthPct: (c.rangeHigh / c.entryRatio - 1) * 100,
-      liqPrice: s.short.liqPrice,
+      liqPrice: null,
       recentres: coin.state.recentres || [],
       quotePrices: true,
       compactLegend: true,
       showOccupancy: true,
-      showLiqZone: true,
+      showLiqZone: false,
       axisId: null
     });
   }

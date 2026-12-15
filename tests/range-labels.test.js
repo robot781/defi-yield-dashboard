@@ -88,14 +88,17 @@ const GEOMETRY = "(function () {" +
   "  var outsideCard = cr ? boxes.filter(function (b) { return b.l < cr.left - 1 || b.r > cr.right + 1 || b.t < cr.top - 1 || b.b > cr.bottom + 1; }).map(function (b) { return b.text; }) : [];" +
   "  var inBar = boxes.filter(function (b) { return b.t < ar.bottom - 1 && b.b > ar.top + 1 && b.l < ar.right && b.r > ar.left; }).map(function (b) { return b.text; });" +
   "  var shortEl = card ? card.querySelector('.yd-short-line') : null;" +
-  "  var shortTop = shortEl ? shortEl.getBoundingClientRect().top : null;" +
-  "  var liq = boxes.filter(function (b) { return /^Short liq /.test(b.text); });" +
-  "  var liqOutside = liq.every(function (b) { return b.t >= ar.bottom - 1; });" +
-  "  var liqClearsShort = shortTop === null || liq.every(function (b) { return b.b <= shortTop - 1; });" +
+  "  var band = axis.querySelector('.rp-band');" +
+  "  var br = band ? band.getBoundingClientRect() : null;" +
+  "  var bandGaps = br ? { left: br.left - ar.left, right: ar.right - br.right } : null;" +
   "  out.push({" +
   "    labels: boxes.map(function (b) { return b.cls + '|' + b.text; })," +
   "    overlaps: overlaps, outsideAxis: outsideAxis, outsideCard: outsideCard, inBar: inBar," +
-  "    liqOutside: liqOutside, liqClearsShort: liqClearsShort" +
+  "    liqMarks: axis.querySelectorAll('.rp-mark--liq').length," +
+  "    liqZones: axis.querySelectorAll('.rp-liq-zone').length," +
+  "    liqLabels: axis.parentNode.querySelectorAll('.rp-mark-label').length," +
+  "    shortText: shortEl ? shortEl.textContent.trim() : null," +
+  "    bandGaps: bandGaps" +
   "  });" +
   "});" +
   "var pre = document.createElement('pre');" +
@@ -147,14 +150,17 @@ for (const width of [390, 1440]) {
       assert.ok(texts.some(t => /Range high/.test(t)), "range high missing: " + texts.join(" | "));
       assert.ok(texts.some(t => /^rp-now-tag\|NOW 0\.\d{6} /.test(t)), "NOW label missing: " + texts.join(" | "));
       assert.ok(texts.some(t => /^rp-entry-tag\|Entry 0\.\d{6} /.test(t)), "Entry label missing: " + texts.join(" | "));
-      assert.ok(texts.some(t => /^rp-mark-label[^|]*\|Short liq 0\.\d{6} FARTCOIN \/ SOL$/.test(t)), "Short liq label missing: " + texts.join(" | "));
+      assert.ok(!texts.some(t => /Short liq|rp-mark-label/.test(t)), "liquidation label must stay off the overview bar: " + texts.join(" | "));
       assert.ok(texts.every(t => t.indexOf("$") === -1), "USD price leaked into pool card: " + texts.join(" | "));
+      assert.strictEqual(data.liqMarks, 0, "no dashed liquidation line on the overview bar");
+      assert.strictEqual(data.liqZones, 0, "no liquidation zone shading on the overview bar");
+      assert.strictEqual(data.liqLabels, 0, "no liquidation label on the overview bar");
+      assert.ok(/^Hyperliquid short: price \$[0-9.]+, liquidation \$[0-9.]+ \([+-]?\d+%\)$/.test(data.shortText || ""), "short summary line missing: " + data.shortText);
+      assert.ok(data.bandGaps && Math.abs(data.bandGaps.left - data.bandGaps.right) < 1.5, "range band should sit centered in the axis: " + JSON.stringify(data.bandGaps));
       assert.deepStrictEqual(data.overlaps, [], "overlapping labels: " + data.overlaps.join(", "));
       assert.deepStrictEqual(data.outsideAxis, [], "labels outside axis horizontally: " + data.outsideAxis.join(", "));
       assert.deepStrictEqual(data.outsideCard, [], "labels outside card: " + data.outsideCard.join(", "));
       assert.deepStrictEqual(data.inBar, [], "text drawn inside the range bar: " + data.inBar.join(", "));
-      assert.ok(data.liqOutside, "liquidation label must sit outside the bar");
-      assert.ok(data.liqClearsShort, "liquidation label collides with the short summary line");
     });
   }
 }

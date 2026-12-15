@@ -192,6 +192,12 @@ ok("one compact card per coin carries the range desk and the PnL visuals", () =>
   });
   assert.strictEqual((html.match(/Hyperliquid short: price \$\d+\.\d{1,3}, liquidation \$\d+\.\d{1,3} \([+-]?\d+%\)/g) || []).length, 3, "short summary line should appear once on every card");
   assert.ok(!/HL short price|HL short liq|Short liq \$/.test(html), "short USD labels must leave the marks line and range bar");
+  assert.ok(!/rp-mark--liq|rp-mark-label|rp-liq-zone/.test(html), "liquidation drawing must stay off the overview range bar");
+  const bands = html.match(/class="rp-band" style="left:([\d.]+)%;width:([\d.]+)%"/g) || [];
+  assert.strictEqual(bands.length, 3, "expected one range band per coin card");
+  assert.strictEqual(new Set(bands).size, 1, "every card should share the same centered range window: " + bands.join(" | "));
+  const band = bands[0].match(/left:([\d.]+)%;width:([\d.]+)%/);
+  assert.ok(Math.abs(Number(band[1]) - (100 - Number(band[2]) - Number(band[1]))) < 0.02, "range band should be centered: " + bands[0]);
   assert.ok(!/Marks [^<]*\$/.test(html), "marks line must not show USD prices");
   assert.strictEqual((html.match(/rp-band/g) || []).length >= 3, true, "range band missing on a card");
   assert.strictEqual((html.match(/yd-stack/g) || []).length >= 3, true, "PnL stack missing on a card");

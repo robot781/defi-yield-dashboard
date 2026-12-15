@@ -2,16 +2,17 @@
 
 Branch: `robot781/range-bar-labels` (not pushed, not merged). 2026-12-15.
 
-## Range bar liquidation label (display only)
-- `css/terminal.css`: `.rp-mark-label` moved out of the bar onto a third label row below NOW and Entry (top `calc(100% + 44px)`, red 9.5px text, no background/padding). `.rp-mark-label--left` ends at the tick (grows left), `.rp-mark-label--right` starts at the tick (grows right), default centered. Axis gets 60px bottom margin when a `.rp-mark-label` exists (`:has`) so the row clears `.yd-short-line`.
-- `js/range.js`: liq marker stays a thin dashed red line inside the bar; label placement switches at 34% / 66% so it stays inside the axis horizontally. No calculation changes, no markup class changes on `.rp-axis`.
-- Inside the bar: range fill, NOW line, entry tick, dashed liq line, liq-zone shading only. No text.
-- Tests: `tests/range.test.js` 30 checks (right/left/center label alignment, off-axis); new `tests/range-labels.test.js` 10 headless-Chrome geometry checks (5 edge cases x 390/1440px: no overlap, no text inside bar, inside axis/card horizontally, liq row clears short line). `render.test.js` 15, `portfolio.test.js` 6, `portfolio-render.test.js` 1 green.
-- Known unrelated failure: `tests/layout.test.js` stops at check 21 ("overview says 14.4%/yr, lab said 17.0") with the dirty live files present; not caused by this diff. Its label-geometry check is covered by `range-labels.test.js`.
-- Screenshots (gitignored, in `shots/`): `range-labels-real.png`, `range-labels-now-high-liq-close.png`, `range-labels-liq-right-edge.png`, `range-labels-now-low.png`, `range-labels-out-of-range.png`, `range-labels-out-of-range-low.png`. All inspected: clean rows, no overlaps, no clipping.
+## One identical range bar layout for all overview coin cards (display only)
+- `js/portfolio.js` `rangeAxisHtml`: removed the liquidation zoom stretch. Window is now `pad = (high - low) * 0.25` on both sides, so every card spans the same centered 66.7% band. Passes `liqPrice: null` and `showLiqZone: false`: no dashed liq line, no liq zone, no liq label on any overview bar. Aria label no longer mentions liquidation.
+- `js/range.js` and `js/strategy.js` untouched: strategy lab still draws its liq marker/legend.
+- Short summary line under the bar unchanged and present on all three cards: `Hyperliquid short: price $X, liquidation $Y (+Z%)`.
+- Tests: `portfolio.test.js` 6, `portfolio-render.test.js` 1 (3 cards, identical centered bands, zero liq markup, 3 short lines), `range.test.js` 30, `range-labels.test.js` 10 (10 headless-Chrome geometry cases at 390/1440: no liq markup, short line present, band centered, no overlap/clip), `render.test.js` 15, plus all other suites green.
+- Known unrelated failure: `tests/layout.test.js` stops at check 21 ("overview says 14.4%/yr, lab said 17.0") with the dirty live files present; its overview label assertion was updated to expect no Short liq label.
+- Screenshots (gitignored, in `shots/`): `one-layout-1440.png`, `one-layout-390.png` (real three-coin overview via CDP emulation). Inspected: identical card structure, ranges centered (band gaps equal), no overlaps or clipped text at 390 and 1440.
 
 ## Gotchas
 - Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json`.
 - `shots/` is gitignored; screenshots stay local.
-- `.rp-axis` class attribute is matched literally by tests; attach any state via `:has()` or attributes after existing ones.
+- Headless Chrome on Windows enforces ~500px min width with `--window-size=390`; use CDP `Emulation.setDeviceMetricsOverride` for true 390px screenshots.
+- `.rp-axis` class attribute is matched literally by tests; attach state via `:has()` or attributes.
 - Left: owner reviews and merges; not pushed per project rules.
