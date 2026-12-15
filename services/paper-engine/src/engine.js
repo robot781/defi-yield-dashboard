@@ -7,7 +7,9 @@
      - ratio above the range: wait, earn nothing, do not move the range.
      - ratio below the range for >= recentreHours consecutive hours: re-centre
        at the current ratio and resize the Hyperliquid FART short to the pool.
-     - short notional = pool value at open and at every re-centre, 3x leverage.
+     - short notional = pool value at open and at every re-centre. Margin is
+       pool / leverage; the rest of Hyperliquid cash is cross-margin reserve
+       behind the short (default 2/3 pool at 2x effective leverage).
      - fees are not compounded.
 
    The engine is a state machine. `openPosition` builds the first state,

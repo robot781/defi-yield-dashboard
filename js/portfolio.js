@@ -275,6 +275,7 @@
     var quote = pick(f.quoteUsd);
     var hl = pick(f.hlBaseUsd);
     if (!base || !quote || !hl) return st;
+    var maxLev = pick(f.hlMaxLeverage);
     var now = opts.now === undefined ? Date.now() : opts.now;
     function fresh(rec) {
       if (rec.field.status !== "live") return false;
@@ -284,7 +285,7 @@
       if (isFinite(budget) && budget > 0 && now - t > budget) return false;
       return true;
     }
-    var status = fresh(base) && fresh(quote) && fresh(hl) ? "live" : "stale";
+    var status = fresh(base) && fresh(quote) && fresh(hl) && (!maxLev || fresh(maxLev)) ? "live" : "stale";
     st.marks = st.marks || {};
     st.marks.fartUsd = base.value;
     st.marks.solUsd = quote.value;
@@ -293,6 +294,10 @@
     st.marks.hlFartUsd = hl.value;
     var hlq = pick(f.hlQuoteUsd);
     st.marks.hlSolUsd = hlq ? hlq.value : quote.value;
+    if (maxLev && maxLev.value > 0) {
+      var mm = 0.5 / maxLev.value;
+      if (mm > 0 && mm < 1) st.config.mm = mm;
+    }
     st.marks.ratio = base.value / quote.value;
     var asOf = live.generatedAt ? String(live.generatedAt).slice(0, 16).replace("T", " ") + " UTC" : (st.marks.asOf || null);
     st.marks.asOf = asOf;

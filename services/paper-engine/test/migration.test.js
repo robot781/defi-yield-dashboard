@@ -146,17 +146,65 @@ try {
     assert.strictEqual(afterFartEntry.state.openedAt, S.displayTs(legacyState.openedAt));
   });
 
-  ok("the legacy FART state still holds its old size until its next re-centre", () => {
+  ok("the legacy FART state keeps its old size until the next re-centre but takes the per-coin maintenance margin now", () => {
     const st = S.loadState(fartStateFile);
     near(st.params.capitalUsd, 15000, 1e-9);
     near(st.position.poolUsd, 10000, 1e-9);
     assert.ok(st.pendingResize && st.pendingResize.params);
-    near(st.params.mm, 1 / 6, 1e-12, "legacy mm stays until the re-centre");
+    near(st.params.mm, 0.05, 1e-12, "FARTCOIN 10x -> 5% maintenance applies immediately");
+    near(st.params.maxLeverage, 10, 1e-12);
     near(st.pendingResize.params.capitalUsd, 5000, 1e-9);
     near(st.pendingResize.params.poolUsd, 3333.3333333333335, 0.01);
-    near(st.pendingResize.params.mm, 0.05, 1e-12, "FARTCOIN 10x -> 5% maintenance");
+    near(st.pendingResize.params.mm, 0.05, 1e-12);
     const events = fs.readFileSync(eventsFile, "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l));
     assert.ok(events.some((e) => e.type === "resize_scheduled"));
+    const upd = events.find((e) => e.type === "risk_params_updated");
+    assert.ok(upd, "risk_params_updated event missing");
+    near(upd.mmBefore, 1 / 6, 1e-12);
+    near(upd.mmAfter, 0.05, 1e-12);
+    near(upd.maxLeverageAfter, 10, 1e-12);
+  });
+
+  ok("an mm-only change updates the open state and its liquidation price immediately with no resize", () => {
+    const trumpStateFile = path.join(tmp, "engine-trump-usdc.json");
+    const trumpEventsFile = path.join(tmp, "events-trump-usdc.jsonl");
+    const st0 = S.loadState(trumpStateFile);
+    st0.params.mm = 1 / 6;
+    st0.params.maxLeverage = 3;
+    delete st0.pendingResize;
+    S.saveState(trumpStateFile, st0);
+    fs.writeFileSync(trumpEventsFile, "");
+    const config2 = JSON.parse(JSON.stringify(config));
+    config2.coins = config2.coins.filter((c) => c.id === "trump-usdc");
+    config2.paperStateFile = path.join(tmp, "paper2.json");
+    config2.paperScriptFile = path.join(tmp, "paper2-state.js");
+    config2.lockFile = path.join(tmp, "engine2.lock");
+    const config2File = path.join(tmp, "config2.json");
+    fs.writeFileSync(config2File, JSON.stringify(config2, null, 2));
+    const res2 = spawnSync(process.execPath, [run, "--config", config2File, "--force"], {
+      cwd: root, encoding: "utf8", timeout: 60000
+    });
+    const out2 = res2.stdout + res2.stderr;
+    assert.strictEqual(res2.status, 0, out2);
+    assert.ok(/mm 5\.0%/.test(out2), out2);
+    const st = S.loadState(trumpStateFile);
+    near(st.params.mm, 0.05, 1e-12, "TRUMP 10x -> 5% immediately");
+    near(st.params.maxLeverage, 10, 1e-12);
+    assert.strictEqual(st.pendingResize, undefined, "mm is not a resize");
+    assert.strictEqual(st.recentres.length, 0);
+    const evs = fs.readFileSync(trumpEventsFile, "utf8").trim().split(/\r?\n/).filter(Boolean).map((l) => JSON.parse(l));
+    assert.ok(evs.some((e) => e.type === "risk_params_updated"), JSON.stringify(evs));
+    assert.ok(!evs.some((e) => e.type === "resize_scheduled"), JSON.stringify(evs));
+    const paper2 = JSON.parse(fs.readFileSync(config2.paperStateFile, "utf8"));
+    const entry = paper2.portfolio.coins[0].state;
+    near(entry.config.mm, 0.05, 1e-12, "dashboard export uses the per-coin mm");
+    near(entry.config.reserveUsd, 0, 1e-9);
+    const snap = P.snapshot(entry);
+    const c = entry.config;
+    const expectedLiq = c.entryHlFartUsd * (1 + c.marginUsd / c.shortNotionalUsd) / (1 + 0.05);
+    const oldLiq = c.entryHlFartUsd * (1 + c.marginUsd / c.shortNotionalUsd) / (1 + 1 / 6);
+    near(snap.short.liqPrice, expectedLiq, 1e-6, "liquidation price uses the per-coin mm");
+    assert.ok(snap.short.liqPrice > oldLiq + 0.01, "old 1/6 mm would liquidate sooner");
   });
 
   ok("the portfolio reconciles per coin and in total", () => {

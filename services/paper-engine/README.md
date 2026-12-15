@@ -57,14 +57,17 @@ command again. Keep or archive its event log first: it is append-only.
 
 Migration from the single-coin book: the existing FART state file is kept in
 place, so position, accruals, events and daily history survive. If the
-configured capital, pool size, leverage or maintenance margin differs from the
-open state (FART moves from $15,000 to $5,000; FART/TRUMP move from the old
-shared 16.7% maintenance to the per-coin 5%), the run records `pendingResize`
-and a `resize_scheduled` event, leaves the open position untouched, and applies
-the new params at the next re-centre: the old book closes, the excess capital
-is withdrawn so equity and capital fall by the same amount (net PnL unchanged)
-and history stays intact. TRUMP and USELESS open on the first run with $5,000
-capital each.
+configured capital, pool size or leverage differs from the open state (FART
+moves from $15,000 to $5,000), the run records `pendingResize` and a
+`resize_scheduled` event, leaves the open position untouched, and applies the
+new size at the next re-centre: the old book closes, the excess capital is
+withdrawn so equity and capital fall by the same amount (net PnL unchanged)
+and history stays intact. Maintenance margin is not a size change: the run
+writes the per-coin `mm` and `maxLeverage` into the open state immediately
+(`risk_params_updated` event) so the engine top-up check and the dashboard
+liquidation/cover numbers use FART 5%, TRUMP 5% and USELESS 16.7% from the
+first tick, not after the next re-centre. TRUMP and USELESS open on the first
+run with $5,000 capital each.
 
 `run.js` is idempotent. A run inside one quarter of the tick interval is a
 no-op, and a lock file stops two overlapping scheduled runs from double-counting

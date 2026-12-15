@@ -285,6 +285,7 @@ node services/paper-engine/test/engine.test.js   # rules, sizing, IL, top-ups
 node services/paper-engine/test/state.test.js    # engine -> dashboard identity
 node services/paper-engine/test/feed.test.js     # Orca parse, fee math, freshness
 node services/paper-engine/test/cli.test.js      # one-command entry, offline
+node services/paper-engine/test/migration.test.js # legacy migration, per-coin mm, cross margin
 node services/paper-engine/test/replay.test.js   # parity with POOL/backtest_strategy.py
 node services/paper-engine/test/eval-live.js     # live lane, network required
 python -m unittest scripts/test_collect_pool_snapshots.py  # collector, offline
