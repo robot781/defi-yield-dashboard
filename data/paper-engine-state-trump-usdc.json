@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-15T15:39:40.344Z",
+  "updatedAt": "2026-12-15T15:49:43.674Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -38,7 +38,7 @@
     "entrySolQty": 624.2212314179158
   },
   "accruals": {
-    "feesEarnedUsd": 56.40765008600406,
+    "feesEarnedUsd": 56.90961955919633,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 3.8567504710341596,
     "realisedPnlUsd": 17.820750228711773,
@@ -87,23 +87,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797349180344,
-    "at": "2026-12-15T15:39:40.344Z",
-    "ratio": 0.7487,
-    "fartUsd": 0.7487,
+    "ts": 1797349783674,
+    "at": "2026-12-15T15:49:43.674Z",
+    "ratio": 0.7561,
+    "fartUsd": 0.7561,
     "solUsd": 1,
-    "hlFartUsd": 0.74778,
-    "poolFartUsd": 0.7487,
+    "hlFartUsd": 0.75659,
+    "poolFartUsd": 0.7561,
     "poolSolUsd": 1,
     "inRange": true,
     "Lraw": 72812216051.04033,
     "feeGrowthA": "1589639091028552810",
-    "feeGrowthB": "2626293275777646225",
+    "feeGrowthB": "2626420448152104677",
     "feeGrowthFart": "1589639091028552810",
-    "feeGrowthSol": "2626293275777646225",
+    "feeGrowthSol": "2626420448152104677",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000382214318638698,
-    "poolTvlUsd": 578917.288100374,
+    "poolFeePerDay": 0.000380719798946975,
+    "poolTvlUsd": 582302.478319854,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -114,18 +114,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 5033.766943721704
+      "equityUsd": 5011.6715158683355
     }
   ],
   "stats": {
-    "ticks": 152,
-    "inRangeTicks": 113,
+    "ticks": 153,
+    "inRangeTicks": 114,
     "aboveTicks": 0,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 152
+    "tickCount": 153
   }
 }
