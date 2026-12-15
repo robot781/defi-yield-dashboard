@@ -341,6 +341,14 @@
     var now = opts.now === null || opts.now === undefined ? Date.now() : opts.now;
     var forceMock = !!opts.forceMock;
     var state = clone(base);
+    // Read-time bridge for states exported before cross-margin: fold any
+    // reserveUsd into marginUsd so no idle buffer is ever shown. The next
+    // engine tick writes the same shape.
+    if (state.engine && state.config && Number(state.config.reserveUsd) > 0) {
+      state.config.marginUsd = state.config.marginUsd + state.config.reserveUsd;
+      state.config.reserveUsd = 0;
+      if (state.engine.reserveUsd !== undefined) state.engine.reserveUsd = 0;
+    }
     var snapshot = forceMock ? null : live;
     var errors = [];
     var warnings = [];
@@ -520,20 +528,34 @@
 
     // Maintenance margin follows the Hyperliquid market, not a fixed 1/6:
     // mm = 0.5 / maxLeverage from the meta universe. Use the live max leverage
-    // when the snapshot carries it so liquidation and cover never wait for the
-    // next engine tick.
+    // when the snapshot carries it; for an engine-backed book whose snapshot
+    // predates the max-leverage field, use the verified fallback constant
+    // (10x for FARTCOIN) so liquidation and cover never wait for the next tick.
     var maxLevF = fields["market.hlFartMaxLeverage"];
-    if (isLiveish(maxLevF.status) && Number(maxLevF.value) > 0 && model && model.maintenanceMarginFor) {
-      var liveMm = model.maintenanceMarginFor(Number(maxLevF.value));
+    var maxLevVal = Number(maxLevF.value);
+    if (Number.isFinite(maxLevVal) && maxLevVal > 0 && model && model.maintenanceMarginFor &&
+        (isLiveish(maxLevF.status) || state.engine)) {
+      var liveMm = model.maintenanceMarginFor(maxLevVal);
       if (liveMm !== null) {
         state.config.mm = liveMm;
-        derive("position.mm", liveMm, [maxLevF], {
-          source: "Hyperliquid metaAndAssetCtxs",
-          note: "Per-coin maintenance margin 0.5 / max leverage (" + Number(maxLevF.value) + "x market).",
-          label: "Maintenance margin",
-          group: GROUPS.POSITION,
-          kind: "pct"
-        });
+        if (isLiveish(maxLevF.status)) {
+          derive("position.mm", liveMm, [maxLevF], {
+            source: "Hyperliquid metaAndAssetCtxs",
+            note: "Per-coin maintenance margin 0.5 / max leverage (" + maxLevVal + "x market).",
+            label: "Maintenance margin",
+            group: GROUPS.POSITION,
+            kind: "pct"
+          });
+        } else {
+          put("position.mm", liveMm, {
+            status: "mock",
+            source: null,
+            note: "Fallback Hyperliquid max leverage " + maxLevVal + "x; the live snapshot has no max-leverage field yet.",
+            label: "Maintenance margin",
+            group: GROUPS.POSITION,
+            kind: "pct"
+          });
+        }
       }
     }
 

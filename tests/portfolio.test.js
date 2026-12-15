@@ -270,24 +270,30 @@ ok("live max leverage overlays per-coin maintenance margin and liquidation on no
       "market.hlUselessMaxLeverage": { value: 3, status: "live", source: "Hyperliquid metaAndAssetCtxs", fetchedAt: fetched, maxAgeMs: 60000 }
     }
   };
-  const trumpEntry = Object.assign({}, portfolio.portfolio.coins[1], {
-    marketFields: Object.assign({}, portfolio.portfolio.coins[1].marketFields, { hlMaxLeverage: "market.hlTrumpMaxLeverage" })
-  });
-  const uselessEntry = Object.assign({}, portfolio.portfolio.coins[2], {
-    marketFields: Object.assign({}, portfolio.portfolio.coins[2].marketFields, { hlMaxLeverage: "market.hlUselessMaxLeverage" })
-  });
-  // Start both on the old shared 1/6 maintenance margin.
+  const trumpEntry = Object.assign({}, portfolio.portfolio.coins[1]);
+  const uselessEntry = Object.assign({}, portfolio.portfolio.coins[2]);
+  // Committed pre-split shape: shared 1/6 mm, idle reserve, no hlMaxLeverage key in marketFields.
+  trumpEntry.marketFields = Object.assign({}, trumpEntry.marketFields);
+  uselessEntry.marketFields = Object.assign({}, uselessEntry.marketFields);
+  delete trumpEntry.marketFields.hlMaxLeverage;
+  delete uselessEntry.marketFields.hlMaxLeverage;
   trumpEntry.state = JSON.parse(JSON.stringify(trumpEntry.state));
   uselessEntry.state = JSON.parse(JSON.stringify(uselessEntry.state));
   trumpEntry.state.config.mm = 1 / 6;
   uselessEntry.state.config.mm = 1 / 6;
+  const oldMargin = trumpEntry.state.config.marginUsd;
+  const oldReserve = trumpEntry.state.config.reserveUsd;
+  assert.ok(oldReserve > 0, "fixture should carry the old idle reserve");
   const trumpSt = Port.stateWithLiveMarks(trumpEntry, live, { now });
   const uselessSt = Port.stateWithLiveMarks(uselessEntry, live, { now });
   near(trumpSt.config.mm, 0.05, 1e-12, "TRUMP 10x -> 5%");
   near(uselessSt.config.mm, 1 / 6, 1e-12, "USELESS 3x -> 16.7%");
+  assert.strictEqual(trumpSt.config.reserveUsd, 0, "legacy reserve folds into cross margin");
+  near(trumpSt.config.marginUsd, oldMargin + oldReserve, 0.02);
   const trumpSnap = P.snapshot(trumpSt);
   const exp = trumpSt.config.entryHlFartUsd * (1 + trumpSt.config.marginUsd / trumpSt.config.shortNotionalUsd) / (1 + 0.05);
   near(trumpSnap.short.liqPrice, exp, 1e-6);
+  assert.ok(trumpSnap.short.liqPrice > trumpSnap.config.entryHlFartUsd * (1 + oldMargin / trumpSt.config.shortNotionalUsd) / (1 + 1 / 6), "new cross-margin + 5% mm must push liquidation further out");
 });
 
 console.log("\n" + n + " portfolio checks passed");
