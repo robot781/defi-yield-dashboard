@@ -89,9 +89,9 @@
     top.innerHTML =
       '<header class="masthead">' +
         '<div class="wrap masthead-inner">' +
-          '<a class="brand" href="index.html" aria-label="Yield Desk home">' +
-            '<span class="brand-mark" aria-hidden="true">YD</span>' +
-            '<span class="brand-name">YIELD DESK</span>' +
+          '<a class="brand" href="index.html" aria-label="DeltaZero home">' +
+            '<img class="brand-mark" src="assets/brand/deltazero-icon.png" alt="" width="26" height="26">' +
+            '<span class="brand-name">DeltaZero</span>' +
             '<span class="brand-sub">YIELD MANAGER</span>' +
           "</a>" +
           '<nav class="mast-nav" aria-label="Primary">' + nav + "</nav>" +

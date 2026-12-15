@@ -1,4 +1,6 @@
-# Yield Desk
+<img src="assets/brand/deltazero-a-gold.png" alt="DeltaZero logo" width="220">
+
+# DeltaZero
 
 A paper yield manager for DeFi strategies. One strategy today: the FART/SOL
 concentrated LP on Orca, hedged with a Hyperliquid FART short.

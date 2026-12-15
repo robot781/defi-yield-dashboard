@@ -81,7 +81,8 @@ for (const [page, needles] of Object.entries(pages)) {
   });
 
   ok(page + " injects the shared shell around the page", () => {
-    assert.ok(dom.includes("YIELD DESK"), page + " missing masthead");
+    assert.ok(dom.includes("DeltaZero"), page + " missing masthead brand");
+    assert.ok(dom.includes('src="assets/brand/deltazero-icon.png"'), page + " missing masthead icon");
     const scannerBadge = /PUBLIC SNAPSHOT|STALE SNAPSHOT|OLD SNAPSHOT|NO SNAPSHOT/.test(dom);
     assert.ok(dom.includes("PAPER / MOCK") || (page === "scanner.html" && scannerBadge),
       page + " missing status badge");

@@ -30,6 +30,25 @@ ok("every page has a viewport meta and a title", () => {
   for (const p of Object.keys(pages)) {
     assert.ok(/<meta name="viewport"/.test(html[p]), p + " viewport");
     assert.ok(/<title>[^<]+<\/title>/.test(html[p]), p + " title");
+    assert.ok(/<title>[^<]*DeltaZero[^<]*<\/title>/.test(html[p]), p + " title missing DeltaZero");
+  }
+});
+
+ok("every page carries the DeltaZero brand assets", () => {
+  for (const p of Object.keys(pages)) {
+    assert.ok(html[p].includes('rel="icon"'), p + " has no favicon link");
+    assert.ok(html[p].includes("assets/brand/deltazero-icon.svg"), p + " missing SVG favicon");
+    assert.ok(html[p].includes("assets/brand/favicon-32.png"), p + " missing 32px favicon");
+    assert.ok(html[p].includes("assets/brand/favicon-64.png"), p + " missing 64px favicon");
+  }
+  const ui = read("js/ui.js");
+  assert.ok(ui.includes("assets/brand/deltazero-icon.png"), "masthead icon missing");
+  assert.ok(ui.includes("DeltaZero"), "masthead brand name missing");
+  const readme = read("README.md");
+  assert.ok(readme.includes("assets/brand/deltazero-a-gold.png"), "README logo missing");
+  assert.ok(/^# DeltaZero$/m.test(readme), "README title missing");
+  for (const f of ["deltazero-a-gold.png", "deltazero-icon.png", "deltazero-icon.svg", "favicon-32.png", "favicon-64.png", "make_logo.py", "make_favicons.py"]) {
+    assert.ok(fs.existsSync(path.join(root, "assets/brand", f)), "assets/brand/" + f + " missing");
   }
 });
 
