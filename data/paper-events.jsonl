@@ -4,3 +4,4 @@
 {"at":"2026-12-14T21:25:09.627Z","type":"below_start","ratio":0.0009882}
 {"at":"2026-12-15T00:25:09.524Z","type":"recentre","ratio":0.000978,"costUsd":1.9791803685564928,"swapCostUsd":1.9770656245692082,"poolUsdBefore":3134.2981711313732,"poolUsdAfter":3132.3189907628166,"shortNotionalBefore":3321.2664483135086,"shortNotionalAfter":3124.839904997602,"reason":"Below range 3h","sampleStatus":"live"}
 {"at":"2026-12-15T11:28:46.021Z","type":"gap","elapsedMinutes":142.93858333333333,"note":"Fees were not invented across the gap; below-range time is capped at one tick."}
+{"at":"2026-12-15T13:09:38.175Z","type":"risk_params_updated","coin":"fart-sol","mmBefore":0.16666666666666666,"mmAfter":0.05,"maxLeverageBefore":null,"maxLeverageAfter":10,"note":"Per-coin maintenance margin from Hyperliquid max leverage applies immediately; the open position size is unchanged."}

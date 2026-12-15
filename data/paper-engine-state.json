@@ -2,11 +2,11 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-15T12:59:41.635Z",
+  "updatedAt": "2026-12-15T13:09:38.175Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
-    "mm": 0.16666666666666666,
+    "mm": 0.05,
     "below": 0.02,
     "above": 0.08,
     "recentreHours": 3,
@@ -16,7 +16,8 @@
     "fundingApr": 0,
     "tickMinutes": 10,
     "capitalUsd": 5000,
-    "poolUsd": 3333.333333333333
+    "poolUsd": 3333.333333333333,
+    "maxLeverage": 10
   },
   "reserveUsd": 555.5555555555559,
   "position": {
@@ -37,7 +38,7 @@
     "entrySolQty": 11.833849046452006
   },
   "accruals": {
-    "feesEarnedUsd": 15.91065790010167,
+    "feesEarnedUsd": 16.43543098985722,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 1.9791803685564928,
     "realisedPnlUsd": 2.079588128442765,
@@ -70,23 +71,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797339581635,
-    "at": "2026-12-15T12:59:41.635Z",
-    "ratio": 0.001013,
-    "fartUsd": 0.05716,
-    "solUsd": 56.42645607107601,
-    "hlFartUsd": 0.05686,
-    "poolFartUsd": 0.05716,
-    "poolSolUsd": 56.42645607107601,
+    "ts": 1797340178175,
+    "at": "2026-12-15T13:09:38.175Z",
+    "ratio": 0.001008,
+    "fartUsd": 0.05669,
+    "solUsd": 56.24007936507936,
+    "hlFartUsd": 0.05674,
+    "poolFartUsd": 0.05669,
+    "poolSolUsd": 56.24007936507936,
     "inRange": true,
     "Lraw": 1190607614841.2024,
-    "feeGrowthA": "4645011827415271209",
-    "feeGrowthB": "1922699745576965249",
-    "feeGrowthFart": "1922699745576965249",
-    "feeGrowthSol": "4645011827415271209",
+    "feeGrowthA": "4645091852683527709",
+    "feeGrowthB": "1922763777559230316",
+    "feeGrowthFart": "1922763777559230316",
+    "feeGrowthSol": "4645091852683527709",
     "poolLiquidity": 5148245070571,
-    "poolFeePerDay": 0.000279637010097269,
-    "poolTvlUsd": 408522.87009042536,
+    "poolFeePerDay": 0.000283194592322329,
+    "poolTvlUsd": 406267.7306646831,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -97,18 +98,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 4980.997167165388
+      "equityUsd": 4970.419182510009
     }
   ],
   "stats": {
-    "ticks": 136,
-    "inRangeTicks": 113,
+    "ticks": 137,
+    "inRangeTicks": 114,
     "aboveTicks": 0,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 136
+    "tickCount": 137
   }
 }

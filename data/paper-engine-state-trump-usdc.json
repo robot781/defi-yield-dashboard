@@ -2,11 +2,11 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-15T12:59:41.730Z",
+  "updatedAt": "2026-12-15T13:09:38.277Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
-    "mm": 0.16666666666666666,
+    "mm": 0.05,
     "below": 0.02,
     "above": 0.08,
     "recentreHours": 3,
@@ -16,7 +16,8 @@
     "fundingApr": 0,
     "tickMinutes": 10,
     "capitalUsd": 5000,
-    "poolUsd": 3333.333333333333
+    "poolUsd": 3333.333333333333,
+    "maxLeverage": 10
   },
   "reserveUsd": 555.5555555555559,
   "position": {
@@ -37,7 +38,7 @@
     "entrySolQty": 624.2212314179158
   },
   "accruals": {
-    "feesEarnedUsd": 50.3641552705543,
+    "feesEarnedUsd": 51.14685180010833,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 3.8567504710341596,
     "realisedPnlUsd": 17.820750228711773,
@@ -86,23 +87,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797339581730,
-    "at": "2026-12-15T12:59:41.730Z",
-    "ratio": 0.7536,
-    "fartUsd": 0.7536,
+    "ts": 1797340178277,
+    "at": "2026-12-15T13:09:38.277Z",
+    "ratio": 0.7395,
+    "fartUsd": 0.7395,
     "solUsd": 1,
-    "hlFartUsd": 0.74866,
-    "poolFartUsd": 0.7536,
+    "hlFartUsd": 0.74085,
+    "poolFartUsd": 0.7395,
     "poolSolUsd": 1,
     "inRange": true,
     "Lraw": 72812216051.04033,
-    "feeGrowthA": "1588524681062170205",
-    "feeGrowthB": "2625590321426601753",
-    "feeGrowthFart": "1588524681062170205",
-    "feeGrowthSol": "2625590321426601753",
+    "feeGrowthA": "1588789159396442546",
+    "feeGrowthB": "2625593033382504856",
+    "feeGrowthFart": "1588789159396442546",
+    "feeGrowthSol": "2625593033382504856",
     "poolLiquidity": 339726258715,
-    "poolFeePerDay": 0.000463715738846714,
-    "poolTvlUsd": 581376.8230207231,
+    "poolFeePerDay": 0.000464839016740518,
+    "poolTvlUsd": 576444.3042725023,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -113,18 +114,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 5033.313825720254
+      "equityUsd": 5035.888951110072
     }
   ],
   "stats": {
-    "ticks": 136,
-    "inRangeTicks": 97,
+    "ticks": 137,
+    "inRangeTicks": 98,
     "aboveTicks": 0,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 136
+    "tickCount": 137
   }
 }
