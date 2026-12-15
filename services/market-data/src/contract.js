@@ -17,6 +17,7 @@ const LIVE_PATHS = [
   "market.poolFeeTier",
   "market.poolFeePerDay",
   "market.hlFartUsd",
+  "market.hlFartMaxLeverage",
   "market.hlSolUsd",
   "market.hlFundingHourly",
   "market.fundingAprCurrent",
@@ -27,12 +28,14 @@ const LIVE_PATHS = [
   "market.trumpUsd",
   "market.usdcUsd",
   "market.hlTrumpUsd",
+  "market.hlTrumpMaxLeverage",
   "market.hlTrumpFundingHourly",
   "market.trumpFundingAprCurrent",
   "market.trumpFundingApr7d",
   "market.uselessUsd",
   "market.uselessSolUsd",
   "market.hlUselessUsd",
+  "market.hlUselessMaxLeverage",
   "market.hlUselessFundingHourly",
   "market.uselessFundingAprCurrent",
   "market.uselessFundingApr7d"
@@ -41,6 +44,7 @@ const LIVE_PATHS = [
 const AFFECTS = {
   "hyperliquid.meta": [
     "market.hlFartUsd",
+    "market.hlFartMaxLeverage",
     "market.hlSolUsd",
     "market.hlFundingHourly",
     "market.fundingAprCurrent"

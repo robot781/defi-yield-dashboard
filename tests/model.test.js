@@ -158,6 +158,14 @@ ok("a +22.5% hour needs a 28.6% margin ratio, so max leverage is 3.49x", () => {
   assert.ok(M.maxLeverageForMove(0.225, P.mm) < 4, "a 4x short does not survive the observed hour");
 });
 
+ok("maintenance margin helper follows Hyperliquid 0.5 / maxLeverage per market", () => {
+  near(M.maintenanceMarginFor(10), 0.05, 1e-12);
+  near(M.maintenanceMarginFor(3), 1 / 6, 1e-12);
+  near(M.maintenanceMarginFor(40), 0.0125, 1e-12);
+  assert.strictEqual(M.maintenanceMarginFor(0), null);
+  assert.strictEqual(M.maintenanceMarginFor("x"), null);
+});
+
 ok("allocation reproduces the paper config: $10k LP, $10k short, $3,333 margin", () => {
   const a = M.allocation(baseCfg());
   near(a.entryFartLegUsd, 7897.39, 0.5);

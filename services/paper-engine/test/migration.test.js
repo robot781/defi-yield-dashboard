@@ -125,6 +125,11 @@ try {
     near(paper.portfolio.coins[1].state.config.capitalUsd, 5000, 1e-9);
     near(paper.portfolio.coins[1].state.config.poolUsd, 3333.3333333333335, 0.01);
     near(paper.portfolio.coins[2].state.config.capitalUsd, 5000, 1e-9);
+    near(paper.portfolio.coins[1].state.config.mm, 0.05, 1e-12);
+    near(paper.portfolio.coins[2].state.config.mm, 1 / 6, 1e-12);
+    near(paper.portfolio.coins[1].state.config.reserveUsd, 0, 1e-9);
+    near(paper.portfolio.coins[1].state.config.marginUsd,
+      paper.portfolio.coins[1].state.config.poolUsd / 3 + 5000 / 9, 0.02);
     assert.ok(fs.existsSync(path.join(tmp, "engine-trump-usdc.json")));
     assert.ok(fs.existsSync(path.join(tmp, "engine-useless-sol.json")));
   });
@@ -146,8 +151,10 @@ try {
     near(st.params.capitalUsd, 15000, 1e-9);
     near(st.position.poolUsd, 10000, 1e-9);
     assert.ok(st.pendingResize && st.pendingResize.params);
+    near(st.params.mm, 1 / 6, 1e-12, "legacy mm stays until the re-centre");
     near(st.pendingResize.params.capitalUsd, 5000, 1e-9);
     near(st.pendingResize.params.poolUsd, 3333.3333333333335, 0.01);
+    near(st.pendingResize.params.mm, 0.05, 1e-12, "FARTCOIN 10x -> 5% maintenance");
     const events = fs.readFileSync(eventsFile, "utf8").trim().split(/\r?\n/).map((l) => JSON.parse(l));
     assert.ok(events.some((e) => e.type === "resize_scheduled"));
   });
@@ -208,6 +215,7 @@ try {
     near(st.params.capitalUsd, 5000, 1e-9);
     near(st.position.poolUsd, 3333.3333333333335, 0.01);
     near(st.position.marginUsd, 3333.3333333333335 / 3, 0.01);
+    near(st.params.mm, 0.05, 1e-12, "per-coin mm migrates at the re-centre");
     const postEq = E.equityOf(st, belowSample(t0 + 3 * HOUR)).equityUsd;
     const postNet = postEq - 5000 - st.accruals.injectedUsd;
     near(postNet, preNet - st.recentres[0].costUsd, 0.02, "net PnL survives the capital withdrawal");

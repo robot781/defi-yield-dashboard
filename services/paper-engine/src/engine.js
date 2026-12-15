@@ -54,8 +54,12 @@ function day(ts) {
 
 /* Shared rules live in config.params (no capital); each coin supplies its
    own capitalUsd and gets poolUsd = capitalUsd * poolShare, keeping the
-   original 10,000 / 15,000 = 2/3 pool-to-capital ratio. */
-function coinParams(shared, coin) {
+   original 10,000 / 15,000 = 2/3 pool-to-capital ratio. Maintenance margin
+   is per coin: Hyperliquid's rule is 0.5 / maxLeverage (10x -> 0.05,
+   3x -> 1/6). maxLeverage comes from the market-data snapshot when present,
+   falling back to the per-coin constant in config.json (checked 2026-12-15
+   against POST https://api.hyperliquid.xyz/info {"type":"meta"}). */
+function coinParams(shared, coin, maxLeverage) {
   if (!coin || !isFiniteNumber(coin.capitalUsd) || coin.capitalUsd <= 0) {
     throw new Error("paper engine: coin.capitalUsd must be a positive finite number");
   }
@@ -65,6 +69,16 @@ function coinParams(shared, coin) {
     poolUsd: coin.capitalUsd * share
   });
   delete params.poolShare;
+  const maxLev = maxLeverage !== undefined && maxLeverage !== null && maxLeverage > 0
+    ? maxLeverage
+    : coin.maxLeverage;
+  if (maxLev !== undefined && maxLev !== null) {
+    if (!isFiniteNumber(maxLev) || maxLev <= 0) {
+      throw new Error("paper engine: coin.maxLeverage must be a positive finite number");
+    }
+    params.maxLeverage = maxLev;
+    params.mm = 0.5 / maxLev;
+  }
   return validateParams(params);
 }
 
@@ -269,21 +283,41 @@ function accrueFees(state, sample, prev, opts, elapsedHours, inRange) {
   return { feeUsd: 0, source: "no-fee-source" };
 }
 
+/* Cross margin like Hyperliquid: the reserveUsd cash sits behind the short
+   and counts toward equity for liquidation/top-ups. A top-up draws that cash
+   first and only injects outside money once it is used up. Replay sets
+   reserveAsMargin=false to keep parity with POOL/backtest_strategy.py, which
+   modelled an isolated margin bucket plus a separate idle reserve. */
+function reserveCountsAsMargin(state) {
+  return !state.params || state.params.reserveAsMargin !== false;
+}
+
 function topUpIfNeeded(state, sample, events, atIso) {
   const p = state.position;
   const high = sample.fartHigh === undefined || sample.fartHigh === null ? shortMark(sample) : sample.fartHigh;
   const worstPnl = -p.qtyFart * (high - p.shortEntryFartUsd);
-  const worstEquity = p.marginUsd + worstPnl;
+  const cashReserve = reserveCountsAsMargin(state) ? Math.max(0, state.reserveUsd || 0) : 0;
+  const worstEquity = p.marginUsd + cashReserve + worstPnl;
   const need = state.params.mm * p.qtyFart * high;
   if (worstEquity < need) {
     const add = need - worstEquity;
-    p.marginUsd += add;
-    p.injectedUsd += add;
-    state.accruals.injectedUsd += add;
+    const fromReserve = Math.min(cashReserve, add);
+    const injected = add - fromReserve;
+    if (fromReserve > 0) {
+      state.reserveUsd -= fromReserve;
+      p.marginUsd += fromReserve;
+    }
+    if (injected > 0) {
+      p.marginUsd += injected;
+      p.injectedUsd += injected;
+      state.accruals.injectedUsd += injected;
+    }
     events.push({
       at: atIso,
       type: "topup",
       amountUsd: add,
+      fromReserveUsd: fromReserve,
+      injectedUsd: injected,
       fartHighUsd: high,
       reason: "Short equity below maintenance at the worst price in the interval."
     });

@@ -1348,20 +1348,65 @@
     return wiz.coins[0] || null;
   }
 
+  // Hyperliquid max leverage per coin. Live values come from the market-data
+  // snapshot (POST /info {"type":"meta"}); these constants are the fallback,
+  // checked 2026-12-15: FARTCOIN 10, TRUMP 10, USELESS 3. Max leverage is
+  // capped at 3x for the builder (Jakub's limit), lower if HL allows less.
+  var WIZ_MAX_LEVERAGE = 3;
+  var WIZ_HL_MAX_LEVERAGE_FIELD = {
+    "fart-sol": "market.hlFartMaxLeverage",
+    "trump-usdc": "market.hlTrumpMaxLeverage",
+    "useless-sol": "market.hlUselessMaxLeverage"
+  };
+  var WIZ_HL_MAX_LEVERAGE_FALLBACK = {
+    "fart-sol": 10,
+    "trump-usdc": 10,
+    "useless-sol": 3
+  };
+
+  function coinHlMaxLeverage(coin) {
+    var path = coin ? WIZ_HL_MAX_LEVERAGE_FIELD[coin.id] : null;
+    var f = path ? field(path) : null;
+    var v = f && f.value !== null && f.value !== undefined ? Number(f.value) : NaN;
+    if (isFinite(v) && v > 0) return v;
+    var fb = coin ? WIZ_HL_MAX_LEVERAGE_FALLBACK[coin.id] : null;
+    return fb > 0 ? fb : 3;
+  }
+
+  function coinLeverageCap(coin) {
+    return Math.min(WIZ_MAX_LEVERAGE, coinHlMaxLeverage(coin));
+  }
+
+  function coinMaintenanceMargin(coin) {
+    var mm = YDModel.maintenanceMarginFor(coinHlMaxLeverage(coin));
+    return mm === null ? coin.state.config.mm : mm;
+  }
+
+  function splitLimits(coin) {
+    var cap = coinLeverageCap(coin);
+    var minHlSharePct = 100 / (1 + cap);
+    var maxHlSharePct = 75;
+    if (maxHlSharePct < minHlSharePct) maxHlSharePct = minHlSharePct;
+    return {
+      capLeverage: cap,
+      minHlSharePct: minHlSharePct,
+      maxHlSharePct: maxHlSharePct,
+      maxPoolSharePct: 100 - minHlSharePct,
+      minPoolSharePct: 100 - maxHlSharePct
+    };
+  }
+
   // Prepared defaults for each step come from the paper config of the coin.
   function defaultsForCoin(coin) {
     var ctr = YDPaper.controls(coin.state);
-    var c = coin.state.config;
-    var shortPct = c.poolUsd > 0 && isFinite(c.shortNotionalUsd) ? Math.round(c.shortNotionalUsd / c.poolUsd * 100) : 100;
-    if (!(shortPct > 0)) shortPct = 100;
     return {
       capitalUsd: Math.round(ctr.capitalUsd),
-      // Engine rules: two thirds of capital in the pool, 3x Hyperliquid
-      // short (margin = notional / 3). The live paper position drifts from
-      // these after top-ups and re-centres; a new strategy starts clean.
+      // Default split: two thirds of the money in the pool, one third on
+      // Hyperliquid (short = 100% of pool value, so 2x). The live paper
+      // position drifts from this after top-ups and re-centres; a new
+      // strategy starts clean.
       lpSharePct: 200 / 3,
-      leverage: 3,
-      shortPctPool: shortPct,
+      shortPctPool: 100,
       lowerWidthPct: ctr.lowerWidthPct,
       upperWidthPct: ctr.upperWidthPct,
       rule: ctr.rule === "price" ? "price" : "out",
@@ -1400,7 +1445,6 @@
     return {
       capitalUsd: w.capitalUsd,
       lpSharePct: w.lpSharePct,
-      leverage: w.leverage,
       lowerWidthPct: w.lowerWidthPct,
       upperWidthPct: w.upperWidthPct,
       rule: w.rule,
@@ -1411,24 +1455,53 @@
     };
   }
 
-  function wizardPreview() {
-    var coin = activeCoin();
-    if (!coin || !wiz.w) return null;
-    var w = wiz.w;
+  // Preview one split for a coin. The short is always 100% of the pool value
+  // and all Hyperliquid money backs it as cross margin, so leverage follows
+  // from the split (short / HL money). Maintenance margin is per coin from
+  // Hyperliquid max leverage (0.5 / maxLeverage).
+  function previewForCoin(coin, w) {
+    if (!coin || !w) return null;
+    var lim = splitLimits(coin);
+    var lpShare = Math.max(lim.minPoolSharePct, Math.min(lim.maxPoolSharePct, w.lpSharePct));
     var previewState = withEntryAtMarks(coin.state);
-    var overrides = wizardOverrides(w);
     var ctrDef = YDPaper.controls(coin.state);
-    // Convert the plain "short % of pool value" choice into the model's
-    // hedgeRatioPct (short notional / entry FART leg). Math untouched.
+    var poolUsd = w.capitalUsd * lpShare / 100;
+    var hlMoney = Math.max(w.capitalUsd - poolUsd, 0);
+    var shortPct = 100;
+    var notionalTarget = poolUsd * shortPct / 100;
+    var leverage = hlMoney > 0 ? notionalTarget / hlMoney : Infinity;
+    var overrides = wizardOverrides(Object.assign({}, w, { lpSharePct: lpShare, shortPctPool: shortPct }));
+    overrides.mm = coinMaintenanceMargin(coin);
+    overrides.leverage = leverage;
     overrides.hedgeRatioPct = ctrDef.hedgeRatioPct;
     var cfg0 = YDPaper.projectionConfig(previewState, overrides);
     var leg = entryFartLegUsd(cfg0);
     overrides.hedgeRatioPct = leg > 0
-      ? (cfg0.poolUsd * w.shortPctPool / 100) / leg * 100
+      ? notionalTarget / leg * 100
       : ctrDef.hedgeRatioPct;
     var cfg = YDPaper.projectionConfig(previewState, overrides);
     var p = YDModel.projection(cfg);
-    return { coin: coin, state: previewState, overrides: overrides, cfg: cfg, p: p };
+    return {
+      coin: coin,
+      state: previewState,
+      overrides: overrides,
+      cfg: cfg,
+      p: p,
+      capitalUsd: w.capitalUsd,
+      poolUsd: poolUsd,
+      hlMoneyUsd: hlMoney,
+      lpSharePct: lpShare,
+      hlSharePct: 100 - lpShare,
+      leverage: leverage,
+      mm: overrides.mm,
+      capLeverage: lim.capLeverage,
+      hlMaxLeverage: coinHlMaxLeverage(coin),
+      limits: lim
+    };
+  }
+
+  function wizardPreview() {
+    return previewForCoin(activeCoin(), wiz.w);
   }
 
   function wizAxisHtml(coin, cfg) {
@@ -1463,23 +1536,26 @@
     return e && e.lastTickAt ? e.lastTickAt.slice(0, 16).replace("T", " ") + " UTC" : (st.marks.asOf || "mock");
   }
 
-  function splitHtml(preview) {
-    var cfg = preview.cfg;
-    var p = preview.p;
-    var reserve = p.allocation.reserveUsd;
-    if (p.allocation.overBudget) {
-      return "Pool " + usd(cfg.poolUsd) + " · Margin " + usd(p.allocation.marginUsd) +
-        ' · <span class="red">over budget by ' + usd(-reserve) + "</span>";
-    }
-    return "Pool " + usd(cfg.poolUsd) + " · Margin " + usd(p.allocation.marginUsd) +
-      " · Buffer " + usd(reserve);
+  function liqMoveText(preview) {
+    var move = preview.p.liq.moveFromNow;
+    if (move === null || !isFinite(move)) return "n/a";
+    return (move >= 0 ? "+" : "") + (move * 100).toFixed(1) + "%";
+  }
+
+  function splitStatsHtml(preview) {
+    var netPct = preview.p.netPct * 100;
+    return '<div class="wiz-split-stats">' +
+      '<div class="wiz-split-stat tone-teal"><span class="label">Pool</span><b id="w-split-pool">' + usd(preview.poolUsd) + '</b><small>earns fees</small></div>' +
+      '<div class="wiz-split-stat tone-violet"><span class="label">Hyperliquid</span><b id="w-split-hl">' + usd(preview.hlMoneyUsd) + '</b><small>backs the short</small></div>' +
+      '<div class="wiz-split-stat tone-amber"><span class="label">Liquidation</span><b id="w-split-liq">' + liqMoveText(preview) + '</b><small>price rise</small></div>' +
+      '<div class="wiz-split-stat tone-green"><span class="label">Est. yield</span><b id="w-split-yield">' + netPct.toFixed(1) + '<span class="unit">%</span><span class="per">/yr</span></b><small>model</small></div>' +
+      "</div>";
   }
 
   function hedgeReadout(preview) {
-    var w = wiz.w;
     var p = preview.p;
-    return "Short " + usd(p.allocation.notionalUsd) + " · Margin " + usd(p.allocation.marginUsd) +
-      " at " + w.leverage.toFixed(2) + "x";
+    return "Short " + usd(p.allocation.notionalUsd) + " · HL money " + usd(preview.hlMoneyUsd) +
+      " · " + preview.leverage.toFixed(2) + "x";
   }
 
   function liqSentence(preview) {
@@ -1584,22 +1660,52 @@
       wizFootHtml(null);
   }
 
+  var SPLIT_PRESETS = [
+    { id: "75-25", lpSharePct: 75, tone: "teal", label: "Pool heavy" },
+    { id: "3333-1667", lpSharePct: 200 / 3, tone: "amber", label: "Default" },
+    { id: "50-50", lpSharePct: 50, tone: "violet", label: "Even split" }
+  ];
+
+  function splitPresetsHtml(coin, w) {
+    var current = previewForCoin(coin, w);
+    return SPLIT_PRESETS.map(function (preset) {
+      var pw = Object.assign({}, w, { lpSharePct: preset.lpSharePct });
+      var pv = previewForCoin(coin, pw);
+      var on = !!current && Math.abs(current.lpSharePct - preset.lpSharePct) < 0.05;
+      var net = pv.p.netPct * 100;
+      return '<button type="button" class="wiz-option wiz-split-card tone-' + preset.tone + (on ? " is-selected" : "") +
+        '" data-split-preset="' + preset.id + '" aria-pressed="' + (on ? "true" : "false") + '">' +
+        '<span class="wiz-split-amounts"><span class="wiz-opt-value">' + usd(pv.poolUsd) + '</span><span class="wiz-split-slash">/</span><span class="wiz-opt-value">' + usd(pv.hlMoneyUsd) + "</span></span>" +
+        '<span class="wiz-opt-label">Pool / Hyperliquid' + (preset.id === "3333-1667" ? " · Default" : "") + "</span>" +
+        '<span class="wiz-split-mini">Liq ' + liqMoveText(pv) + " · " + (net >= 0 ? "+" : "") + net.toFixed(1) + "%/yr</span>" +
+      "</button>";
+    }).join("");
+  }
+
   function stepAmountHtml(preview) {
     var w = wiz.w;
-    var chips = [1000, 5000, 10000].map(function (v) {
+    var lim = preview.limits;
+    var amountChips = [1000, 5000, 10000].map(function (v) {
       return '<button type="button" class="wiz-chip' + (w.capitalUsd === v ? " is-selected" : "") + '" data-amount-preset="' + v +
         '" aria-pressed="' + (w.capitalUsd === v ? "true" : "false") + '">' + usd(v) + "</button>";
     }).join("");
-    return wizIntroHtml(WIZ_STEPS[1].title, "Play money for the test.",
-      "Nothing real is spent. Most of the money goes into the pool, part backs the short, and a small cash buffer stays aside. $5,000 is the default size of every coin in the paper book.") +
+    return wizIntroHtml(WIZ_STEPS[1].title, "Split it between the pool and Hyperliquid.",
+      "Nothing real is spent. The short is always 100% of the pool value, and all the Hyperliquid money backs it as cross margin. Leverage is short / Hyperliquid money, capped at " + lim.capLeverage.toFixed(0) + "x, so at least " + lim.minHlSharePct.toFixed(0) + "% goes to Hyperliquid. More in the pool earns more fees and liquidates sooner; more on Hyperliquid is safer and earns less.") +
       '<div class="wiz-choice">' +
-        '<div class="wiz-big-row"><span class="label">Paper amount</span><span class="wiz-big" id="w-amount-big">' + usd(w.capitalUsd) + "</span></div>" +
-        '<input type="range" id="w-amount" min="1000" max="50000" step="500" value="' + w.capitalUsd + '">' +
-        '<div class="wiz-chips">' + chips + "</div>" +
-        '<p class="wiz-out" id="w-amount-split">' + splitHtml(preview) + "</p>" +
+        '<div class="wiz-big-row"><span class="label">Total to split</span><span class="wiz-big" id="w-amount-big">' + usd(w.capitalUsd) + "</span></div>" +
+        '<div class="wiz-split-presets" id="w-split-presets" role="group" aria-label="Split presets">' + splitPresetsHtml(preview.coin, w) + "</div>" +
+        '<div id="w-split-stats">' + splitStatsHtml(preview) + "</div>" +
+        '<div class="wiz-adv-row wiz-split-slider">' +
+          '<div class="wiz-field-head"><label for="w-hl-share">Hyperliquid share</label><output id="w-hl-share-out" for="w-hl-share">' + preview.hlSharePct.toFixed(1) + "% · " + usd(preview.hlMoneyUsd) + "</output></div>" +
+          '<input type="range" id="w-hl-share" min="' + lim.minHlSharePct + '" max="' + lim.maxHlSharePct + '" step="any" value="' + Number(preview.hlSharePct.toFixed(1)) + '">' +
+          '<p class="wiz-hint">Minimum ' + lim.minHlSharePct.toFixed(0) + "% on Hyperliquid keeps leverage at " + lim.capLeverage.toFixed(0) + "x or less.</p>" +
+        "</div>" +
         wizWarnHtml(preview) +
       "</div>" +
-      advHtml(sliderBlock("w-lp-share", "Share of the money in the pool", "w-lp-share-out", w.lpSharePct.toFixed(1) + "%", 20, 90, 0.1, w.lpSharePct, "The rest pays for the short margin first; whatever is left stays as cash buffer.")) +
+      advHtml(
+        sliderBlock("w-amount", "Total paper amount", "w-amount-out", usd(w.capitalUsd), 1000, 50000, 500, w.capitalUsd, "Paper money for the test. Quick splits scale with the total.") +
+        '<div class="wiz-chips">' + amountChips + "</div>"
+      ) +
       wizFootHtml(preview);
   }
 
@@ -1647,22 +1753,14 @@
   }
 
   function stepHedgeHtml(preview) {
-    var w = wiz.w;
-    var chips = [50, 100, 150].map(function (v) {
-      return '<button type="button" class="wiz-chip' + (w.shortPctPool === v ? " is-selected" : "") + '" data-hedge-preset="' + v +
-        '" aria-pressed="' + (w.shortPctPool === v ? "true" : "false") + '">' + v + "%</button>";
-    }).join("");
-    return wizIntroHtml(WIZ_STEPS[3].title, "Defaults to the whole pool at 3x.",
-      "A short profits when the coin falls and loses when it rises. Shorting the same value as the pool offsets the pool's losses if the coin drops. 3x is the paper rule: the short ties up one third of its value as margin, which sets the liquidation price. Liquidation means the short is closed automatically when its losses use up the margin; higher leverage uses less cash but liquidates sooner.") +
+    return wizIntroHtml(WIZ_STEPS[3].title, "Always 100% of the pool value.",
+      "A short profits when the coin falls and loses when it rises. Shorting the same value as the pool offsets the pool's losses if the coin drops, so the short is always 100% of the pool value. All the Hyperliquid money backs it as cross margin: leverage is short / Hyperliquid money, capped at " + preview.capLeverage.toFixed(0) + "x, and it comes from your split. Liquidation means the short is closed automatically when losses use up the margin. Maintenance margin is 0.5 / Hyperliquid max leverage: " + (preview.mm * 100).toFixed(1) + "% for " + preview.coin.symbol + " (" + preview.hlMaxLeverage.toFixed(0) + "x market).") +
       '<div class="wiz-choice">' +
-        '<div class="wiz-big-row"><span class="label">Short size</span><span class="wiz-big" id="w-hedge-big">' + w.shortPctPool + "%</span></div>" +
-        '<input type="range" id="w-hedge" min="25" max="200" step="5" value="' + w.shortPctPool + '">' +
-        '<div class="wiz-chips">' + chips + "</div>" +
+        '<div class="wiz-big-row"><span class="label">Short size / of pool value</span><span class="wiz-big" id="w-hedge-big">100%</span></div>' +
         '<p class="wiz-out" id="w-hedge-out">' + hedgeReadout(preview) + "</p>" +
         '<p class="wiz-liq" id="w-hedge-liq">' + esc(liqSentence(preview)) + "</p>" +
         wizWarnHtml(preview) +
       "</div>" +
-      advHtml(sliderBlock("w-lev", "Leverage", "w-lev-out", w.leverage.toFixed(2) + "x", 1, 10, 0.05, w.leverage, "Higher leverage uses less cash as margin but liquidates sooner.")) +
       wizFootHtml(preview);
   }
 
@@ -1711,16 +1809,17 @@
     var pumpValue = usd(s50.pnl, { sign: true });
     var chipItems = [
       { cls: "tone-blue", text: coin.symbol + " / " + coin.quote },
-      { cls: "", text: usd(w.capitalUsd) },
+      { cls: "", text: usd(w.capitalUsd) + " total" },
+      { cls: "tone-teal", text: "Pool " + usd(preview.poolUsd) + " · HL " + usd(preview.hlMoneyUsd) },
+      { cls: "tone-violet", text: "Short 100% · " + preview.leverage.toFixed(2) + "x" },
       { cls: "tone-teal", text: "Range -" + w.lowerWidthPct.toFixed(1) + "% / +" + w.upperWidthPct.toFixed(1) + "%" },
-      { cls: "tone-violet", text: "Short " + w.shortPctPool + "% · " + w.leverage.toFixed(2) + "x" },
       { cls: "tone-amber", text: ruleSummary(w) }
     ];
     var chips = chipItems.map(function (c) {
       return '<span class="wiz-sum-chip' + (c.cls ? " " + c.cls : "") + '">' + esc(c.text) + "</span>";
     }).join("");
     return wizIntroHtml(WIZ_STEPS[5].title, "Check the numbers, then start.",
-      "The yearly yield is a model estimate after pool fees, impermanent loss (the pool's loss when price moves), range-move costs, short costs, funding and slippage. The liquidation and +50% numbers are instant moves from today's price, before fees and funding. Starting only changes this browser's paper position.") +
+      "The yearly yield is a model estimate after pool fees, impermanent loss (the pool's loss when price moves), range-move costs, short costs, funding and slippage. It follows from the split: more in the pool earns more fees and moves the liquidation price closer. The liquidation and +50% numbers are instant moves from today's price, before fees and funding. Starting only changes this browser's paper position.") +
       '<div class="wiz-results">' +
         '<div class="wiz-result tone-green">' +
           '<div class="wiz-result-value">' + netPctNum.toFixed(1) + '<span class="unit">%</span><span class="per">/yr</span></div>' +
@@ -1801,8 +1900,14 @@
     var bad = preview.p.allocation.overBudget;
     if (stepKey === "amount") {
       setWizText("w-amount-big", usd(w.capitalUsd));
-      setWizText("w-lp-share-out", w.lpSharePct.toFixed(1) + "%");
-      setWizHtml("w-amount-split", splitHtml(preview));
+      setWizText("w-amount-out", usd(w.capitalUsd));
+      setWizText("w-hl-share-out", preview.hlSharePct.toFixed(1) + "% · " + usd(preview.hlMoneyUsd));
+      setWizHtml("w-split-stats", splitStatsHtml(preview));
+      setWizHtml("w-split-presets", splitPresetsHtml(preview.coin, w));
+      var hlSlider = wizById("w-hl-share");
+      if (hlSlider) hlSlider.value = preview.hlSharePct.toFixed(1);
+      var amtSlider = wizById("w-amount");
+      if (amtSlider) amtSlider.value = w.capitalUsd;
       syncPresetButtons("data-amount-preset", function (b) { return Number(b.getAttribute("data-amount-preset")) === w.capitalUsd; });
     } else if (stepKey === "range") {
       setWizText("w-lower-out", "-" + w.lowerWidthPct.toFixed(1) + "%");
@@ -1811,11 +1916,9 @@
       var activeId = activeRangePresetId(w);
       syncPresetButtons("data-wiz-range", function (b) { return b.getAttribute("data-wiz-range") === activeId; });
     } else if (stepKey === "hedge") {
-      setWizText("w-hedge-big", w.shortPctPool + "%");
+      setWizText("w-hedge-big", "100%");
       setWizText("w-hedge-out", hedgeReadout(preview));
       setWizText("w-hedge-liq", liqSentence(preview));
-      setWizText("w-lev-out", w.leverage.toFixed(2) + "x");
-      syncPresetButtons("data-hedge-preset", function (b) { return Number(b.getAttribute("data-hedge-preset")) === w.shortPctPool; });
     } else if (stepKey === "rule") {
       var hrs = Math.round(w.confirmHours);
       setWizText("w-confirm-out", hrs + "h");
@@ -1877,6 +1980,7 @@
       hedgeCostBps: cfg.hedgeCostBps,
       hedgeFixedCostUsd: cfg.hedgeFixedCostUsd,
       targetMarginRatio: cfg.targetMarginRatio,
+      mm: cfg.mm,
       entryHlFartUsd: cfg.entryHlFartUsd,
       liveFunding: ctrDef.liveFunding,
       rule: cfg.rule,
@@ -1954,11 +2058,14 @@
       var v = parseFloat(t.value);
       if (!isFinite(v)) return;
       if (t.id === "w-amount") wiz.w.capitalUsd = v;
-      else if (t.id === "w-lp-share") wiz.w.lpSharePct = v;
+      else if (t.id === "w-hl-share") {
+        var lim = splitLimits(activeCoin());
+        var hl = Math.max(lim.minHlSharePct, Math.min(lim.maxHlSharePct, v));
+        wiz.w.lpSharePct = 100 - hl;
+        t.value = hl.toFixed(1);
+      }
       else if (t.id === "w-lower") wiz.w.lowerWidthPct = v;
       else if (t.id === "w-upper") wiz.w.upperWidthPct = v;
-      else if (t.id === "w-hedge") wiz.w.shortPctPool = v;
-      else if (t.id === "w-lev") wiz.w.leverage = v;
       else if (t.id === "w-confirm") wiz.w.confirmHours = v;
       else if (t.id === "w-out") wiz.w.outOfRangePct = v;
       else if (t.id === "w-trigger") wiz.w.priceTriggerPct = v;
@@ -2002,12 +2109,14 @@
         applyPreviewToStep();
         return;
       }
-      var hedgeBtn = t.closest("[data-hedge-preset]");
-      if (hedgeBtn) {
-        wiz.w.shortPctPool = Number(hedgeBtn.getAttribute("data-hedge-preset"));
-        var hslider = wizById("w-hedge");
-        if (hslider) hslider.value = wiz.w.shortPctPool;
-        applyPreviewToStep();
+      var splitBtn = t.closest("[data-split-preset]");
+      if (splitBtn) {
+        var splitId = splitBtn.getAttribute("data-split-preset");
+        var split = SPLIT_PRESETS.filter(function (p) { return p.id === splitId; })[0];
+        if (split) {
+          wiz.w.lpSharePct = split.lpSharePct;
+          applyPreviewToStep();
+        }
         return;
       }
       if (t.closest("#wiz-back")) {

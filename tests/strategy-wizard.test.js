@@ -274,43 +274,129 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       }
     });
 
-    // ---- Step 2: amount ----
+    // ---- Step 2: pool vs Hyperliquid split ----
     await click("#wiz-next");
     const amount = JSON.parse(await evalJs("JSON.stringify({" +
       "step: document.querySelector('.wiz-step').textContent," +
       "title: document.getElementById('wiz-title').textContent," +
-      "value: document.getElementById('w-amount').value," +
       "big: document.getElementById('w-amount-big').textContent," +
-      "split: document.getElementById('w-amount-split').textContent," +
-      "selectedChip: (document.querySelector('[data-amount-preset].is-selected') || {}).textContent || ''," +
+      "presets: Array.from(document.querySelectorAll('[data-split-preset]')).map(function (b) { return { id: b.getAttribute('data-split-preset'), text: b.textContent.replace(/\\s+/g, ' ').trim(), selected: b.classList.contains('is-selected') }; })," +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "liq: document.getElementById('w-split-liq').textContent," +
+      "yield: document.getElementById('w-split-yield').textContent.replace(/\\s+/g, '')," +
+      "sliderMin: document.getElementById('w-hl-share').min," +
+      "sliderMax: document.getElementById('w-hl-share').max," +
+      "sliderValue: document.getElementById('w-hl-share').value," +
+      "sliderOut: document.getElementById('w-hl-share-out').textContent," +
       "advOpen: document.querySelector('.wiz-adv').open," +
-      "back: !!document.getElementById('wiz-back')" +
+      "back: !!document.getElementById('wiz-back')," +
+      "wizardText: document.querySelector('.wiz').textContent," +
+      "levInput: !!document.getElementById('w-lev')" +
     "})"));
-    ok("step 2 shows the prepared paper amount with its default selected", () => {
+    ok("step 2 asks for the money split with 3750/1250, 3333/1667 default and 2500/2500", () => {
       assert.strictEqual(amount.step, "2 / 6");
       assert.strictEqual(amount.title, "How much?");
-      assert.strictEqual(amount.value, "5000");
       assert.strictEqual(amount.big, "$5,000");
-      assert.strictEqual(amount.selectedChip, "$5,000");
-      assert.ok(/Pool \$[0-9,]+ · Margin \$[0-9,]+ · Buffer \$[0-9,]+/.test(amount.split), amount.split);
+      assert.deepStrictEqual(amount.presets.map(p => p.id), ["75-25", "3333-1667", "50-50"]);
+      assert.ok(/\$3,750\s*\/\s*\$1,250/.test(amount.presets[0].text), amount.presets[0].text);
+      assert.ok(/\$3,333\s*\/\s*\$1,667/.test(amount.presets[1].text), amount.presets[1].text);
+      assert.ok(/\$2,500\s*\/\s*\$2,500/.test(amount.presets[2].text), amount.presets[2].text);
+      assert.strictEqual(amount.presets[1].selected, true, "3333/1667 default should be selected");
+      assert.strictEqual(amount.presets[0].selected, false);
+      assert.strictEqual(amount.pool, "$3,333");
+      assert.strictEqual(amount.hl, "$1,667");
+      assert.strictEqual(amount.liq, "+42.9%");
+      assert.ok(/^[-+]?[0-9.]+%\/yr$/.test(amount.yield), amount.yield);
+      assert.strictEqual(amount.sliderMin, "25");
+      assert.strictEqual(amount.sliderMax, "75");
+      assert.strictEqual(amount.sliderValue, "33.3");
+      assert.strictEqual(amount.sliderOut, "33.3% · $1,667");
       assert.strictEqual(amount.advOpen, false, "advanced should start collapsed");
       assert.strictEqual(amount.back, true);
+      assert.strictEqual(amount.levInput, false, "no leverage input in the wizard");
+      assert.ok(!/buffer|reserve/i.test(amount.wizardText), "wizard must not mention buffer or reserve: " + amount.wizardText);
     });
-    await click('[data-amount-preset="10000"]');
-    const amount2 = JSON.parse(await evalJs("JSON.stringify({ big: document.getElementById('w-amount-big').textContent, split: document.getElementById('w-amount-split').textContent })"));
-    ok("amount presets update the split preview", () => {
-      assert.strictEqual(amount2.big, "$10,000");
-      assert.ok(/\$9,[0-9]{3}/.test(amount2.split) || /\$6,6[0-9]{2}/.test(amount2.split), amount2.split);
+    await click('[data-split-preset="75-25"]');
+    const split1 = JSON.parse(await evalJs("JSON.stringify({" +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "liq: document.getElementById('w-split-liq').textContent," +
+      "yield: document.getElementById('w-split-yield').textContent.replace(/\\s+/g, '')," +
+      "sliderOut: document.getElementById('w-hl-share-out').textContent," +
+      "selected: (document.querySelector('[data-split-preset].is-selected') || {}).getAttribute('data-split-preset')" +
+    "})"));
+    ok("3750/1250 is 3x with +27.0% liquidation and a higher estimated yield", () => {
+      assert.strictEqual(split1.selected, "75-25");
+      assert.strictEqual(split1.pool, "$3,750");
+      assert.strictEqual(split1.hl, "$1,250");
+      assert.strictEqual(split1.liq, "+27.0%");
+      assert.strictEqual(split1.sliderOut, "25.0% · $1,250");
+      assert.ok(parseFloat(split1.yield) > parseFloat(amount.yield), "more pool should model more yield");
     });
-    await click('[data-amount-preset="5000"]');
+    await click('[data-split-preset="50-50"]');
+    const split2 = JSON.parse(await evalJs("JSON.stringify({" +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "liq: document.getElementById('w-split-liq').textContent," +
+      "yield: document.getElementById('w-split-yield').textContent.replace(/\\s+/g, '')," +
+      "sliderOut: document.getElementById('w-hl-share-out').textContent" +
+    "})"));
+    ok("2500/2500 is 1x with +90.5% liquidation and less yield", () => {
+      assert.strictEqual(split2.pool, "$2,500");
+      assert.strictEqual(split2.hl, "$2,500");
+      assert.strictEqual(split2.liq, "+90.5%");
+      assert.strictEqual(split2.sliderOut, "50.0% · $2,500");
+      assert.ok(parseFloat(split2.yield) < parseFloat(amount.yield), "less pool should model less yield");
+    });
+    await setRange("w-hl-share", 10);
+    const split3 = JSON.parse(await evalJs("JSON.stringify({" +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "liq: document.getElementById('w-split-liq').textContent," +
+      "value: document.getElementById('w-hl-share').value," +
+      "out: document.getElementById('w-hl-share-out').textContent," +
+      "warn: !!document.querySelector('#wiz-warn:not([hidden])')," +
+      "nextDisabled: document.getElementById('wiz-next').disabled" +
+    "})"));
+    ok("the free slider clamps at 25% Hyperliquid so leverage never passes 3x", () => {
+      assert.strictEqual(split3.value, "25");
+      assert.strictEqual(split3.pool, "$3,750");
+      assert.strictEqual(split3.hl, "$1,250");
+      assert.strictEqual(split3.liq, "+27.0%");
+      assert.strictEqual(split3.out, "25.0% · $1,250");
+      assert.strictEqual(split3.warn, false);
+      assert.strictEqual(split3.nextDisabled, false);
+    });
+    await setRange("w-hl-share", 40);
+    const split4 = JSON.parse(await evalJs("JSON.stringify({" +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "liq: document.getElementById('w-split-liq').textContent," +
+      "out: document.getElementById('w-hl-share-out').textContent" +
+    "})"));
+    ok("the free slider moves the split and updates all four big numbers", () => {
+      assert.strictEqual(split4.pool, "$3,000");
+      assert.strictEqual(split4.hl, "$2,000");
+      assert.strictEqual(split4.liq, "+58.7%");
+      assert.strictEqual(split4.out, "40.0% · $2,000");
+    });
     await evalJs("document.querySelector('.wiz-adv').open = true");
-    await setRange("w-lp-share", 50);
-    const amount3 = JSON.parse(await evalJs("JSON.stringify({ share: document.getElementById('w-lp-share-out').textContent, split: document.getElementById('w-amount-split').textContent })"));
-    ok("advanced pool share updates the split preview", () => {
-      assert.strictEqual(amount3.share, "50.0%");
-      assert.ok(/\$2,500/.test(amount3.split), amount3.split);
+    await click('[data-amount-preset="10000"]');
+    const amount2 = JSON.parse(await evalJs("JSON.stringify({" +
+      "big: document.getElementById('w-amount-big').textContent," +
+      "pool: document.getElementById('w-split-pool').textContent," +
+      "hl: document.getElementById('w-split-hl').textContent," +
+      "preset0: document.querySelector('[data-split-preset=\"75-25\"]').textContent.replace(/\\s+/g, ' ').trim()" +
+    "})"));
+    ok("total amount presets scale the split and the quick split cards", () => {
+      assert.strictEqual(amount2.big, "$10,000");
+      assert.strictEqual(amount2.pool, "$6,000");
+      assert.strictEqual(amount2.hl, "$4,000");
+      assert.ok(/\$7,500\s*\/\s*\$2,500/.test(amount2.preset0), amount2.preset0);
     });
-    await setRange("w-lp-share", 66.7);
+    await setRange("w-amount", 5000);
+    await click('[data-split-preset="3333-1667"]');
 
     // ---- Step 3: range ----
     await click("#wiz-next");
@@ -362,47 +448,32 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     });
     await click('[data-wiz-range="jakub"]');
 
-    // ---- Step 4: hedge ----
+    // ---- Step 4: short is always 100% of the pool ----
     await click("#wiz-next");
     const hedge0 = JSON.parse(await evalJs("JSON.stringify({" +
       "title: document.getElementById('wiz-title').textContent," +
       "big: document.getElementById('w-hedge-big').textContent," +
       "out: document.getElementById('w-hedge-out').textContent," +
       "liq: document.getElementById('w-hedge-liq').textContent," +
-      "selectedChip: (document.querySelector('[data-hedge-preset].is-selected') || {}).textContent || ''" +
+      "why: document.querySelector('.wiz-why-body').textContent," +
+      "hedgeSlider: !!document.getElementById('w-hedge')," +
+      "hedgeChip: !!document.querySelector('[data-hedge-preset]')," +
+      "levInput: !!document.getElementById('w-lev')," +
+      "adv: !!document.querySelector('.wiz-adv')," +
+      "wizardText: document.querySelector('.wiz').textContent" +
     "})"));
-    ok("step 4 defaults to a full-pool short and explains liquidation in plain words", () => {
+    ok("step 4 keeps the 100% short wording and shows the split leverage, not a leverage input", () => {
       assert.strictEqual(hedge0.title, "How much to short?");
-      assert.ok(/at 3\.00x$/.test(hedge0.out), "default leverage should be the configured 3.00x: " + hedge0.out);
       assert.strictEqual(hedge0.big, "100%");
-      assert.strictEqual(hedge0.selectedChip, "100%");
-      assert.ok(/^Short \$[0-9,]+ · Margin \$[0-9,]+ at \d\.\d{2}x$/.test(hedge0.out), hedge0.out);
-      assert.ok(/^If FARTCOIN rises \d+\.\d% \(from \$[0-9.]+ to \$[0-9.]+\), the short is liquidated and its margin \(\$[0-9,]+\) is lost\.$/.test(hedge0.liq), hedge0.liq);
-    });
-    await evalJs("document.querySelector('.wiz-adv').open = true");
-    await setRange("w-lev", 5);
-    const hedge1 = JSON.parse(await evalJs("JSON.stringify({" +
-      "lev: document.getElementById('w-lev-out').textContent," +
-      "liq: document.getElementById('w-hedge-liq').textContent" +
-    "})"));
-    ok("leverage in advanced changes the liquidation distance preview", () => {
-      assert.strictEqual(hedge1.lev, "5.00x");
-      assert.notStrictEqual(hedge1.liq, hedge0.liq);
-      const pct0 = parseFloat(hedge0.liq.match(/rises ([0-9.]+)%/)[1]);
-      const pct1 = parseFloat(hedge1.liq.match(/rises ([0-9.]+)%/)[1]);
-      assert.ok(pct1 < pct0, "higher leverage should liquidate on a smaller rise: " + pct0 + " vs " + pct1);
-    });
-    await setRange("w-lev", 3);
-    await setRange("w-lev", 1);
-    const budget = JSON.parse(await evalJs("JSON.stringify({" +
-      "warnSel: !!document.querySelector('#wiz-warn:not([hidden])')," +
-      "warn: document.getElementById('wiz-warn').textContent," +
-      "nextDisabled: document.getElementById('wiz-next').disabled" +
-    "})"));
-    ok("an over-budget split shows a plain warning and blocks Next", () => {
-      assert.strictEqual(budget.warnSel, true);
-      assert.ok(/more than the paper amount/i.test(budget.warn), budget.warn);
-      assert.strictEqual(budget.nextDisabled, true);
+      assert.strictEqual(hedge0.out, "Short $3,333 · HL money $1,667 · 2.00x");
+      assert.ok(/^If FARTCOIN rises 42\.9% \(from \$[0-9.]+ to \$[0-9.]+\), the short is liquidated and its margin \(\$[0-9,]+\) is lost\.$/.test(hedge0.liq), hedge0.liq);
+      assert.ok(/cross margin/i.test(hedge0.why), hedge0.why);
+      assert.ok(/5\.0%/.test(hedge0.why), "FARTCOIN 10x market should show 5% maintenance margin: " + hedge0.why);
+      assert.strictEqual(hedge0.hedgeSlider, false);
+      assert.strictEqual(hedge0.hedgeChip, false);
+      assert.strictEqual(hedge0.levInput, false, "leverage must not be a user input");
+      assert.strictEqual(hedge0.adv, false, "the short step has no advanced leverage control");
+      assert.ok(!/buffer|reserve/i.test(hedge0.wizardText), "wizard must not mention buffer or reserve");
     });
 
     // ---- Step 5: rule ----
@@ -454,16 +525,18 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(review.tiles.every(t => /tone-/.test(t.tone)), "review tiles should be coloured");
       assert.ok(/^[-0-9.]+%\/yr$/.test(review.tiles[0].value), review.tiles[0].value);
       assert.strictEqual(review.tiles[0].label, "Estimated yearly yield");
-      assert.ok(/^\+[0-9.]+%$/.test(review.tiles[1].value), review.tiles[1].value);
+      assert.strictEqual(review.tiles[1].value, "+42.9%");
       assert.strictEqual(review.tiles[1].label, "Price rise to liquidation");
       assert.ok(/^[+-]?\$[0-9,]+$/.test(review.tiles[2].value), review.tiles[2].value);
       assert.strictEqual(review.tiles[2].label, "If coin jumps +50%");
       assert.ok(/impermanent loss/i.test(review.why), review.why);
       assert.ok(review.summary.includes("FARTCOIN / SOL"));
-      assert.ok(review.summary.includes("$5,000"));
+      assert.ok(review.summary.includes("$5,000 total"), review.summary);
+      assert.ok(review.summary.includes("Pool $3,333 · HL $1,667"), review.summary);
       assert.ok(review.summary.includes("Range -2.0% / +8.0%"));
-      assert.ok(review.summary.includes("Short 100% · 3.00x"));
+      assert.ok(review.summary.includes("Short 100% · 2.00x"), review.summary);
       assert.ok(review.summary.includes("Wait 6h outside"), review.summary);
+      assert.ok(!/3\.00x|2\.38x/.test(review.text), "old leverage numbers leaked into step 6");
       assert.strictEqual(review.start, true);
     });
     ok("review leaves a clean slot for the future wallet step and adds no wallet code", () => {
@@ -484,6 +557,12 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.ok(/good/.test(started.cls), started.cls);
       assert.ok(started.stored, "legacy paper override was not stored");
       assert.ok(/LOCAL OVERRIDE/.test(started.overrideText), started.overrideText);
+      const cfg = JSON.parse(started.stored).config;
+      assert.ok(Math.abs(cfg.poolUsd - 3333.33) < 1, "pool " + cfg.poolUsd);
+      assert.ok(Math.abs(cfg.marginUsd - 1666.67) < 1, "margin " + cfg.marginUsd);
+      assert.strictEqual(cfg.reserveUsd, 0, "no idle reserve");
+      assert.ok(Math.abs(cfg.mm - 0.05) < 1e-9, "FARTCOIN mm " + cfg.mm);
+      assert.ok(Math.abs(cfg.shortNotionalUsd / cfg.marginUsd - 2) < 0.01, "2.00x default");
     });
     await click("#wiz-reset");
     const reset1 = JSON.parse(await evalJs("JSON.stringify({ status: document.getElementById('wiz-status').textContent, stored: localStorage.getItem('yd.paperState.v1'), resetBtn: !!document.getElementById('wiz-reset') })"));
@@ -514,10 +593,10 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     ok("switching to TRUMP/USDC keeps the same steps and USDC pool units", () => {
       assert.ok(trumpRange.labels.some(t => /^NOW 0\.\d+ TRUMP \/ USDC$/.test(t)), trumpRange.labels.join(" | "));
       assert.ok(trumpRange.labels.every(t => t.indexOf("$") === -1), "USD leaked into pool axis: " + trumpRange.labels.join(" | "));
-      assert.ok(/If TRUMP rises \d+\.\d% \(from \$[0-9.]+ to \$[0-9.]+\), the short is liquidated/.test(trumpHedge.liq), trumpHedge.liq);
-      assert.ok(/at 3\.00x$/.test(trumpHedge.out), trumpHedge.out);
+      assert.ok(/If TRUMP rises 42\.9% \(from \$[0-9.]+ to \$[0-9.]+\), the short is liquidated/.test(trumpHedge.liq), trumpHedge.liq);
+      assert.strictEqual(trumpHedge.out, "Short $3,333 · HL money $1,667 · 2.00x");
       assert.ok(trumpReview.summary.includes("TRUMP / USDC"));
-      assert.ok(trumpReview.summary.includes("Short 100% · 3.00x"));
+      assert.ok(trumpReview.summary.includes("Short 100% · 2.00x"));
     });
     ok("header and footer show the same paper status", () => {
       assert.ok(trumpReview.headerPill.length > 0, "header status pill missing");
@@ -548,6 +627,35 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     ok("Reset on TRUMP clears only its override", () => {
       assert.ok(/Reset TRUMP\/USDC/.test(reset2.status), reset2.status);
       assert.ok(!reset2.map || reset2.map.indexOf("trump-usdc") === -1, reset2.map);
+    });
+
+    // USELESS has 3x HL max leverage -> 16.7% maintenance margin and +28.6% liq at 3333/1667.
+    await open(true);
+    await click('[data-coin-pick="useless-sol"]');
+    await nextSteps(3);
+    const uselessHedge = JSON.parse(await evalJs("JSON.stringify({" +
+      "liq: document.getElementById('w-hedge-liq').textContent," +
+      "out: document.getElementById('w-hedge-out').textContent," +
+      "why: document.querySelector('.wiz-why-body').textContent" +
+    "})"));
+    ok("USELESS keeps its own 3x-market maintenance margin of 16.7%", () => {
+      assert.ok(/16\.7%/.test(uselessHedge.why), uselessHedge.why);
+      assert.ok(/If USELESS rises 28\.6% /.test(uselessHedge.liq), uselessHedge.liq);
+      assert.strictEqual(uselessHedge.out, "Short $3,333 · HL money $1,667 · 2.00x");
+    });
+    await click("#wiz-next");
+    await click("#wiz-next");
+    await click("#wiz-start");
+    const uselessStart = JSON.parse(await evalJs("JSON.stringify({" +
+      "status: document.getElementById('wiz-status').textContent," +
+      "map: localStorage.getItem('yd.coinPaperState.v1')" +
+    "})"));
+    ok("starting USELESS stores its own maintenance margin and zero reserve", () => {
+      assert.ok(/Paper strategy started for USELESS\/SOL/.test(uselessStart.status), uselessStart.status);
+      const cfg = JSON.parse(uselessStart.map)["useless-sol"].config;
+      assert.ok(Math.abs(cfg.mm - 1 / 6) < 1e-9, "USELESS mm " + cfg.mm);
+      assert.strictEqual(cfg.reserveUsd, 0);
+      assert.ok(Math.abs(cfg.marginUsd - 1666.67) < 1, "margin " + cfg.marginUsd);
     });
 
     // ---- Geometry at both widths, every coin and step, advanced open too ----

@@ -138,12 +138,16 @@ function paperStateFromEngine(state, sample, opts) {
   const snapSample = sample || sampleFromMark(last);
   const snap = E.snapshot(state, snapSample);
   const ratio = snapSample.fartUsd / snapSample.solUsd;
+  // Cross margin: every Hyperliquid dollar (position margin plus any cash
+  // held in reserveUsd) backs the short, so the dashboard sees one margin
+  // number and no idle buffer.
+  const crossMarginUsd = p.marginUsd + (state.reserveUsd || 0);
   const config = Object.assign({}, template.config, {
     capitalUsd: state.params.capitalUsd,
     poolUsd: round(p.poolUsd, 2),
     shortNotionalUsd: round(p.qtyFart * p.shortEntryFartUsd, 2),
-    marginUsd: round(p.marginUsd, 2),
-    reserveUsd: round(state.reserveUsd, 2),
+    marginUsd: round(crossMarginUsd, 2),
+    reserveUsd: 0,
     entryRatio: p.entryRatio,
     entryFartUsd: p.entryFartUsd,
     entryHlFartUsd: p.shortEntryFartUsd,
@@ -227,7 +231,8 @@ function paperStateFromEngine(state, sample, opts) {
     feeSource: last.feeSource,
     lastSampleStatus: last.status || null,
     lastError: state.status.lastError,
-    reserveUsd: round(state.reserveUsd, 2),
+    reserveUsd: 0,
+    marginUsd: round(crossMarginUsd, 2),
     injectedUsd: round(a.injectedUsd, 2),
     shortNotionalUsd: round(p.qtyFart * p.shortEntryFartUsd, 2)
   };

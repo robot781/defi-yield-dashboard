@@ -74,6 +74,7 @@ const FART_MARKET_FIELDS = {
   baseUsd: "market.fartUsd",
   quoteUsd: "market.solUsd",
   hlBaseUsd: "market.hlFartUsd",
+  hlMaxLeverage: "market.hlFartMaxLeverage",
   hlQuoteUsd: "market.hlSolUsd",
   poolFeePerDay: "market.poolFeePerDay",
   poolTvlUsd: "market.poolTvlUsd"
@@ -102,6 +103,7 @@ function readCoinMarks(snapshot, fields, opts) {
     poolSolUsd: quote.value,
     poolFeePerDay: fields.poolFeePerDay ? optionalNumber(snapshot, fields.poolFeePerDay) : null,
     poolTvlUsd: fields.poolTvlUsd ? optionalNumber(snapshot, fields.poolTvlUsd) : null,
+    maxLeverage: fields.hlMaxLeverage ? optionalNumber(snapshot, fields.hlMaxLeverage) : null,
     asOf: snapshot.generatedAt || new Date(now).toISOString(),
     fetchedAt: base.fetchedAt,
     status,
@@ -292,6 +294,7 @@ async function collectSample(cfg, coin, opts) {
     poolSolUsd: marks.poolSolUsd,
     poolFeePerDay: orca && orca.poolFeePerDay !== null ? orca.poolFeePerDay : marks.poolFeePerDay,
     poolTvlUsd: orca && orca.poolTvlUsd !== null ? orca.poolTvlUsd : marks.poolTvlUsd,
+    hlMaxLeverage: marks.maxLeverage,
     source: marks.source + (orca ? " + " + ORCA_SOURCE : ""),
     status: marks.status,
     asOf: marks.asOf,

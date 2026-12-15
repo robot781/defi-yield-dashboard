@@ -24,6 +24,12 @@
     // Hyperliquid marks drive the short's PnL and liquidation distance.
     hlFartUsd: 0.132,
     hlSolUsd: 62.857,
+    // Fallback Hyperliquid max leverage, checked 2026-12-15 with POST
+    // https://api.hyperliquid.xyz/info {"type":"meta"}: FARTCOIN 10, TRUMP 10,
+    // USELESS 3. The live market-data snapshot supplies the same fields.
+    hlFartMaxLeverage: 10,
+    hlTrumpMaxLeverage: 10,
+    hlUselessMaxLeverage: 3,
     hlFundingHourly: 0.11 / 8760,
     fundingAprCurrent: 0.11,
     fundingApr7d: 0.11,

@@ -124,13 +124,16 @@ function iso(ts) {
 function scheduleResizeIfNeeded(state, effective, coin, nowTs, events) {
   const params = state.params || {};
   const differs = Math.abs((params.capitalUsd || 0) - effective.capitalUsd) > 1e-9 ||
-    Math.abs((params.poolUsd || 0) - effective.poolUsd) > 1e-6;
+    Math.abs((params.poolUsd || 0) - effective.poolUsd) > 1e-6 ||
+    Math.abs((params.leverage || 0) - effective.leverage) > 1e-9 ||
+    Math.abs((params.mm || 0) - effective.mm) > 1e-9;
   if (differs) {
     const pending = state.pendingResize && state.pendingResize.params;
     const samePending = pending &&
       Math.abs(pending.capitalUsd - effective.capitalUsd) <= 1e-9 &&
       Math.abs(pending.poolUsd - effective.poolUsd) <= 1e-6 &&
-      Math.abs(pending.leverage - effective.leverage) <= 1e-9;
+      Math.abs(pending.leverage - effective.leverage) <= 1e-9 &&
+      Math.abs((pending.mm || 0) - effective.mm) <= 1e-9;
     if (!samePending) {
       state.pendingResize = {
         params: JSON.parse(JSON.stringify(effective)),
@@ -144,7 +147,9 @@ function scheduleResizeIfNeeded(state, effective, coin, nowTs, events) {
         capitalUsdAfter: effective.capitalUsd,
         poolUsdBefore: params.poolUsd,
         poolUsdAfter: effective.poolUsd,
-        note: "Capital change applies at the next re-centre; the open position is not touched before then."
+        mmBefore: params.mm,
+        mmAfter: effective.mm,
+        note: "Capital or maintenance-margin change applies at the next re-centre; the open position is not touched before then."
       });
       return true;
     }
@@ -208,7 +213,6 @@ async function main(argv) {
         ? resolve(ROOT, args.events)
         : resolve(ROOT, coin.eventsFile || cfg.eventsFile);
       const label = coin.symbol + "/" + coin.quote;
-      const effective = E.coinParams(cfg.params, coin);
 
       let collected;
       try {
@@ -233,6 +237,10 @@ async function main(argv) {
       }
 
       const sample = collected.sample;
+      const maxLev = Number.isFinite(sample.hlMaxLeverage) && sample.hlMaxLeverage > 0
+        ? sample.hlMaxLeverage
+        : coin.maxLeverage;
+      const effective = E.coinParams(cfg.params, coin, maxLev);
       const existing = S.loadState(stateFile);
       let state;
       let events = [];

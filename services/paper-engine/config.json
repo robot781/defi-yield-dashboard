@@ -3,7 +3,6 @@
   "params": {
     "poolShare": 0.6666666666666666,
     "leverage": 3,
-    "mm": 0.16666666666666666,
     "below": 0.02,
     "above": 0.08,
     "recentreHours": 3,
@@ -32,8 +31,10 @@
         "hlBaseUsd": "market.hlFartUsd",
         "hlQuoteUsd": "market.hlSolUsd",
         "poolFeePerDay": "market.poolFeePerDay",
-        "poolTvlUsd": "market.poolTvlUsd"
-      }
+        "poolTvlUsd": "market.poolTvlUsd",
+        "hlMaxLeverage": "market.hlFartMaxLeverage"
+      },
+      "maxLeverage": 10
     },
     {
       "id": "trump-usdc",
@@ -50,8 +51,10 @@
         "baseUsd": "market.trumpUsd",
         "quoteUsd": "market.usdcUsd",
         "hlBaseUsd": "market.hlTrumpUsd",
-        "hlQuoteUsd": "market.usdcUsd"
-      }
+        "hlQuoteUsd": "market.usdcUsd",
+        "hlMaxLeverage": "market.hlTrumpMaxLeverage"
+      },
+      "maxLeverage": 10
     },
     {
       "id": "useless-sol",
@@ -68,13 +71,18 @@
         "baseUsd": "market.uselessUsd",
         "quoteUsd": "market.uselessSolUsd",
         "hlBaseUsd": "market.hlUselessUsd",
-        "hlQuoteUsd": "market.uselessSolUsd"
-      }
+        "hlQuoteUsd": "market.uselessSolUsd",
+        "hlMaxLeverage": "market.hlUselessMaxLeverage"
+      },
+      "maxLeverage": 3
     }
   ],
   "feed": {
     "snapshotFile": "js/live-data.js",
-    "marketDataCommand": ["node", "services/market-data/snapshot.js"],
+    "marketDataCommand": [
+      "node",
+      "services/market-data/snapshot.js"
+    ],
     "refresh": true,
     "maxStaleMs": 900000,
     "refreshTimeoutMs": 60000,

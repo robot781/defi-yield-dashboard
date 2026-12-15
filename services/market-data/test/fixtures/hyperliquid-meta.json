@@ -1,10 +1,26 @@
 [
   {
     "universe": [
-      { "name": "FARTCOIN", "szDecimals": 0 },
-      { "name": "SOL", "szDecimals": 2 },
-      { "name": "TRUMP", "szDecimals": 1 },
-      { "name": "USELESS", "szDecimals": 0 }
+      {
+        "name": "FARTCOIN",
+        "szDecimals": 0,
+        "maxLeverage": 10
+      },
+      {
+        "name": "SOL",
+        "szDecimals": 2,
+        "maxLeverage": 20
+      },
+      {
+        "name": "TRUMP",
+        "szDecimals": 1,
+        "maxLeverage": 10
+      },
+      {
+        "name": "USELESS",
+        "szDecimals": 0,
+        "maxLeverage": 3
+      }
     ]
   },
   [

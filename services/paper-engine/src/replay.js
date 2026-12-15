@@ -62,7 +62,10 @@ function defaultParams(overrides) {
     taker: 0.00045,
     compound: false,
     fundingApr: 0,
-    tickMinutes: 60
+    tickMinutes: 60,
+    // POOL/backtest_strategy.py models an isolated margin bucket and keeps the
+    // reserve idle, unlike the live cross-margin book. Opt out for parity.
+    reserveAsMargin: false
   }, overrides || {});
 }
 

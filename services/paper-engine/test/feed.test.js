@@ -80,6 +80,7 @@ function snapshot(opts) {
       "market.fartUsd": field(0.05),
       "market.solUsd": field(50),
       "market.hlFartUsd": field(0.0499, "live", 0, "Hyperliquid metaAndAssetCtxs"),
+      "market.hlFartMaxLeverage": field(10, "live", 0, "Hyperliquid metaAndAssetCtxs"),
       "market.hlSolUsd": field(50.1),
       "market.poolFeePerDay": field(0.00025),
       "market.poolTvlUsd": field(400000)
@@ -95,6 +96,7 @@ ok("marks are read only when they are fresh enough to tick on", () => {
   near(m.fartUsd, 0.05, 1e-12);
   near(m.solUsd, 50, 1e-12);
   near(m.hlFartUsd, 0.0499, 1e-12);
+  assert.strictEqual(m.maxLeverage, 10);
   assert.strictEqual(m.status, "live");
   assert.throws(() => F.readMarks(snapshot({ now }), { now: now + 20 * 60000, maxStaleMs: 15 * 60000 }), /minutes old/);
 });

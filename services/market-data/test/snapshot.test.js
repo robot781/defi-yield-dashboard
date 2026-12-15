@@ -46,6 +46,8 @@ async function ok(name, fn) {
     const map = hl.parseMetaAndAssetCtxs(readJson("hyperliquid-meta.json"));
     assert.strictEqual(map.FARTCOIN.markPx, 0.1325);
     assert.strictEqual(map.SOL.markPx, 62.9);
+    assert.strictEqual(map.FARTCOIN.maxLeverage, 10);
+    assert.strictEqual(map.USELESS.maxLeverage, 3);
     near(derive.annualizeFunding(map.FARTCOIN.funding), 0.1095, 1e-12);
   });
 
@@ -141,6 +143,9 @@ async function ok(name, fn) {
     near(f["market.fartUsd"].value, 0.132, 1e-12);
     near(f["market.solUsd"].value, 62.857142857, 1e-6);
     near(f["market.hlFartUsd"].value, 0.1325, 1e-12);
+    assert.strictEqual(f["market.hlFartMaxLeverage"].value, 10);
+    assert.strictEqual(f["market.hlTrumpMaxLeverage"].value, 10);
+    assert.strictEqual(f["market.hlUselessMaxLeverage"].value, 3);
     near(f["market.fundingAprCurrent"].value, 0.1095, 1e-12);
     near(f["market.fundingApr7d"].value, 0.1314, 1e-12);
     near(f["market.poolFeeTier"].value, 0.01, 1e-12);
@@ -157,7 +162,7 @@ async function ok(name, fn) {
     near(f["market.hlUselessUsd"].value, 0.078529, 1e-12);
     near(f["market.uselessFundingApr7d"].value, 0.0000125 * 8760, 1e-9);
     assert.strictEqual(f["market.asOf"].value, NOW_ISO);
-    assert.strictEqual(Object.keys(f).length, 31);
+    assert.strictEqual(Object.keys(f).length, 34);
     for (const path of Object.keys(f)) {
       assert.ok(f[path].source, path + " has no source");
       assert.strictEqual(f[path].fetchedAt, NOW_ISO, path + " timestamp");

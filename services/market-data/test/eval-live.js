@@ -20,6 +20,7 @@ const ESSENTIAL = [
   "market.fartUsd",
   "market.solUsd",
   "market.hlFartUsd",
+  "market.hlFartMaxLeverage",
   "market.hlSolUsd",
   "market.fundingAprCurrent",
   "market.fundingApr7d",
@@ -31,11 +32,13 @@ const ESSENTIAL = [
   "market.trumpUsd",
   "market.usdcUsd",
   "market.hlTrumpUsd",
+  "market.hlTrumpMaxLeverage",
   "market.trumpFundingAprCurrent",
   "market.trumpFundingApr7d",
   "market.uselessUsd",
   "market.uselessSolUsd",
   "market.hlUselessUsd",
+  "market.hlUselessMaxLeverage",
   "market.uselessFundingAprCurrent",
   "market.uselessFundingApr7d"
 ];

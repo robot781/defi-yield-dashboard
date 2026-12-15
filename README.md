@@ -41,7 +41,7 @@ Pages:
 | File | What it is |
 |---|---|
 | `index.html` | Paper book. Market inputs, strategy table, the applied paper position, equity curve. |
-| `strategy.html` | Strategy builder. Six-step wizard to pick a pool, amount, range, hedge and re-centre rule, then review and start a paper position. The full lab, charts, P&L waterfall, fee-yield study, presets and provenance badges sit in one collapsed Details / research section. |
+| `strategy.html` | Strategy builder. Six-step wizard to pick a pool, split the money between the pool and Hyperliquid (default $3,333 / $1,667 on $5,000), pick a range and re-centre rule, review and start a paper position. The short is always 100% of the pool value; leverage follows from the split, capped at 3x, with per-coin Hyperliquid maintenance margin. The full lab, charts, P&L waterfall, fee-yield study, presets and provenance badges sit in one collapsed Details / research section. |
 | `scanner.html` | Pool scanner. Hyperliquid-listed Solana Orca, Raydium CLMM and Meteora DLMM pools for meme tokens ranked by 24h volume over TVL, with ATH date, % below ATH, a dying-meme filter, funding, open interest and a FARTCOIN/SOL reference row. |
 | `data.html` | Every tracked field: value, status, source, fetch time, age, note, source health and the refresh contract. |
 
@@ -52,8 +52,11 @@ wallet:
 
 - **DexScreener** for the Orca FARTCOIN/SOL pool: identity, FART price, SOL
   price, TVL, 24h volume, 24h change.
-- **Hyperliquid** for FART and SOL marks, current and 7-day funding, and 30-day
-  hourly candles. Volatility is computed from the candles.
+- **Hyperliquid** for FART and SOL marks, max leverage per asset (the meta
+  universe), current and 7-day funding, and 30-day hourly candles. Max leverage
+  sets both the 3x builder cap and the per-coin maintenance margin
+  `0.5 / maxLeverage` (10x -> 5%, 3x -> 16.7%). Volatility is computed from the
+  candles.
 - **Orca** for the pool fee tier. The adapter fails closed if the API shape is
   unknown. The derived pool-wide fee APR applies the base 0.16% rate, so it is
   a floor: realized fees include the adaptive component and run about 10%
@@ -187,9 +190,11 @@ Live-capable: pool venue, pair and account, FART and SOL pool prices, pool TVL,
 24h volume and 24h change, pool fee tier and pool-wide fee yield, Hyperliquid
 FART and SOL marks, current and 7-day funding, 30-day volatility.
 
-Input: pool deposit, entry prices, range, short notional, margin, reserve,
-capital, maintenance margin, study window, observed move, tail probabilities,
-fee and IL calibrations, re-centre and hedge assumptions.
+Input: pool deposit, entry prices, range, short notional, margin, capital,
+maintenance margin, study window, observed move, tail probabilities, fee and IL
+calibrations, re-centre and hedge assumptions. The paper engine treats any
+reserve cash as cross margin behind the short and exports it inside margin
+(reserveUsd 0), so the dashboard has no idle buffer.
 
 Engine output: paper fees, IL, hedge PnL, re-centre cost, external top-ups,
 hours below range, the re-centre log and the equity history since the engine
@@ -225,7 +230,10 @@ FART/SOL concentrated LP on Orca, hedged with a FART short on Hyperliquid.
   measured against the Hyperliquid FART mark, not the pool price.
 - The observed +22.5% one-hour move on 2025-11-26 breaches that maintenance
   buffer; the engine models the collateral top-up the backtest applies and
-  labels it as an external injection.
+  labels it as an external injection. In the live cross-margin book a top-up
+  draws reserve cash first and only injects outside money once that is used
+  up. The backtest replay opts out of cross margin (`reserveAsMargin: false`)
+  to keep parity with `POOL/backtest_strategy.py`.
 - The position is opened at the live ratio on the first run. The forward net
   APR still uses the study's fee and IL calibration; the paper panel shows the
   engine's own fees, IL, hedge PnL and re-centre log.

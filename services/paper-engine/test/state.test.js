@@ -13,8 +13,7 @@ const cfg = require("../config.json");
 
 const root = path.resolve(__dirname, "../../..");
 const legacy = JSON.parse(fs.readFileSync(path.join(__dirname, "fixtures/legacy-paper-state.json"), "utf8"));
-const params = Object.assign({}, cfg.params, { capitalUsd: 15000, poolUsd: 10000 });
-delete params.poolShare;
+const params = Object.assign(E.coinParams(cfg.params, cfg.coins[0], 10), { capitalUsd: 15000, poolUsd: 10000 });
 const T0 = Date.parse("2026-12-12T00:00:00.000Z");
 const HOUR = 60 * 60 * 1000;
 const SOL = 100;
@@ -67,6 +66,18 @@ ok("an opened engine exports a valid dashboard state at exactly capital", () => 
   near(snap.equityUsd, 15000, 0.01);
   near(snap.netPnlUsd, 0, 0.01);
   assert.strictEqual(snap.inRange, true);
+});
+
+ok("the dashboard export counts reserve cash as short margin and shows no idle buffer", () => {
+  const state = fresh();
+  const paper = S.paperStateFromEngine(state, sample(T0, RATIO), { template: legacy });
+  near(paper.config.marginUsd, state.position.marginUsd + state.reserveUsd, 0.02);
+  near(paper.config.reserveUsd, 0, 1e-9);
+  assert.strictEqual(paper.engine.reserveUsd, 0);
+  const snap = P.snapshot(paper);
+  // Total Hyperliquid cash is the margin, so leverage = short / all HL cash.
+  const leverage = paper.config.shortNotionalUsd / paper.config.marginUsd;
+  near(leverage, 10000 / (10000 / 3 + 15000 - 10000 - 10000 / 3), 0.001);
 });
 
 ok("the generated mirror is the same object the pages load", () => {

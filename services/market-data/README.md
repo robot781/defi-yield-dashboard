@@ -8,7 +8,7 @@ file. There is no backend, no key and no wallet.
 
 | Source | Endpoint | Fields | Cadence | Auth |
 |---|---|---|---|---|
-| Hyperliquid info | `POST https://api.hyperliquid.xyz/info` with `metaAndAssetCtxs` | FART and SOL marks, hourly funding | 10 s | none |
+| Hyperliquid info | `POST https://api.hyperliquid.xyz/info` with `metaAndAssetCtxs` | FART and SOL marks, hourly funding, per-asset max leverage | 10 s | none |
 | Hyperliquid info | `POST .../info` with `fundingHistory` | 7-day mean funding | hourly | none |
 | Hyperliquid info | `POST .../info` with `candleSnapshot`, 1h, 30d | FART vol, SOL vol, ratio vol | daily | none |
 | DexScreener | `GET https://api.dexscreener.com/latest/dex/tokens/{mint}` | pool identity, prices, TVL, 24h volume, 24h change | 1 min | none |
@@ -128,7 +128,7 @@ network:
 - Orca-over-Raydium pool selection and reversed orientation.
 - Orca fee parsing in fractions, bps and the on-chain unit.
 - Pool fee arithmetic.
-- Full fixture refresh: 31 live fields (three coins: pool prices, HL marks, funding), each with source and timestamp.
+- Full fixture refresh: 34 live fields (three coins: pool prices, HL marks, funding, per-asset HL max leverage), each with source and timestamp.
 - Previous-value carry-forward as stale after a failure.
 - Schema rejection of bad values.
 - Generated-script round trip.
