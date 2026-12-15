@@ -357,4 +357,27 @@ ok("live Hyperliquid max leverage drives per-coin maintenance margin, liquidatio
   near(s3.short.bufferAfterObservedMove, model.hedgeBuffer(s3.short.marginRatio, state.config.observedMaxHourMove, 1 / 6), 1e-12);
 });
 
+ok("pre-split engine state gets cross margin and FART 5% mm even while live-data has no max-leverage field", () => {
+  const old = base();
+  old.engine = { schema: "yd.paper-engine-state/1", mode: "live", tickMinutes: 10, triggerHours: 3, tickCount: 1, lastTickAt: ISO, feeSource: "orca-fee-growth", below: { hours: 0, side: null, since: null }, reserveUsd: 555.56, injectedUsd: 0 };
+  old.config.mm = 1 / 6;
+  old.config.marginUsd = 1312.23;
+  old.config.reserveUsd = 555.56;
+  // liveSnapshot() has no market.hlFartMaxLeverage field, matching the committed snapshot shape.
+  const data = resolve(old, liveSnapshot(), { now: NOW, mock });
+  near(data.state.config.mm, 0.05, 1e-12, "FARTCOIN fallback 10x -> 5%");
+  assert.strictEqual(data.state.config.reserveUsd, 0);
+  near(data.state.config.marginUsd, 1867.79, 0.01, "reserve folded into margin");
+  assert.strictEqual(data.fields["position.reserveUsd"].value, 0);
+  near(data.fields["position.marginUsd"].value, 1867.79, 0.01);
+  near(data.fields["position.mm"].value, 0.05, 1e-12);
+  assert.strictEqual(data.fields["position.mm"].status, "mock", "fallback constant is labelled, not live");
+  const s = paper.snapshot(data.state);
+  const c = data.state.config;
+  const entryHl = c.entryHlFartUsd === undefined ? c.entryFartUsd : c.entryHlFartUsd;
+  const expLiq = entryHl * (1 + c.marginUsd / c.shortNotionalUsd) / (1 + 0.05);
+  near(s.short.liqPrice, expLiq, 1e-6);
+  near(s.short.bufferAfterObservedMove, model.hedgeBuffer(s.short.marginRatio, c.observedMaxHourMove, 0.05), 1e-12);
+});
+
 console.log("\n" + n + " data checks passed");

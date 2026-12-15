@@ -255,16 +255,47 @@
   }
 
   /* Overlay the live snapshot marks onto a non-legacy coin entry when its
-     fields are present and fresh enough. Mock mode ignores the snapshot. */
+     fields are present and fresh enough. Mock mode ignores the snapshot.
+     Also folds any legacy reserveUsd into marginUsd and applies the coin's
+     per-coin maintenance margin (0.5 / HL max leverage) from the live max
+     leverage field, with the verified per-coin fallback when the committed
+     state/snapshot predates those fields. */
+  var MAX_LEV_FIELD = {
+    "fart-sol": "market.hlFartMaxLeverage",
+    "trump-usdc": "market.hlTrumpMaxLeverage",
+    "useless-sol": "market.hlUselessMaxLeverage"
+  };
+  var MAX_LEV_FALLBACK = { "fart-sol": 10, "trump-usdc": 10, "useless-sol": 3 };
+  var SYMBOL_KEY = { FARTCOIN: "fart-sol", TRUMP: "trump-usdc", USELESS: "useless-sol" };
+
+  function coinKey(entry) {
+    if (entry && entry.id && MAX_LEV_FALLBACK[entry.id] !== undefined) return entry.id;
+    if (entry && entry.symbol && SYMBOL_KEY[entry.symbol]) return SYMBOL_KEY[entry.symbol];
+    return null;
+  }
+
   function stateWithLiveMarks(entry, live, opts) {
     opts = opts || {};
     var st = clone(entry.state);
-    if (opts.forceMock || !live || !live.fields || !entry.marketFields) return st;
+    var key = coinKey(entry);
+    if (st.config && Number(st.config.reserveUsd) > 0) {
+      st.config.marginUsd = st.config.marginUsd + st.config.reserveUsd;
+      st.config.reserveUsd = 0;
+      if (st.engine && st.engine.reserveUsd !== undefined) st.engine.reserveUsd = 0;
+    }
+    function applyFallbackMm() {
+      var lev = key ? MAX_LEV_FALLBACK[key] : null;
+      if (lev > 0) st.config.mm = 0.5 / lev;
+    }
+    if (opts.forceMock || !live || !live.fields || !entry.marketFields) {
+      applyFallbackMm();
+      return st;
+    }
     var f = entry.marketFields;
     var fields = live.fields;
-    function pick(key) {
-      if (!key) return null;
-      var rec = fields[key];
+    function pick(keyName) {
+      if (!keyName) return null;
+      var rec = fields[keyName];
       if (!rec) return null;
       if (rec.status !== "live" && rec.status !== "stale") return null;
       var n = Number(rec.value);
@@ -274,8 +305,12 @@
     var base = pick(f.baseUsd);
     var quote = pick(f.quoteUsd);
     var hl = pick(f.hlBaseUsd);
-    if (!base || !quote || !hl) return st;
-    var maxLev = pick(f.hlMaxLeverage);
+    if (!base || !quote || !hl) {
+      applyFallbackMm();
+      return st;
+    }
+    var maxLevPath = f.hlMaxLeverage || (key ? MAX_LEV_FIELD[key] : null);
+    var maxLev = pick(maxLevPath);
     var now = opts.now === undefined ? Date.now() : opts.now;
     function fresh(rec) {
       if (rec.field.status !== "live") return false;
@@ -297,6 +332,8 @@
     if (maxLev && maxLev.value > 0) {
       var mm = 0.5 / maxLev.value;
       if (mm > 0 && mm < 1) st.config.mm = mm;
+    } else {
+      applyFallbackMm();
     }
     st.marks.ratio = base.value / quote.value;
     var asOf = live.generatedAt ? String(live.generatedAt).slice(0, 16).replace("T", " ") + " UTC" : (st.marks.asOf || null);

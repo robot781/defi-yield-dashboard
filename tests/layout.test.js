@@ -271,10 +271,12 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     });
 
     ok("auto-deleverage re-syncs the lab hero to the applied position", () => {
-      // The liquidation distance follows the deployed maintenance margin,
-      // which is the backtest's 1/(2*max leverage), not the old 5% assumption.
+      // The liquidation distance follows the per-coin maintenance margin,
+      // 0.5 / Hyperliquid max leverage (FARTCOIN 10x -> 5%, not the old shared 1/6).
       const paperState = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
-      const expectedLiq = ((1 + paperState.config.targetMarginRatio) / (1 + paperState.config.mm) - 1) * 100;
+      const mockMarket = require("../js/mock-data.js").market;
+      const expectedMm = 0.5 / mockMarket.hlFartMaxLeverage;
+      const expectedLiq = ((1 + paperState.config.targetMarginRatio) / (1 + expectedMm) - 1) * 100;
       assert.strictEqual(ui.appliedLiq, expectedLiq.toFixed(1), "hero still shows the pre-deleverage liquidation distance");
       assert.ok(/2.50x/.test(ui.appliedLeverage), "leverage control still shows the pre-deleverage leverage: " + ui.appliedLeverage);
       assert.ok(ui.appliedDelever, "the applied panel has no AUTO-DELEVERAGED badge");

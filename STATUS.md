@@ -18,17 +18,17 @@ Branch: `robot781/strategy-split` (not pushed; bot-dd reviews and merges). 2026-
 - Market-data: Hyperliquid `metaAndAssetCtxs` parser reads `asset.maxLeverage` from the meta universe; collector writes `market.hlFartMaxLeverage`, `market.hlTrumpMaxLeverage`, `market.hlUselessMaxLeverage` (schema, contract, data ledger, fixture updated). Paper-engine feed reads them into `sample.hlMaxLeverage`.
 - Paper engine config: shared `mm` removed; each coin has `maxLeverage` fallback (10/10/3). `coinParams(shared, coin, maxLeverage)` sets `params.mm = 0.5 / maxLeverage` using the live snapshot value when present.
 - Migration fix: maintenance margin is a risk parameter, not a position resize. An existing open state gets its per-coin `mm` / `maxLeverage` written immediately on the next tick (`risk_params_updated` event) and never schedules a resize; capital/pool/leverage changes still wait for the next re-centre (`pendingResize`, `resize_scheduled`).
-- Dashboard: legacy resolve and non-legacy `stateWithLiveMarks` also apply `0.5 / maxLeverage` from the live snapshot max-leverage field immediately, so liquidation price, liquidation distance, hedge buffer (cover) and the applied paper panel all use the per-coin value without waiting for an engine tick. Data ledger notes updated (`position.mm` derived from live HL max leverage when present, reserve note says cross margin).
+- Dashboard: legacy resolve and non-legacy `stateWithLiveMarks` also apply `0.5 / maxLeverage` from the live snapshot max-leverage field immediately, with the verified per-coin fallback (10/10/3x) when the committed snapshot or paper state predates those fields (non-legacy entries without a `hlMaxLeverage` market field map by coin id). Both paths also read-time fold any legacy `reserveUsd` into `marginUsd` and zero the reserve, so existing committed states show FART 5% / TRUMP 5% / USELESS 16.7% and cross-margin liquidation/cover before the next engine tick. Data ledger notes updated (`position.mm` derived from live HL max leverage when present, labelled mock fallback otherwise, reserve note says cross margin).
 
 ## Files touched since master
 - UI: js/strategy.js, css/terminal.css, js/model.js (`maintenanceMarginFor`), js/paper.js (mm propagation, reserve rounding), js/data.js (max leverage manifest, mm overlay, notes), js/portfolio.js (live max leverage overlay), js/mock-data.js, strategy.html, README.md.
 - Services: services/market-data/{config.json,src/{collect,contract,schema,sources/hyperliquid}.js,test/{snapshot.test.js,eval-live.js,fixtures/hyperliquid-meta.json},README.md}; services/paper-engine/{config.json,run.js,src/{engine,feed,state,replay}.js,test/{engine,feed,state,migration}.test.js,package.json,README.md}.
-- Tests: tests/{model,strategy-wizard,data,portfolio}.test.js.
+- Tests: tests/{model,strategy-wizard,data,portfolio,layout}.test.js.
 
 ## Verification
 - Command run: `node services/market-data/test/snapshot.test.js` -> 15 checks passed.
 - Command run: `npm --prefix services/paper-engine test` -> engine 22, state 11, feed 8, cli 5, migration 6 passed; replay skips cleanly without POOL data.
-- Root suites (all passed): model 34, strategy-wizard 115, paper 18, presets 10, chart 17, data 23, pages 19, render 16, layout 27, scanner-model 14, portfolio 8, portfolio-render 1, range 30, range-labels 10. Services scanner 28, yield-history stats 10 / series 7 / output 9; python script tests 5.
+- Root suites (all passed): model 34, strategy-wizard 115, paper 18, presets 10, chart 17, data 24, pages 19, render 16, layout 27, scanner-model 14, portfolio 8, portfolio-render 1, range 30, range-labels 10. Services scanner 28, yield-history stats 10 / series 7 / output 9; python script tests 5.
 - Note: repo root has no package.json; commands are run per test file as listed in README.md.
 - Screenshots (gitignored `shots/`, 390px wide, live page, 0 console errors):
   - `shots/split-step2-fart-390.png` wizard step 2, $3,333/$1,667 default at 2x, +42.9% liq.
