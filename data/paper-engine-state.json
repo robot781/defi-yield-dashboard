@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-15T23:49:38.734Z",
+  "updatedAt": "2026-12-15T23:59:41.247Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
@@ -71,23 +71,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797378578734,
-    "at": "2026-12-15T23:49:38.734Z",
-    "ratio": 0.001057,
-    "fartUsd": 0.0581,
-    "solUsd": 54.966887417218544,
-    "hlFartUsd": 0.05824,
-    "poolFartUsd": 0.0581,
-    "poolSolUsd": 54.966887417218544,
+    "ts": 1797379181247,
+    "at": "2026-12-15T23:59:41.247Z",
+    "ratio": 0.001061,
+    "fartUsd": 0.0582,
+    "solUsd": 54.85391140433553,
+    "hlFartUsd": 0.05836,
+    "poolFartUsd": 0.0582,
+    "poolSolUsd": 54.85391140433553,
     "inRange": false,
     "Lraw": 1190607614841.2024,
-    "feeGrowthA": "4649105693311621060",
+    "feeGrowthA": "4649163820452735356",
     "feeGrowthB": "1925712504568073752",
     "feeGrowthFart": "1925712504568073752",
-    "feeGrowthSol": "4649105693311621060",
-    "poolLiquidity": 5024450777067,
-    "poolFeePerDay": 0.000423690995901893,
-    "poolTvlUsd": 415179.7331453613,
+    "feeGrowthSol": "4649163820452735356",
+    "poolLiquidity": 5046350728908,
+    "poolFeePerDay": 0.000422503061848617,
+    "poolTvlUsd": 415817.1966248687,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -98,18 +98,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 4866.311796685589
+      "equityUsd": 4852.850604283205
     }
   ],
   "stats": {
-    "ticks": 201,
+    "ticks": 202,
     "inRangeTicks": 170,
-    "aboveTicks": 8,
+    "aboveTicks": 9,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 201
+    "tickCount": 202
   }
 }
