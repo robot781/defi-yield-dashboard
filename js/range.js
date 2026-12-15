@@ -255,13 +255,17 @@
       var liqP = pctOf(o.liqPrice, win.min, win.max);
       // Quote mode keeps a thin marker on the pool axis, converted to the
       // base/quote ratio; the short's USD price and liquidation move to the
-      // card's one-line short summary below the bar.
+      // card's one-line short summary below the bar. The label sits outside
+      // the bar on its own row so no text is ever drawn over the fill or the
+      // NOW marker. It anchors to the marker and only flips to an edge-aligned
+      // side when a centered label would leave the axis.
       var liqLabel = quotePrices
         ? "Short liq " + esc(pairText(o.liqPrice / sol, dir, baseSym, quoteSym))
         : "Short liq " + fmtPrice(o.liqPrice);
-      var liqFlipPct = quotePrices ? 45 : 78;
+      var liqEdgePct = 34;
+      var liqSide = liqP < liqEdgePct ? " rp-mark-label--right" : liqP > 100 - liqEdgePct ? " rp-mark-label--left" : "";
       marks.push('<span class="rp-mark rp-mark--liq" style="left:' + liqP.toFixed(2) + '%" aria-hidden="true">' +
-        '<span class="rp-mark-label' + (liqP > liqFlipPct ? " rp-mark-label--left" : "") + '">' + liqLabel + "</span></span>");
+        '<span class="rp-mark-label' + liqSide + '">' + liqLabel + "</span></span>");
     }
 
     if (finite(o.triggerHours)) {

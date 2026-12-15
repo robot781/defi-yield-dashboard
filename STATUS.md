@@ -1,18 +1,17 @@
 # STATUS
 
-Branch: `robot781/pool-card-units` (worktree, not pushed, not merged). 2026-12-15.
+Branch: `robot781/range-bar-labels` (not pushed, not merged). 2026-12-15.
 
-## Pool card units (display only)
-- `js/portfolio.js`: card headline is the base/quote ratio (`Pool price / 0.001023 FARTCOIN / SOL`); marks line now only `Marks FARTCOIN/SOL <ratio> / <asOf>`. Range axis uses `quotePrices: true`.
-- `js/portfolio.js` + `css/terminal.css`: new plain line below the range bar: `Hyperliquid short: price $0.059, liquidation $0.063 (+5%)` (`.yd-short-line`). Percent keeps the old range-legend basis: liquidation price against current pool base price.
-- `js/range.js`: quote mode shows range low/high, NOW and Entry in base/quote units. Liquidation marker on the bar is now a thin marker labelled in quote units (`Short liq 0.001077 FARTCOIN / SOL`); the USD label and the `HL short liq` legend are removed in quote mode (USD legend still used by the strategy lab desk). Marker flips left at 45% so the longer ratio label stays inside the bar.
-- `js/overview.js`: Market inputs shows `Pool ratio`, `HL short price $...` (FART-USD short mark), `Funding 7d`; pool USD marks removed, grid 3 columns.
-- Removed from pool UI: FART USD price everywhere in the pool card/market inputs, SOL USD pool mark, USD short price in Marks line, USD short-liq label inside bar and its legend. Kept: short price and short liquidation in one labelled line; PnL/equity/fees USD amounts unchanged; no calculation changes.
-- Tests updated: `range.test.js` (27), `portfolio.test.js` (6), `portfolio-render.test.js` (1), `layout.test.js` (27), `render.test.js` (15). Full suite 207 checks green.
-- Screenshots (worktree `shots/`, gitignored; after shots copied to repo `shots/`): `pool-units-before-overview.png`, `pool-units-after-overview.png`, `pool-units-before-card.png`, `pool-units-after-card.png`.
+## Range bar liquidation label (display only)
+- `css/terminal.css`: `.rp-mark-label` moved out of the bar onto a third label row below NOW and Entry (top `calc(100% + 44px)`, red 9.5px text, no background/padding). `.rp-mark-label--left` ends at the tick (grows left), `.rp-mark-label--right` starts at the tick (grows right), default centered. Axis gets 60px bottom margin when a `.rp-mark-label` exists (`:has`) so the row clears `.yd-short-line`.
+- `js/range.js`: liq marker stays a thin dashed red line inside the bar; label placement switches at 34% / 66% so it stays inside the axis horizontally. No calculation changes, no markup class changes on `.rp-axis`.
+- Inside the bar: range fill, NOW line, entry tick, dashed liq line, liq-zone shading only. No text.
+- Tests: `tests/range.test.js` 30 checks (right/left/center label alignment, off-axis); new `tests/range-labels.test.js` 10 headless-Chrome geometry checks (5 edge cases x 390/1440px: no overlap, no text inside bar, inside axis/card horizontally, liq row clears short line). `render.test.js` 15, `portfolio.test.js` 6, `portfolio-render.test.js` 1 green.
+- Known unrelated failure: `tests/layout.test.js` stops at check 21 ("overview says 14.4%/yr, lab said 17.0") with the dirty live files present; not caused by this diff. Its label-geometry check is covered by `range-labels.test.js`.
+- Screenshots (gitignored, in `shots/`): `range-labels-real.png`, `range-labels-now-high-liq-close.png`, `range-labels-liq-right-edge.png`, `range-labels-now-low.png`, `range-labels-out-of-range.png`, `range-labels-out-of-range-low.png`. All inspected: clean rows, no overlaps, no clipping.
 
 ## Gotchas
 - Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json`.
-- `shots/` is gitignored; screenshots never get committed.
-- Strategy lab page still uses USD prices for its controls, range desk and Market marks; only wording/legend on its range desk changed (short liq labels).
+- `shots/` is gitignored; screenshots stay local.
+- `.rp-axis` class attribute is matched literally by tests; attach any state via `:has()` or attributes after existing ones.
 - Left: owner reviews and merges; not pushed per project rules.

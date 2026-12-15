@@ -247,14 +247,49 @@ ok("past re-centres outside the axis are counted, not dropped", () => {
   assert.ok(/2 past re-centres \(1 off axis\)/.test(html));
 });
 
-ok("a liquidation label near the right edge flips inside the axis", () => {
+ok("a liquidation label near the right edge aligns its right side to the marker", () => {
   const html = R.axisHtml(panel({
     window: { min: LOW * SOL * 0.985, max: HIGH * SOL * 1.07 },
     liqPrice: HIGH * SOL * 1.06,
     showLiqZone: true
   }));
   assert.ok(/rp-mark--liq/.test(html));
-  assert.ok(/rp-mark-label--left/.test(html), "label should not overflow the right edge");
+  assert.ok(/rp-mark-label rp-mark-label--left"/.test(html), "label should grow left from a marker near the right edge");
+  assert.ok(!/rp-mark-label rp-mark-label--right/.test(html));
+});
+
+ok("a liquidation label near the left edge aligns its left side to the marker", () => {
+  const html = R.axisHtml(panel({
+    window: { min: LOW * SOL * 0.5, max: HIGH * SOL * 5 },
+    liqPrice: HIGH * SOL,
+    showLiqZone: true
+  }));
+  const liqP = R.pctOf(HIGH * SOL, LOW * SOL * 0.5, HIGH * SOL * 5);
+  assert.ok(liqP < 34, "fixture should put liquidation near the left edge: " + liqP);
+  assert.ok(/rp-mark-label rp-mark-label--right"/.test(html), "label should grow right from a marker near the left edge");
+  assert.ok(!/rp-mark-label rp-mark-label--left/.test(html));
+});
+
+ok("a liquidation label in the middle of the axis stays centered on its marker", () => {
+  const html = R.axisHtml(panel({
+    window: { min: LOW * SOL * 0.9, max: HIGH * SOL * 1.5 },
+    liqPrice: HIGH * SOL * 1.15,
+    showLiqZone: true
+  }));
+  const liqP = R.pctOf(HIGH * SOL * 1.15, LOW * SOL * 0.9, HIGH * SOL * 1.5);
+  assert.ok(liqP > 34 && liqP < 66, "fixture should put liquidation in the middle of the axis: " + liqP);
+  assert.ok(/<span class="rp-mark-label">Short liq /.test(html), "centered label needs no edge class");
+  assert.ok(!/rp-mark-label--left|rp-mark-label--right/.test(html));
+});
+
+ok("an off-axis liquidation draws only the legend, never a bar label", () => {
+  const html = R.axisHtml(panel({
+    window: { min: LOW * SOL * 0.985, max: HIGH * SOL * 1.07 },
+    liqPrice: HIGH * SOL * 2,
+    showLiqZone: true
+  }));
+  assert.ok(!/rp-mark--liq/.test(html));
+  assert.ok(!/rp-mark-label/.test(html));
 });
 
 ok("a liquidation inside the window is drawn, not pushed off scale", () => {

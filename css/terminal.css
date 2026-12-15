@@ -1789,19 +1789,28 @@ a:hover {text-decoration: underline; text-underline-offset: 2px;}
       border-left: 1px dashed var(--red);
       background: transparent;}
 
+/* Liquidation label: outside the bar, on its own row below NOW and Entry so
+   it can never cover the bar fill, the NOW tick or another label. */
 .rp-mark-label {position: absolute;
-      top: 2px;
-      left: 4px;
-      padding: 1px 3px;
-      background: var(--card);
+      top: calc(100% + 44px);
+      left: 50%;
+      transform: translateX(-50%);
       color: var(--red);
       font-size: 9.5px;
       font-weight: 700;
+      line-height: 1.2;
       letter-spacing: .05em;
       white-space: nowrap;}
 
+/* Marker near the right edge: end the label at the tick, growing left. */
 .rp-mark-label--left {left: auto;
-      right: 4px;}
+      right: 0;
+      transform: none;}
+
+/* Marker near the left edge: start the label at the tick, growing right. */
+.rp-mark-label--right {left: 0;
+      right: auto;
+      transform: none;}
 
 .rp-now {position: absolute;
       top: -6px;
@@ -3058,6 +3067,9 @@ body[data-bg="6"] { background-image: linear-gradient(rgba(11,11,11,.35), rgba(1
 .yd-coin-range {padding-top: 6px;}
 .yd-coin-range .rp-limits {margin-top: 14px;}
 .yd-coin-range .rp-axis {margin-bottom: 38px;}
+/* The liquidation label takes a third label row under the bar. */
+.yd-range-body .rp-axis:has(.rp-mark-label),
+.yd-coin-range .rp-axis:has(.rp-mark-label) {margin-bottom: 60px;}
 .yd-short-line {margin: 2px 0 0;
       color: var(--muted);
       font-size: 10px;
