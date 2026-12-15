@@ -680,7 +680,7 @@
 
   function renderPaper() {
     var s = YDPaper.snapshot(paperState);
-    var ratioDir = YDRange.autoQuote(paperState.marks.ratio);
+    var ratioDir = rangeQuote;
     var local = !!store.getPaperOverride();
     var cut = paperState.config.autoDeleveredFromNotional;
     var engine = paperState.engine || null;
@@ -1006,7 +1006,7 @@
       '<div class="panel"><div class="live-strip"><div class="live-strip-grid">' +
         '<div class="live-stat"><span class="label">Pool FART</span><b class="live-stat-value">' + price(paperState.marks.poolFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.poolFartUsd, 5) + "</b>" + badge("market.fartUsd") + "</div>" +
         '<div class="live-stat"><span class="label">Pool SOL</span><b class="live-stat-value">' + price(paperState.marks.solUsd, 2) + "</b>" + badge("market.solUsd") + "</div>" +
-        '<div class="live-stat"><span class="label">' + (YDRange.autoQuote(paperState.marks.ratio) === "sol-fart" ? "SOL/FART ratio" : "FART/SOL ratio") + '</span><b class="live-stat-value">' + YDRange.fmtQuote(paperState.marks.ratio, YDRange.autoQuote(paperState.marks.ratio)) + "</b>" + badge("market.ratio") + "</div>" +
+        '<div class="live-stat"><span class="label">' + (rangeQuote === "sol-fart" ? "SOL/FART ratio" : "FART/SOL ratio") + '</span><b class="live-stat-value">' + YDRange.fmtQuote(paperState.marks.ratio, rangeQuote) + "</b>" + badge("market.ratio") + "</div>" +
         '<div class="live-stat"><span class="label">HL FART mark</span><b class="live-stat-value">' + price(paperState.marks.hlFartUsd === undefined ? paperState.marks.fartUsd : paperState.marks.hlFartUsd, 5) + "</b>" + badge("market.hlFartUsd") + "</div>" +
         '<div class="live-stat"><span class="label">Funding APR 7d</span><b class="live-stat-value">' + value("market.fundingApr7d", "pct") + "</b>" + badge("market.fundingApr7d") + "</div>" +
         '<div class="live-stat"><span class="label">Ratio vol 30d</span><b class="live-stat-value">' + value("market.ratioVolAnnual", "pct") + "</b>" + badge("market.ratioVolAnnual") + "</div>" +

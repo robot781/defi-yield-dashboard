@@ -64,6 +64,7 @@ ok("formatters show n/a for missing values and compact USD", () => {
   assert.strictEqual(M.fmtUsd(null), "n/a");
   assert.strictEqual(M.fmtUsd(420000), "$420.0k");
   assert.strictEqual(M.fmtUsd(2500000), "$2.50M");
+  assert.strictEqual(M.fmtUsd(0.05865), "$0.059");
   assert.strictEqual(M.fmtPct(-0.25, { sign: true }), "-25.0%");
   assert.strictEqual(M.fmtPct(0.1, { sign: true }), "+10.0%");
   assert.strictEqual(M.fmtX(0.4), "0.40x");

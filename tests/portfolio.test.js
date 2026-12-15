@@ -173,16 +173,23 @@ ok("one compact card per coin carries the range desk and the PnL visuals", () =>
   assert.ok(/TRUMP\/USDC hedged LP/.test(html));
   assert.ok(/USELESS\/SOL hedged LP/.test(html));
   assert.ok(/TRUMP \/ USDC/.test(html), "TRUMP/USDC range unit missing");
-  assert.ok(/SOL \/ USELESS/.test(html), "USELESS/SOL tiny ratio should display inverted as SOL / USELESS");
-  assert.ok(/SOL \/ FARTCOIN/.test(html), "FARTCOIN/SOL tiny ratio should display inverted as SOL / FARTCOIN");
-  assert.ok(!/USELESS \/ SOL/.test(html), "direct USELESS / SOL tiny ratio should not be shown");
-  assert.ok(!/FARTCOIN \/ SOL/.test(html), "direct FARTCOIN / SOL tiny ratio should not be shown");
+  assert.ok(/USELESS \/ SOL/.test(html), "USELESS/SOL should display its base/quote pair");
+  assert.ok(/FARTCOIN \/ SOL/.test(html), "FARTCOIN/SOL should display its base/quote pair");
+  assert.ok(!/SOL \/ USELESS/.test(html), "USELESS/SOL must not auto-flip to SOL / USELESS");
+  assert.ok(!/SOL \/ FARTCOIN/.test(html), "FARTCOIN/SOL must not auto-flip to SOL / FARTCOIN");
   assert.ok(!/USDC \/ TRUMP/.test(html), "TRUMP/USDC stays in its direct direction");
   const subs = html.match(/class="rp-limit-sub"[^>]*>([^<]+)</g) || [];
   assert.strictEqual(subs.length, 6, "expected a pair sublabel under every range bound");
   subs.forEach((s) => {
-    const body = s.replace(/^[^>]*>/, "");
-    assert.ok(!/^0\.00/.test(body), "tiny decimal leaked into a range label: " + body);
+    const body = s.replace(/^[^>]*>/, "").replace(/<$/, "");
+    assert.ok(/ (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "range label should be base/quote: " + body);
+  });
+  const prices = html.match(/class="yd-coin-price">([^<]+)</g) || [];
+  assert.strictEqual(prices.length, 3, "expected a per-coin price");
+  prices.forEach((p) => {
+    const body = p.replace(/^[^>]*>/, "").replace(/<$/, "");
+    const m = body.match(/^\$\d+\.(\d+)$/);
+    assert.ok(m && m[1].length <= 3, "token price has more than 3 decimals: " + body);
   });
   assert.strictEqual((html.match(/rp-band/g) || []).length >= 3, true, "range band missing on a card");
   assert.strictEqual((html.match(/yd-stack/g) || []).length >= 3, true, "PnL stack missing on a card");

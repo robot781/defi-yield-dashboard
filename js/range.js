@@ -85,7 +85,7 @@
 
   function fmtPrice(v) {
     if (!finite(v)) return "n/a";
-    var digits = Math.abs(v) < 0.1 ? 5 : Math.abs(v) < 10 ? 3 : 2;
+    var digits = Math.abs(v) < 10 ? 3 : 2;
     return "$" + Number(v).toFixed(digits);
   }
 
@@ -95,13 +95,11 @@
     return parts.join(".");
   }
 
-  // Small base/quote prices (FART/SOL is ~0.001) print as 0.00xxxx. Flip the
-  // display so the number is >= 1 and the pair label turns around
-  // (SOL / FARTCOIN = how many FARTCOIN one SOL buys). Display only.
-  var FLIP_BELOW = 0.01;
-
-  function autoQuote(ratio) {
-    return finite(ratio) && ratio > 0 && ratio < FLIP_BELOW ? "sol-fart" : "fart-sol";
+  // Default pair direction is always base/quote (FARTCOIN / SOL, USELESS / SOL,
+  // TRUMP / USDC). No automatic flip: the head toggle is the only way to show
+  // the inverted SOL / FARTCOIN reading. Display only.
+  function autoQuote() {
+    return "fart-sol";
   }
 
   function normalizeQuote(quote, ratio) {

@@ -129,7 +129,10 @@ ok("value validation rejects implausible numbers", () => {
 });
 
 ok("formatValue renders each kind without NaN", () => {
-  assert.strictEqual(formatValue("price", 0.2), "$0.200000");
+  assert.strictEqual(formatValue("price", 0.2), "$0.200");
+  assert.strictEqual(formatValue("price", 0.05273), "$0.053");
+  assert.strictEqual(formatValue("price", 57.9204), "$57.92");
+  assert.strictEqual(formatValue("price", 1234.567), "$1234.57");
   assert.strictEqual(formatValue("usd", 1000), "$1000");
   assert.strictEqual(formatValue("pct", 0.125), "12.50%");
   assert.strictEqual(formatValue("feeTier", 0.01), "1.00%/swap");

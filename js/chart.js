@@ -91,7 +91,7 @@
   }
 
   function priceAxis(v) {
-    return "$" + Number(v).toFixed(v < 0.1 ? 4 : v < 10 ? 3 : 2);
+    return "$" + Number(v).toFixed(Math.abs(v) < 10 ? 3 : 2);
   }
 
   function frame(width, height, label) {

@@ -2,16 +2,15 @@
 
 Branch: `robot781/range-chart-fix` (worktree, not pushed, not merged). 2026-12-15.
 
-## Range chart + pair display fix
-- `js/range.js`: removed the orphan `.rp-scale` row of arbitrary window ticks above the axis. Range low/high blocks now render above their exact band edges (anchored at the axis position, growing into the side with room); `NOW $price` sits under the now line; `Entry $price` sits on a second row under the entry mark; width label stays above. Edge clamping for NOW/Entry tags. Legend drops the Entry swatch the on-axis tag replaces.
-- `js/range.js`: `autoQuote(ratio)` flips display when base/quote < 0.01 (0.00xxxx case) to the inverted pair (SOL / FARTCOIN, SOL / USELESS). `fmtQuote`/`quoteUnit`/`pairText` used for bound sublabels, header ratio, handle aria values and axis aria label. Display only; engine maths, state files and stored prices untouched.
-- `js/portfolio.js`: coin card range axis uses `R.autoQuote(m.ratio)`. `js/strategy.js`: range desk/toggle defaults to auto direction; live ratio tile and re-centre log ratio show flipped pair. TRUMP/USDC (ratio ~0.72) stays direct, as requested; threshold lives in `FLIP_BELOW`.
-- `css/terminal.css`: anchored `.rp-limits-track` / `.rp-limit` layout + `.rp-entry-tag` row; axis bottom margin 38px; <=640px falls back to the static two-column limits row. No new fonts or palette.
-- Tests updated/added: `range.test.js` (25), `portfolio.test.js` (6), `portfolio-render.test.js` (1), `layout.test.js` (27, includes label overlap/unclipped check at 390 and 1440). `render.test.js` 15, `pages.test.js` 18 green.
-- Screenshots (ignored by git): `shots/range-fart-before.png`, `shots/range-fart-after.png`, `shots/range-trump-before.png`, `shots/range-trump-after.png` (copied to shared checkout `shots/` too).
+## Range chart + pair display
+- `js/range.js`: range low/high blocks anchored above their band edges; NOW/Entry priced tags under markers; anchored layout in `css/terminal.css` (from b758e65).
+- `js/range.js`: `autoQuote()` now always returns `"fart-sol"`; no automatic flip. Pairs always display base/quote (FARTCOIN / SOL, USELESS / SOL, TRUMP / USDC). `fmtQuote` ratio stays 6 decimals (`0.000941`).
+- `js/strategy.js`: manual `Show SOL / FART` toggle still flips the range desk, paper axis, live ratio tile and re-centre log (`rangeQuote`). Default is base/quote.
+- `js/portfolio.js`: coin card range axis defaults to base/quote (`R.autoQuote`).
+- USD token prices capped at 3 decimals, 2 at >= $10: `range.js` `fmtPrice`, `ui.js` `fmtPrice`, `portfolio.js` `price`, `data.js` `formatValue("price")`, `chart.js` `priceAxis`, `scanner-model.js` `fmtUsd` under $1. PnL/dollar amounts unchanged (2 decimals).
+- Tests updated: `range.test.js` (26), `portfolio.test.js` (6), `portfolio-render.test.js` (1), `layout.test.js` (27), `data.test.js` (22), `chart.test.js` (17), `scanner-model.test.js` (14). Full suite 206 checks green.
 
 ## Gotchas
-- Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json` (shared checkout has uncommitted live updates; screenshots were rendered from a temp preview copy with those overlaid).
+- Do not commit live files: `js/live-data.js`, `js/paper-state.js`, `data/paper-position.json`.
 - `shots/` is gitignored; screenshots never get committed.
-- Inversion threshold is ratio < 0.01 (not < 1) so TRUMP/USDC (~0.72) stays direct while tiny SOL-quoted ratios flip.
 - Left: owner reviews and merges; not pushed per project rules.

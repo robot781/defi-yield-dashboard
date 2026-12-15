@@ -188,6 +188,8 @@ ok("axis formatters keep signs and units", () => {
   assert.strictEqual(C.usdAxis(0), "$0");
   assert.strictEqual(C.pctAxis(0.345), "35%");
   assert.strictEqual(C.priceAxis(0.132), "$0.132");
+  assert.strictEqual(C.priceAxis(0.05273), "$0.053");
+  assert.strictEqual(C.priceAxis(57.9204), "$57.92");
 });
 
 console.log("\n" + n + " chart checks passed");

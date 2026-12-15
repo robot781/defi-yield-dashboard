@@ -396,7 +396,8 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
     });
     ok("overview shows the current FART and SOL marks from the paper state", () => {
       const paperState = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
-      const expectedFart = "$" + Number(paperState.marks.poolFartUsd).toFixed(5);
+      const fartVal = Number(paperState.marks.poolFartUsd);
+      const expectedFart = "$" + fartVal.toFixed(Math.abs(fartVal) >= 10 ? 2 : 3);
       assert.ok(/FART/.test(markR.result.value), markR.result.value);
       assert.ok(/SOL/.test(markR.result.value), markR.result.value);
       assert.ok(markR.result.value.indexOf(expectedFart) >= 0, "expected " + expectedFart + " in " + markR.result.value);
@@ -487,8 +488,8 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       assert.strictEqual(rd.up5, "5", "the ±5% preset did not set the upper width");
       assert.ok(/±5%/.test(rd.active), "the active chip is " + rd.active);
       assert.notStrictEqual(rd.quote0, rd.quote1, "the quote toggle did not change the readout");
-      assert.ok(/SOL \/ FART/.test(rd.quote0), "tiny FART/SOL should default to the flipped SOL/FART readout: " + rd.quote0);
-      assert.ok(/FART \/ SOL/.test(rd.quote1), "toggle should switch back to the direct FART/SOL readout: " + rd.quote1);
+      assert.ok(/FART \/ SOL/.test(rd.quote0), "FART/SOL should default to the base/quote readout: " + rd.quote0);
+      assert.ok(/SOL \/ FART/.test(rd.quote1), "toggle should switch to the flipped SOL/FART readout: " + rd.quote1);
       assert.notStrictEqual(rd.lowStep, rd.low5, "the min price step did not move the range");
       assert.notStrictEqual(rd.band5, rd.band0, "the preset did not move the drawn band");
       assert.ok(Number(rd.keyAfter) > Number(rd.keyBefore), "arrow keys did not step the high handle");

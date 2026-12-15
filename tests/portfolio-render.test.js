@@ -120,15 +120,24 @@ try {
     assert.strictEqual((main.match(/rp-entry-tag">Entry \$/g) || []).length, 3, "every card should price its Entry marker");
     assert.strictEqual((main.match(/rp-limit-label">Range low</g) || []).length, 3, "every card should label its low bound");
     assert.strictEqual((main.match(/rp-limit-label">Range high</g) || []).length, 3, "every card should label its high bound");
-    assert.ok(/SOL \/ FARTCOIN/.test(main), "FARTCOIN/SOL should show the inverted pair label");
-    assert.ok(/SOL \/ USELESS/.test(main), "USELESS/SOL should show the inverted pair label");
+    assert.ok(/FARTCOIN \/ SOL/.test(main), "FARTCOIN/SOL should keep its base/quote label");
+    assert.ok(/USELESS \/ SOL/.test(main), "USELESS/SOL should keep its base/quote label");
     assert.ok(/TRUMP \/ USDC/.test(main), "TRUMP/USDC should keep its direct pair label");
+    assert.ok(!/SOL \/ FARTCOIN/.test(main), "FARTCOIN/SOL must not auto-flip");
+    assert.ok(!/SOL \/ USELESS/.test(main), "USELESS/SOL must not auto-flip");
     assert.ok(!/USDC \/ TRUMP/.test(main), "TRUMP/USDC must not flip");
     const subs = main.match(/class="rp-limit-sub"[^>]*>([^<]+)</g) || [];
     assert.strictEqual(subs.length, 6, "expected six range bound pair sublabels");
     subs.forEach((s) => {
-      const body = s.replace(/^[^>]*>/, "");
-      assert.ok(!/^0\.00/.test(body), "tiny decimal leaked into rendered label: " + body);
+      const body = s.replace(/^[^>]*>/, "").replace(/<$/, "");
+      assert.ok(/ (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "rendered label should be base/quote: " + body);
+    });
+    const nowPrices = main.match(/rp-now-tag">NOW \$([0-9.]+)</g) || [];
+    assert.strictEqual(nowPrices.length, 3, "expected three NOW prices");
+    nowPrices.forEach((p) => {
+      const n = p.match(/\$([0-9.]+)</);
+      const decimals = n ? (n[1].split(".")[1] || "").length : 99;
+      assert.ok(decimals <= 3, "NOW price has more than 3 decimals: " + p);
     });
     assert.ok(!/\bNaN\b|\bInfinity\b|>undefined<|\[object Object\]/.test(main), "broken value in rendered overview");
   });

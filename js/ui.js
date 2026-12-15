@@ -36,7 +36,11 @@
   }
 
   function fmtRatio(n) { return Number(n).toFixed(6); }
-  function fmtPrice(n, digits) { return "$" + Number(n).toFixed(digits === undefined ? 4 : digits); }
+  function fmtPrice(n, digits) {
+    var cap = Math.abs(Number(n)) >= 10 ? 2 : 3;
+    var d = digits === undefined ? cap : Math.min(digits, cap);
+    return "$" + Number(n).toFixed(d);
+  }
   function fmtInt(n) { return Number(n).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
 
   function tag(text, kind) {

@@ -861,7 +861,7 @@
       var body = abs >= 1e6 ? (abs / 1e6).toFixed(1) + "M" : abs >= 1e4 ? (abs / 1e3).toFixed(1) + "k" : abs.toFixed(abs < 10 ? 2 : 0);
       return (n < 0 ? "-$" : "$") + body;
     }
-    if (kind === "price") return "$" + Number(value).toFixed(Number(value) < 1 ? 6 : 2);
+    if (kind === "price") return "$" + Number(value).toFixed(Math.abs(Number(value)) < 10 ? 3 : 2);
     if (kind === "ratio") return Number(value).toFixed(8);
     if (kind === "pct") return (Number(value) * 100).toFixed(2) + "%";
     if (kind === "feeTier") return (Number(value) * 100).toFixed(2) + "%/swap";

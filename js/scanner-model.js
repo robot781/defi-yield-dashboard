@@ -20,7 +20,7 @@
     else if (abs >= 1e6) body = (n / 1e6).toFixed(2) + "M";
     else if (abs >= 1e3) body = (n / 1e3).toFixed(1) + "k";
     else if (abs >= 1) body = n.toFixed(2);
-    else body = n.toFixed(4);
+    else body = n.toFixed(3);
     return (n < 0 ? "-$" : "$") + body;
   }
 

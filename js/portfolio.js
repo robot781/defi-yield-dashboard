@@ -34,7 +34,9 @@
 
   function price(n, digits) {
     if (n === null || n === undefined || !isFinite(n)) return "n/a";
-    return "$" + Number(n).toFixed(digits === undefined ? 4 : digits);
+    var cap = Math.abs(Number(n)) >= 10 ? 2 : 3;
+    var d = digits === undefined ? cap : Math.min(digits, cap);
+    return "$" + Number(n).toFixed(d);
   }
 
   function fmtRatio(n) {
