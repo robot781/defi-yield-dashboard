@@ -1,0 +1,5 @@
+{"at":"2026-12-14T12:06:21.734Z","type":"open","ratio":0.001013,"poolUsd":3333.333333333333,"shortNotionalUsd":3321.2664483135086}
+{"at":"2026-12-14T20:35:09.512Z","type":"below_start","ratio":0.0009865}
+{"at":"2026-12-14T21:15:09.413Z","type":"in_range","ratio":0.0009928}
+{"at":"2026-12-14T21:25:09.627Z","type":"below_start","ratio":0.0009882}
+{"at":"2026-12-15T00:25:09.524Z","type":"recentre","ratio":0.000978,"costUsd":1.9791803685564928,"swapCostUsd":1.9770656245692082,"poolUsdBefore":3134.2981711313732,"poolUsdAfter":3132.3189907628166,"shortNotionalBefore":3321.2664483135086,"shortNotionalAfter":3124.839904997602,"reason":"Below range 3h","sampleStatus":"live"}

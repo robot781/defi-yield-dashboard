@@ -3,7 +3,8 @@
 /* Persistence and the dashboard contract.
 
    Engine state (data/paper-engine-state.json) is the canonical live record and
-   is gitignored. The static pages cannot fetch a local JSON file, so every run
+   is committed by the GitHub Actions paper-engine workflow. The static pages
+   cannot fetch a local JSON file, so every run
    also writes the existing dashboard shape to data/paper-position.json and its
    generated js/paper-state.js mirror. That is the same pattern the market-data
    service uses for js/live-data.js.

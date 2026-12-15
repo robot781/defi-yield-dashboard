@@ -241,6 +241,35 @@ ok("eighteen ten-minute ticks reach the 3h trigger without float drift", () => {
   assert.strictEqual(state.recentres.length, 1, "the 18th 10-minute tick should fire");
 });
 
+ok("irregular GitHub cron ticks re-centre at 3h wall clock, not after 18 ticks", () => {
+  const { state } = opened(RATIO);
+  const below = RATIO * 0.97;
+  // 6 late/jittery ticks, each <= 50 min apart: no gap is flagged, and the
+  // cumulative wall-clock time below range passes 3h on the 6th tick.
+  const offsets = [10, 40, 80, 105, 135, 185];
+  for (let i = 0; i < offsets.length; i++) {
+    tickAt(state, T0 + offsets[i] * MIN, below, { mode: "live", tickMinutes: 10 });
+    if (i < offsets.length - 1) {
+      assert.strictEqual(state.recentres.length, 0, "fired early at " + offsets[i] + " min");
+    }
+  }
+  assert.strictEqual(state.recentres.length, 1, "should re-centre when 3h wall clock elapsed");
+  assert.strictEqual(state.status.gaps, 0, "late cron ticks are not gaps");
+  assert.strictEqual(state.recentres[0].at, new Date(T0 + 185 * MIN).toISOString());
+});
+
+ok("a late cron tick accrues fees over the full wall-clock interval", () => {
+  const { state } = opened(RATIO);
+  const delta = (2n ** 64n) / 1000n;
+  const next = sample(T0 + 30 * MIN, RATIO, {
+    sample: { feeGrowthFart: String(delta), feeGrowthSol: "0" }
+  });
+  E.tick(state, next, { mode: "live", tickMinutes: 10, force: true });
+  assert.strictEqual(state.status.gaps, 0, "30-minute interval is not a gap");
+  assert.strictEqual(state.lastTick.feeSource, "orca-fee-growth");
+  assert.ok(state.accruals.feesEarnedUsd > 0, "late cron tick must still earn fees");
+});
+
 ok("fee pricing follows the pool's A/B orientation, not an assumed FART=B", () => {
   const reversed = sample(T0, RATIO, {
     sample: {

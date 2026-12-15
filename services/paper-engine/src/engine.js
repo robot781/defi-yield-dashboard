@@ -38,6 +38,16 @@ function iso(ts) {
   return new Date(ts).toISOString();
 }
 
+/* An interval longer than max(2 ticks, 60 minutes) is an outage (machine
+   asleep, missed schedule). GitHub Actions cron fires every 10 minutes but is
+   routinely late by 5-20 minutes, so a strict 2-tick threshold would mark
+   normal scheduled ticks as gaps and cap below-range time at one tick. */
+const MIN_GAP_MS = 60 * 60 * 1000;
+
+function gapThresholdMs(tickMs) {
+  return Math.max(tickMs * 2, MIN_GAP_MS);
+}
+
 function day(ts) {
   return iso(ts).slice(0, 10);
 }
@@ -224,7 +234,7 @@ function accrueFees(state, sample, prev, opts, elapsedHours, inRange) {
   // an interval that crossed the edge is not credited.
   if (!prev || !prev.inRange) return { feeUsd: 0, source: "out-of-range" };
   const tickMinutes = opts.tickMinutes || state.params.tickMinutes;
-  if (elapsedHours > (tickMinutes / 60) * 2) return { feeUsd: 0, source: "gap" };
+  if (elapsedHours * 3600000 > gapThresholdMs(tickMinutes * 60000)) return { feeUsd: 0, source: "gap" };
   const Lraw = (prev && prev.Lraw) || p.Lraw || rawLiquidity(p.L, sample);
   if (Lraw && prev.feeGrowthFart && prev.feeGrowthSol && sample.feeGrowthFart && sample.feeGrowthSol &&
       Number.isInteger(sample.tokenDecimalsA) && Number.isInteger(sample.tokenDecimalsB)) {
@@ -501,7 +511,7 @@ function tick(state, sample, opts) {
   }
 
   const elapsedHours = prev ? elapsedMs / 3600000 : 0;
-  const gap = !!prev && elapsedMs > tickMs * 2;
+  const gap = !!prev && elapsedMs > gapThresholdMs(tickMs);
   const ratio = sample.fartUsd / sample.solUsd;
   const inRange = ratio > state.position.rangeLow && ratio < state.position.rangeHigh;
 
@@ -553,9 +563,11 @@ function tick(state, sample, opts) {
       events.push({ at: atIso, type: "below_start", ratio });
     }
     state.below.side = "low";
-    // One observation counts as one interval at most. A machine that slept
-    // through a gap gets no invented below-range hours and no invented fills.
-    state.below.hours += Math.min(elapsedHours, tickMinutes / 60);
+    // Below-range time is wall-clock time between observations (sample.ts),
+    // not a tick count, so late or irregular scheduled ticks still reach the
+    // trigger at recentreHours. A real outage (machine asleep, missed
+    // schedule) counts as one tick at most and invents no below-range hours.
+    state.below.hours += gap ? Math.min(elapsedHours, tickMinutes / 60) : elapsedHours;
     state.stats.belowTicks += 1;
     // 18 ten-minute ticks sum to 2.9999999999999996. Treat the boundary as
     // reached instead of making the user wait one extra tick.

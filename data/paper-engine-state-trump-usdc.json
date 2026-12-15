@@ -1,0 +1,130 @@
+{
+  "schema": "yd.paper-engine-state/1",
+  "strategyId": "trump-usdc-hedged-lp",
+  "createdAt": "2026-12-14T12:06:22.529Z",
+  "updatedAt": "2026-12-15T08:55:11.483Z",
+  "openedAt": "2026-12-14T12:06:22.529Z",
+  "params": {
+    "leverage": 3,
+    "mm": 0.16666666666666666,
+    "below": 0.02,
+    "above": 0.08,
+    "recentreHours": 3,
+    "swapCost": 0.003,
+    "taker": 0.00045,
+    "compound": false,
+    "fundingApr": 0,
+    "tickMinutes": 10,
+    "capitalUsd": 5000,
+    "poolUsd": 3333.333333333333
+  },
+  "reserveUsd": 555.5555555555559,
+  "position": {
+    "openedAt": "2026-12-14T23:15:10.521Z",
+    "entryRatio": 0.7276,
+    "entryFartUsd": 0.7276,
+    "entrySolUsd": 1,
+    "rangeLow": 0.713048,
+    "rangeHigh": 0.7858080000000001,
+    "L": 72812.21605104033,
+    "Lraw": 72812216051.04033,
+    "poolUsd": 2968.7868319103645,
+    "qtyFart": 4080.248536760809,
+    "shortEntryFartUsd": 0.7253,
+    "marginUsd": 1489.6216122917567,
+    "injectedUsd": 0,
+    "entryFartQty": 3222.3276532331624,
+    "entrySolQty": 624.2212314179158
+  },
+  "accruals": {
+    "feesEarnedUsd": 45.684157839977196,
+    "fundingReceivedUsd": 0,
+    "recentreCostUsd": 3.8567504710341596,
+    "realisedPnlUsd": 17.820750228711773,
+    "realisedPoolPnlUsd": -360.689750951934,
+    "realisedHedgePnlUsd": 378.51050118064575,
+    "realisedIlUsd": -65.56444720114587,
+    "injectedUsd": 0
+  },
+  "below": {
+    "hours": 0,
+    "side": null,
+    "since": null
+  },
+  "recentres": [
+    {
+      "at": "2026-12-14T18:15:10.156Z",
+      "ts": 1797272110156,
+      "date": "2026-12-14",
+      "ratio": 0.7695,
+      "reason": "Below range 3h",
+      "costUsd": 1.9809000832776824,
+      "swapCostUsd": 1.9787835017841127,
+      "poolUsdBefore": 3137.0215705704545,
+      "poolUsdAfter": 3135.0406704871766,
+      "shortNotionalBefore": 3328.777154015133,
+      "shortNotionalAfter": 3132.4353440748773,
+      "realisedShortPnlUsd": 201.0414124155887,
+      "ilUsd": -35.99951444187354,
+      "sampleStatus": "live"
+    },
+    {
+      "at": "2026-12-14T23:15:10.521Z",
+      "ts": 1797290110521,
+      "date": "2026-12-14",
+      "ratio": 0.7276,
+      "reason": "Below range 3h",
+      "costUsd": 1.8758503877564772,
+      "swapCostUsd": 1.8738469509561972,
+      "poolUsdBefore": 2970.662682298121,
+      "poolUsdAfter": 2968.7868319103645,
+      "shortNotionalBefore": 3132.4353440748773,
+      "shortNotionalAfter": 2959.4042637126145,
+      "realisedShortPnlUsd": 177.46908876505708,
+      "ilUsd": -29.564932759272324,
+      "sampleStatus": "live"
+    }
+  ],
+  "lastTick": {
+    "ts": 1797324911483,
+    "at": "2026-12-15T08:55:11.483Z",
+    "ratio": 0.7282,
+    "fartUsd": 0.7282,
+    "solUsd": 1,
+    "hlFartUsd": 0.72821,
+    "poolFartUsd": 0.7282,
+    "poolSolUsd": 1,
+    "inRange": true,
+    "Lraw": 72812216051.04033,
+    "feeGrowthA": "1587034913358463972",
+    "feeGrowthB": "2624038082179456758",
+    "feeGrowthFart": "1587034913358463972",
+    "feeGrowthSol": "2624038082179456758",
+    "poolLiquidity": 326824016920,
+    "poolFeePerDay": 0.000722576990423582,
+    "poolTvlUsd": 572087.7600281836,
+    "status": "live",
+    "feeSource": "orca-fee-growth"
+  },
+  "daily": [
+    {
+      "date": "2026-12-14",
+      "equityUsd": 5040.796267273823
+    },
+    {
+      "date": "2026-12-15",
+      "equityUsd": 5049.697476665169
+    }
+  ],
+  "stats": {
+    "ticks": 125,
+    "inRangeTicks": 86,
+    "aboveTicks": 0,
+    "belowTicks": 39
+  },
+  "status": {
+    "lastError": null,
+    "gaps": 0,
+    "tickCount": 125
+  }
+}

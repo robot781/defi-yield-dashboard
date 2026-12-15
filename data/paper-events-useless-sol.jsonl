@@ -1,0 +1,11 @@
+{"at":"2026-12-14T12:06:23.073Z","type":"open","ratio":0.001424,"poolUsd":3333.333333333333,"shortNotionalUsd":3313.7399271894296}
+{"at":"2026-12-14T12:25:11.512Z","type":"above_start","ratio":0.001666}
+{"at":"2026-12-14T13:05:11.366Z","type":"in_range","ratio":0.001427}
+{"at":"2026-12-14T15:35:11.476Z","type":"below_start","ratio":0.001388}
+{"at":"2026-12-14T16:25:12.195Z","type":"in_range","ratio":0.001407}
+{"at":"2026-12-14T16:45:12.175Z","type":"below_start","ratio":0.001378}
+{"at":"2026-12-14T18:45:11.292Z","type":"in_range","ratio":0.001404}
+{"at":"2026-12-14T19:15:10.820Z","type":"below_start","ratio":0.001385}
+{"at":"2026-12-14T22:15:10.722Z","type":"recentre","ratio":0.00135,"costUsd":1.977343396748238,"swapCostUsd":1.9752306155558301,"poolUsdBefore":3131.389079332353,"poolUsdAfter":3129.4117359356046,"shortNotionalBefore":3313.7399271894296,"shortNotionalAfter":3127.1607035187417,"reason":"Below range 3h","sampleStatus":"live"}
+{"at":"2026-12-14T22:45:11.044Z","type":"below_start","ratio":0.001306}
+{"at":"2026-12-14T23:15:11.387Z","type":"in_range","ratio":0.001353}

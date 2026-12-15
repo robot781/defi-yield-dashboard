@@ -55,32 +55,51 @@ USELESS open on the first run with $5,000 capital each.
 
 `run.js` is idempotent. A run inside one quarter of the tick interval is a
 no-op, and a lock file stops two overlapping scheduled runs from double-counting
-a tick. A gap (machine asleep, network down) earns no invented fees; below-range
-time is capped at one observation, and the event log gets a `gap` row.
+a tick. Below-range time is measured from sample timestamps, not tick counts, so
+late or jittery scheduled ticks (GitHub Actions cron is often 5-20 minutes late)
+still re-centre at 3 hours of wall-clock time. An outage longer than 60 minutes
+(machine asleep, network down, missed schedule) is a gap: it earns no invented
+fees, below-range time is capped at one tick for that observation, and the event
+log gets a `gap` row.
 
-## Schedule (Windows Task Scheduler)
+## Schedule (GitHub Actions)
 
-Run every 10 minutes, from the repo root:
+`.github/workflows/paper-engine.yml` runs every 10 minutes (`*/10 * * * *`) and
+on manual `workflow_dispatch`, from the repo root on `master`:
+
+```
+node services/paper-engine/run.js
+```
+
+The workflow needs no npm install (Node built-ins only), has `contents: write`,
+and uses one non-cancelling concurrency group so two ticks never overlap. When a
+run changes any tracked output it commits only those files as
+`github-actions[bot]` with message `data: paper tick <UTC time>` and pushes to
+`master` with a `pull --rebase` retry loop (3 attempts). Everything it needs
+between ticks is committed: the three coin state files, the three event logs,
+`data/paper-position.json`, `js/live-data.js` and `js/paper-state.js`.
+`data/paper-engine.lock` and `data/market-snapshot.json` stay gitignored.
+
+The old Windows Task Scheduler task (`YieldDeskPaperEngine`) must be disabled
+before relying on Actions, or the two will race on `master`.
+
+If running on a Windows machine manually, run every 10 minutes from the repo
+root:
 
 ```
 schtasks /Create /SC MINUTE /MO 10 /TN "YieldDeskPaperEngine" ^
   /TR "cmd /c cd /d C:\path\to\defi-yield-dashboard && node services\paper-engine\run.js" /F
 ```
 
-The task is not created by the repo. The exact command is repeated in
-`STATUS.md`. `js/live-data.js` and the dashboard state files are rewritten each
-run; `data/paper-engine-state.json` and `data/paper-events.jsonl` are the
-gitignored live records.
-
 ## Files
 
 | File | Role |
 |---|---|
-| `data/paper-engine-state.json` | FARTCOIN/SOL canonical state, gitignored |
+| `data/paper-engine-state.json` | FARTCOIN/SOL canonical state, committed |
 | `data/paper-events.jsonl` | FARTCOIN/SOL append-only event log |
-| `data/paper-engine-state-trump-usdc.json` | TRUMP/USDC state, gitignored |
+| `data/paper-engine-state-trump-usdc.json` | TRUMP/USDC state, committed |
 | `data/paper-events-trump-usdc.jsonl` | TRUMP/USDC event log |
-| `data/paper-engine-state-useless-sol.json` | USELESS/SOL state, gitignored |
+| `data/paper-engine-state-useless-sol.json` | USELESS/SOL state, committed |
 | `data/paper-events-useless-sol.jsonl` | USELESS/SOL event log |
 | `data/paper-position.json` | dashboard contract: FART top level plus `portfolio.coins` for all three |
 | `js/paper-state.js` | generated file:// mirror of the dashboard state |

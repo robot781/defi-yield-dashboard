@@ -1,6 +1,8 @@
 data/*
 !data/paper-position.json
 !data/scanner-snapshot.json
+!data/paper-engine-state*.json
+!data/paper-events*.jsonl
 *.db
 *.sqlite
 *.parquet

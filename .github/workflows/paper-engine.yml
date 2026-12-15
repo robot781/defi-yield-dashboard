@@ -1,0 +1,61 @@
+name: paper-engine
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paper-engine
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # No npm dependencies: the engine and market-data only use Node built-ins.
+      - name: Run paper engine tick
+        run: node services/paper-engine/run.js
+
+      - name: Commit and push paper state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          FILES=(
+            js/live-data.js
+            js/paper-state.js
+            data/paper-position.json
+            data/paper-engine-state.json
+            data/paper-engine-state-trump-usdc.json
+            data/paper-engine-state-useless-sol.json
+            data/paper-events.jsonl
+            data/paper-events-trump-usdc.jsonl
+            data/paper-events-useless-sol.jsonl
+          )
+          git add -- "${FILES[@]}"
+          if git diff --cached --quiet; then
+            echo "No paper state changes to commit."
+            exit 0
+          fi
+          git commit -m "data: paper tick $(date -u +%Y-%m-%dT%H:%MZ)"
+          for attempt in 1 2 3; do
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            echo "push failed (attempt $attempt), rebasing on origin/master"
+            git pull --rebase origin master || exit 1
+          done
+          echo "push failed after 3 attempts" >&2
+          exit 1

@@ -1,26 +1,26 @@
 window.YDPaperState = {
   "schemaVersion": 1,
-  "asOf": "2026-12-14 05:05 UTC",
-  "openedAt": "2026-12-12 09:28 UTC",
+  "asOf": "2026-12-15 08:55 UTC",
+  "openedAt": "2026-12-14 12:06 UTC",
   "label": "PAPER",
   "priceSource": "LIVE",
   "strategy": {
     "id": "fart-sol-hedged-lp",
-    "name": "FART/SOL hedged LP",
-    "venue": "Orca Whirlpool + Hyperliquid FART short",
-    "structure": "Semi delta-neutral: full pool value short, re-hedged when the FART leg moves"
+    "name": "FARTCOIN/SOL hedged LP",
+    "venue": "Orca Whirlpool + Hyperliquid FARTCOIN short",
+    "structure": "Semi delta-neutral: full pool value short, re-centred when the FARTCOIN/SOL ratio stays below the range"
   },
   "config": {
-    "capitalUsd": 15000,
-    "poolUsd": 10000,
-    "shortNotionalUsd": 9987.22,
-    "marginUsd": 3333.33,
-    "reserveUsd": 1666.67,
-    "entryRatio": 0.0009474,
-    "entryFartUsd": 0.05476,
-    "entrySolUsd": 57.80029554570403,
-    "rangeLow": 0.0009284520000000001,
-    "rangeHigh": 0.001023192,
+    "capitalUsd": 5000,
+    "poolUsd": 3132.32,
+    "shortNotionalUsd": 3124.84,
+    "marginUsd": 1312.23,
+    "reserveUsd": 555.56,
+    "entryRatio": 0.000978,
+    "entryFartUsd": 0.05443,
+    "entrySolUsd": 55.654396728016366,
+    "rangeLow": 0.0009584399999999999,
+    "rangeHigh": 0.00105624,
     "mm": 0.16666666666666666,
     "feePerDayBase": 0.01,
     "ilPerDayBase": 0.007454,
@@ -46,57 +46,65 @@ window.YDPaperState = {
     "autoDeleveredFromNotional": null,
     "autoDeleveredFromCoverage": null,
     "observedMaxHourMove": 0.225,
-    "entryHlFartUsd": 0.05469,
+    "entryHlFartUsd": 0.0543,
     "liveFunding": true
   },
   "marks": {
-    "fartUsd": 0.05937,
-    "solUsd": 58.03519061583577,
-    "ratio": 0.001023,
-    "poolFartUsd": 0.05937,
-    "poolSolUsd": 58.03519061583577,
-    "hlFartUsd": 0.0592,
-    "hlSolUsd": 57.8639,
+    "fartUsd": 0.05333,
+    "solUsd": 55.42506755352318,
+    "ratio": 0.0009622,
+    "poolFartUsd": 0.05333,
+    "poolSolUsd": 55.42506755352318,
+    "hlFartUsd": 0.05343,
+    "hlSolUsd": 55.495,
     "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-    "asOf": "2026-12-14 05:05 UTC",
+    "asOf": "2026-12-15 08:55 UTC",
     "status": "live"
   },
   "accruals": {
-    "feesEarnedUsd": 125.62,
+    "feesEarnedUsd": 13.52,
     "fundingReceivedUsd": 0,
-    "recentreCostUsd": 0,
-    "recentres": 0,
-    "realisedPnlUsd": 0,
+    "recentreCostUsd": 1.98,
+    "recentres": 1,
+    "realisedPnlUsd": 2.08,
     "injectedUsd": 0,
-    "ilUsd": -321.68,
-    "currentIlUsd": -321.68,
-    "hedgePnlUsd": -823.59
+    "ilUsd": -21.15,
+    "currentIlUsd": -4.29,
+    "hedgePnlUsd": 251.18
   },
   "history": [
     {
-      "date": "2026-12-12",
-      "equityUsd": 14699.6
-    },
-    {
-      "date": "2026-12-13",
-      "equityUsd": 14777.55
-    },
-    {
       "date": "2026-12-14",
-      "equityUsd": 14653.74
+      "equityUsd": 4999.32
+    },
+    {
+      "date": "2026-12-15",
+      "equityUsd": 5006.69
     }
   ],
-  "recentres": [],
+  "recentres": [
+    {
+      "date": "2026-12-15",
+      "at": "2026-12-15 00:25 UTC",
+      "ratio": 0.000978,
+      "costUsd": 1.98,
+      "reason": "Below range 3h",
+      "poolUsdBefore": 3134.3,
+      "poolUsdAfter": 3132.32,
+      "shortNotionalBefore": 3321.27,
+      "shortNotionalAfter": 3124.84
+    }
+  ],
   "engine": {
     "schema": "yd.paper-engine-state/1",
     "mode": "live",
     "stateFile": "data\\paper-engine-state.json",
     "eventsFile": "data\\paper-events.jsonl",
     "tickMinutes": 10,
-    "openedAt": "2026-12-12T09:28:12.985Z",
-    "lastTickAt": "2026-12-14T05:05:06.717Z",
-    "tickCount": 252,
-    "gaps": 3,
+    "openedAt": "2026-12-14T12:06:21.734Z",
+    "lastTickAt": "2026-12-15T08:55:10.432Z",
+    "tickCount": 125,
+    "gaps": 0,
     "below": {
       "hours": 0,
       "side": null,
@@ -106,8 +114,435 @@ window.YDPaperState = {
     "feeSource": "orca-fee-growth",
     "lastSampleStatus": "live",
     "lastError": null,
-    "reserveUsd": 1666.67,
+    "reserveUsd": 555.56,
     "injectedUsd": 0,
-    "shortNotionalUsd": 9987.22
+    "shortNotionalUsd": 3124.84
+  },
+  "portfolio": {
+    "schema": "yd.paper-portfolio/1",
+    "asOf": "2026-12-15 08:55 UTC",
+    "label": "PAPER",
+    "priceSource": "LIVE",
+    "capitalUsd": 15000,
+    "coins": [
+      {
+        "id": "fart-sol",
+        "strategyId": "fart-sol-hedged-lp",
+        "symbol": "FARTCOIN",
+        "quote": "SOL",
+        "name": "FARTCOIN/SOL hedged LP",
+        "venue": "Orca Whirlpool + Hyperliquid FARTCOIN short",
+        "marketFields": {
+          "baseUsd": "market.fartUsd",
+          "quoteUsd": "market.solUsd",
+          "hlBaseUsd": "market.hlFartUsd",
+          "hlQuoteUsd": "market.hlSolUsd",
+          "poolFeePerDay": "market.poolFeePerDay",
+          "poolTvlUsd": "market.poolTvlUsd"
+        },
+        "state": {
+          "schemaVersion": 1,
+          "asOf": "2026-12-15 08:55 UTC",
+          "openedAt": "2026-12-14 12:06 UTC",
+          "label": "PAPER",
+          "priceSource": "LIVE",
+          "strategy": {
+            "id": "fart-sol-hedged-lp",
+            "name": "FARTCOIN/SOL hedged LP",
+            "venue": "Orca Whirlpool + Hyperliquid FARTCOIN short",
+            "structure": "Semi delta-neutral: full pool value short, re-centred when the FARTCOIN/SOL ratio stays below the range"
+          },
+          "config": {
+            "capitalUsd": 5000,
+            "poolUsd": 3132.32,
+            "shortNotionalUsd": 3124.84,
+            "marginUsd": 1312.23,
+            "reserveUsd": 555.56,
+            "entryRatio": 0.000978,
+            "entryFartUsd": 0.05443,
+            "entrySolUsd": 55.654396728016366,
+            "rangeLow": 0.0009584399999999999,
+            "rangeHigh": 0.00105624,
+            "mm": 0.16666666666666666,
+            "feePerDayBase": 0.01,
+            "ilPerDayBase": 0.007454,
+            "baseRangeLow": 0.002083872,
+            "baseRangeHigh": 0.002296512,
+            "baseInRangePct": 0.65,
+            "fundingApr": 0.11,
+            "slippagePerYearPct": 0.0477,
+            "otherUsd": 300,
+            "recentreCostUsd": 24.8,
+            "avgHoursOutPerEvent": 58,
+            "hedgeRebalancePct": 0.1,
+            "hedgeRebalancesPerYear": 12,
+            "hedgeCostBps": 10,
+            "hedgeFixedCostUsd": 2,
+            "targetMarginRatio": 0.4,
+            "rule": "out",
+            "outOfRangePct": 0,
+            "confirmHours": 3,
+            "priceTriggerPct": 0.05,
+            "hoursOut": 0,
+            "autoDelever": false,
+            "autoDeleveredFromNotional": null,
+            "autoDeleveredFromCoverage": null,
+            "observedMaxHourMove": 0.225,
+            "entryHlFartUsd": 0.0543,
+            "liveFunding": true
+          },
+          "marks": {
+            "fartUsd": 0.05333,
+            "solUsd": 55.42506755352318,
+            "ratio": 0.0009622,
+            "poolFartUsd": 0.05333,
+            "poolSolUsd": 55.42506755352318,
+            "hlFartUsd": 0.05343,
+            "hlSolUsd": 55.495,
+            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "asOf": "2026-12-15 08:55 UTC",
+            "status": "live"
+          },
+          "accruals": {
+            "feesEarnedUsd": 13.52,
+            "fundingReceivedUsd": 0,
+            "recentreCostUsd": 1.98,
+            "recentres": 1,
+            "realisedPnlUsd": 2.08,
+            "injectedUsd": 0,
+            "ilUsd": -21.15,
+            "currentIlUsd": -4.29,
+            "hedgePnlUsd": 251.18
+          },
+          "history": [
+            {
+              "date": "2026-12-14",
+              "equityUsd": 4999.32
+            },
+            {
+              "date": "2026-12-15",
+              "equityUsd": 5006.69
+            }
+          ],
+          "recentres": [
+            {
+              "date": "2026-12-15",
+              "at": "2026-12-15 00:25 UTC",
+              "ratio": 0.000978,
+              "costUsd": 1.98,
+              "reason": "Below range 3h",
+              "poolUsdBefore": 3134.3,
+              "poolUsdAfter": 3132.32,
+              "shortNotionalBefore": 3321.27,
+              "shortNotionalAfter": 3124.84
+            }
+          ],
+          "engine": {
+            "schema": "yd.paper-engine-state/1",
+            "mode": "live",
+            "stateFile": "data\\paper-engine-state.json",
+            "eventsFile": "data\\paper-events.jsonl",
+            "tickMinutes": 10,
+            "openedAt": "2026-12-14T12:06:21.734Z",
+            "lastTickAt": "2026-12-15T08:55:10.432Z",
+            "tickCount": 125,
+            "gaps": 0,
+            "below": {
+              "hours": 0,
+              "side": null,
+              "since": null
+            },
+            "triggerHours": 3,
+            "feeSource": "orca-fee-growth",
+            "lastSampleStatus": "live",
+            "lastError": null,
+            "reserveUsd": 555.56,
+            "injectedUsd": 0,
+            "shortNotionalUsd": 3124.84
+          }
+        }
+      },
+      {
+        "id": "trump-usdc",
+        "strategyId": "trump-usdc-hedged-lp",
+        "symbol": "TRUMP",
+        "quote": "USDC",
+        "name": "TRUMP/USDC hedged LP",
+        "venue": "Orca Whirlpool + Hyperliquid TRUMP short",
+        "marketFields": {
+          "baseUsd": "market.trumpUsd",
+          "quoteUsd": "market.usdcUsd",
+          "hlBaseUsd": "market.hlTrumpUsd",
+          "hlQuoteUsd": "market.usdcUsd"
+        },
+        "state": {
+          "schemaVersion": 1,
+          "asOf": "2026-12-15 08:55 UTC",
+          "openedAt": "2026-12-14 12:06 UTC",
+          "label": "PAPER",
+          "priceSource": "LIVE",
+          "strategy": {
+            "id": "trump-usdc-hedged-lp",
+            "name": "TRUMP/USDC hedged LP",
+            "venue": "Orca Whirlpool + Hyperliquid TRUMP short",
+            "structure": "Semi delta-neutral: full pool value short, re-centred when the TRUMP/USDC ratio stays below the range"
+          },
+          "config": {
+            "capitalUsd": 5000,
+            "poolUsd": 2968.79,
+            "shortNotionalUsd": 2959.4,
+            "marginUsd": 1489.62,
+            "reserveUsd": 555.56,
+            "entryRatio": 0.7276,
+            "entryFartUsd": 0.7276,
+            "entrySolUsd": 1,
+            "rangeLow": 0.713048,
+            "rangeHigh": 0.7858080000000001,
+            "mm": 0.16666666666666666,
+            "feePerDayBase": 0.01,
+            "ilPerDayBase": 0.007454,
+            "baseRangeLow": 0.002083872,
+            "baseRangeHigh": 0.002296512,
+            "baseInRangePct": 0.65,
+            "fundingApr": 0.11,
+            "slippagePerYearPct": 0.0477,
+            "otherUsd": 300,
+            "recentreCostUsd": 24.8,
+            "avgHoursOutPerEvent": 58,
+            "hedgeRebalancePct": 0.1,
+            "hedgeRebalancesPerYear": 12,
+            "hedgeCostBps": 10,
+            "hedgeFixedCostUsd": 2,
+            "targetMarginRatio": 0.4,
+            "rule": "out",
+            "outOfRangePct": 0,
+            "confirmHours": 3,
+            "priceTriggerPct": 0.05,
+            "hoursOut": 0,
+            "autoDelever": false,
+            "autoDeleveredFromNotional": null,
+            "autoDeleveredFromCoverage": null,
+            "observedMaxHourMove": 0.225,
+            "entryHlFartUsd": 0.7253,
+            "liveFunding": true
+          },
+          "marks": {
+            "fartUsd": 0.7282,
+            "solUsd": 1,
+            "ratio": 0.7282,
+            "poolFartUsd": 0.7282,
+            "poolSolUsd": 1,
+            "hlFartUsd": 0.72821,
+            "hlSolUsd": 1,
+            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "asOf": "2026-12-15 08:55 UTC",
+            "status": "live"
+          },
+          "accruals": {
+            "feesEarnedUsd": 45.68,
+            "fundingReceivedUsd": 0,
+            "recentreCostUsd": 3.86,
+            "recentres": 2,
+            "realisedPnlUsd": 17.82,
+            "injectedUsd": 0,
+            "ilUsd": -65.58,
+            "currentIlUsd": -0.01,
+            "hedgePnlUsd": 366.64
+          },
+          "history": [
+            {
+              "date": "2026-12-14",
+              "equityUsd": 5040.8
+            },
+            {
+              "date": "2026-12-15",
+              "equityUsd": 5049.7
+            }
+          ],
+          "recentres": [
+            {
+              "date": "2026-12-14",
+              "at": "2026-12-14 18:15 UTC",
+              "ratio": 0.7695,
+              "costUsd": 1.98,
+              "reason": "Below range 3h",
+              "poolUsdBefore": 3137.02,
+              "poolUsdAfter": 3135.04,
+              "shortNotionalBefore": 3328.78,
+              "shortNotionalAfter": 3132.44
+            },
+            {
+              "date": "2026-12-14",
+              "at": "2026-12-14 23:15 UTC",
+              "ratio": 0.7276,
+              "costUsd": 1.88,
+              "reason": "Below range 3h",
+              "poolUsdBefore": 2970.66,
+              "poolUsdAfter": 2968.79,
+              "shortNotionalBefore": 3132.44,
+              "shortNotionalAfter": 2959.4
+            }
+          ],
+          "engine": {
+            "schema": "yd.paper-engine-state/1",
+            "mode": "live",
+            "stateFile": "data\\paper-engine-state-trump-usdc.json",
+            "eventsFile": "data\\paper-events-trump-usdc.jsonl",
+            "tickMinutes": 10,
+            "openedAt": "2026-12-14T12:06:22.529Z",
+            "lastTickAt": "2026-12-15T08:55:11.483Z",
+            "tickCount": 125,
+            "gaps": 0,
+            "below": {
+              "hours": 0,
+              "side": null,
+              "since": null
+            },
+            "triggerHours": 3,
+            "feeSource": "orca-fee-growth",
+            "lastSampleStatus": "live",
+            "lastError": null,
+            "reserveUsd": 555.56,
+            "injectedUsd": 0,
+            "shortNotionalUsd": 2959.4
+          }
+        }
+      },
+      {
+        "id": "useless-sol",
+        "strategyId": "useless-sol-hedged-lp",
+        "symbol": "USELESS",
+        "quote": "SOL",
+        "name": "USELESS/SOL hedged LP",
+        "venue": "Orca Whirlpool + Hyperliquid USELESS short",
+        "marketFields": {
+          "baseUsd": "market.uselessUsd",
+          "quoteUsd": "market.uselessSolUsd",
+          "hlBaseUsd": "market.hlUselessUsd",
+          "hlQuoteUsd": "market.uselessSolUsd"
+        },
+        "state": {
+          "schemaVersion": 1,
+          "asOf": "2026-12-15 08:55 UTC",
+          "openedAt": "2026-12-14 12:06 UTC",
+          "label": "PAPER",
+          "priceSource": "LIVE",
+          "strategy": {
+            "id": "useless-sol-hedged-lp",
+            "name": "USELESS/SOL hedged LP",
+            "venue": "Orca Whirlpool + Hyperliquid USELESS short",
+            "structure": "Semi delta-neutral: full pool value short, re-centred when the USELESS/SOL ratio stays below the range"
+          },
+          "config": {
+            "capitalUsd": 5000,
+            "poolUsd": 3129.41,
+            "shortNotionalUsd": 3127.16,
+            "marginUsd": 1302.38,
+            "reserveUsd": 555.56,
+            "entryRatio": 0.00135,
+            "entryFartUsd": 0.07639,
+            "entrySolUsd": 56.58518518518518,
+            "rangeLow": 0.001323,
+            "rangeHigh": 0.001458,
+            "mm": 0.16666666666666666,
+            "feePerDayBase": 0.01,
+            "ilPerDayBase": 0.007454,
+            "baseRangeLow": 0.002083872,
+            "baseRangeHigh": 0.002296512,
+            "baseInRangePct": 0.65,
+            "fundingApr": 0.11,
+            "slippagePerYearPct": 0.0477,
+            "otherUsd": 300,
+            "recentreCostUsd": 24.8,
+            "avgHoursOutPerEvent": 58,
+            "hedgeRebalancePct": 0.1,
+            "hedgeRebalancesPerYear": 12,
+            "hedgeCostBps": 10,
+            "hedgeFixedCostUsd": 2,
+            "targetMarginRatio": 0.4,
+            "rule": "out",
+            "outOfRangePct": 0,
+            "confirmHours": 3,
+            "priceTriggerPct": 0.05,
+            "hoursOut": 0,
+            "autoDelever": false,
+            "autoDeleveredFromNotional": null,
+            "autoDeleveredFromCoverage": null,
+            "observedMaxHourMove": 0.225,
+            "entryHlFartUsd": 0.076335,
+            "liveFunding": true
+          },
+          "marks": {
+            "fartUsd": 0.07782,
+            "solUsd": 55.26988636363637,
+            "ratio": 0.001408,
+            "poolFartUsd": 0.07782,
+            "poolSolUsd": 55.26988636363637,
+            "hlFartUsd": 0.078119,
+            "hlSolUsd": 55.26988636363637,
+            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "asOf": "2026-12-15 08:55 UTC",
+            "status": "live"
+          },
+          "accruals": {
+            "feesEarnedUsd": 45.9,
+            "fundingReceivedUsd": 0,
+            "recentreCostUsd": 1.98,
+            "recentres": 1,
+            "realisedPnlUsd": -10.67,
+            "injectedUsd": 0,
+            "ilUsd": -58.23,
+            "currentIlUsd": -28.89,
+            "hedgePnlUsd": 118.19
+          },
+          "history": [
+            {
+              "date": "2026-12-14",
+              "equityUsd": 4991.49
+            },
+            {
+              "date": "2026-12-15",
+              "equityUsd": 4962.24
+            }
+          ],
+          "recentres": [
+            {
+              "date": "2026-12-14",
+              "at": "2026-12-14 22:15 UTC",
+              "ratio": 0.00135,
+              "costUsd": 1.98,
+              "reason": "Below range 3h",
+              "poolUsdBefore": 3131.39,
+              "poolUsdAfter": 3129.41,
+              "shortNotionalBefore": 3313.74,
+              "shortNotionalAfter": 3127.16
+            }
+          ],
+          "engine": {
+            "schema": "yd.paper-engine-state/1",
+            "mode": "live",
+            "stateFile": "data\\paper-engine-state-useless-sol.json",
+            "eventsFile": "data\\paper-events-useless-sol.jsonl",
+            "tickMinutes": 10,
+            "openedAt": "2026-12-14T12:06:23.073Z",
+            "lastTickAt": "2026-12-15T08:55:12.199Z",
+            "tickCount": 125,
+            "gaps": 0,
+            "below": {
+              "hours": 0,
+              "side": null,
+              "since": null
+            },
+            "triggerHours": 3,
+            "feeSource": "orca-fee-growth",
+            "lastSampleStatus": "live",
+            "lastError": null,
+            "reserveUsd": 555.56,
+            "injectedUsd": 0,
+            "shortNotionalUsd": 3127.16
+          }
+        }
+      }
+    ]
   }
 };
