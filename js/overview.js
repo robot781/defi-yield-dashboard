@@ -93,8 +93,7 @@
   });
   var engineAt = latestEngineAt ? latestEngineAt.slice(0, 16).replace("T", " ") + " UTC" : null;
   var structure = String(state.strategy && state.strategy.structure || "").split(":")[0].trim();
-  var poolFart = state.marks.poolFartUsd === undefined ? state.marks.fartUsd : state.marks.poolFartUsd;
-  var poolSol = state.marks.solUsd;
+  var poolRatio = YDRange.fmtQuote(state.marks.ratio, "fart-sol");
   var hlFart = state.marks.hlFartUsd === undefined ? state.marks.fartUsd : state.marks.hlFartUsd;
   var fartCoinId = "fart-sol";
   summary.coins.forEach(function (c) {
@@ -156,9 +155,8 @@
       secHead("market-title", "Market inputs", '<a class="blue" href="data.html">Sources</a> / ' + esc(engineAt || state.marks.asOf || "mock")) +
       '<div class="panel yd-market">' +
         '<div class="yd-market-grid">' +
-          marketTile("FART / Orca", price(poolFart, 5), "pool mark") +
-          marketTile("SOL / Orca", price(poolSol, 2), "pool mark") +
-          marketTile("HL FART", price(hlFart, 5), "short mark") +
+          marketTile("Pool ratio", poolRatio, "FART / SOL pool mark") +
+          marketTile("HL short price", price(hlFart, 5), "FART-USD short mark") +
           marketTile("Funding 7d", value("market.fundingApr7d", "pct"), "annualised mean") +
         "</div>" +
       "</div>" +

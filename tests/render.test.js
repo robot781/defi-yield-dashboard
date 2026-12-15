@@ -25,7 +25,7 @@ if (!chrome) {
 }
 
 const pages = {
-  "index.html": ["Yield manager", "Paper position", "Paper equity", "Position range", "Market inputs"],
+  "index.html": ["Yield manager", "Paper position", "Paper equity", "Pool price", "Market inputs"],
   "strategy.html": ["FART/SOL hedged LP", "Projected net APR", "Liquidation safety", "Presets and apply", "vs FART price", "Market marks"],
   "scanner.html": ["Pool scanner", "Where the next hedge lives", "Known reference", "FARTCOIN", "Vol / liq", "SHORTS PAY"],
   "data.html": ["Data status", "Field ledger", "Source health", "Legend", "Snapshot"]
@@ -128,6 +128,9 @@ ok("overview renders the hero, range desk, PnL bars and equity chart", () => {
   assert.ok(/<svg/.test(main), "equity chart missing");
   assert.ok(/MOCK PRICE/.test(overview), "the one global mock status chip is missing");
   assert.ok(/Market inputs/.test(main), "market inputs strip missing");
+  assert.ok(/Pool price/.test(main), "pool price in quote units missing");
+  assert.ok(/HL short price/.test(main), "labeled short price missing");
+  assert.ok(!/SOL \/ Orca|Position range \/ FARTCOIN/.test(main), "pool card still shows USD pool token prices");
   assert.ok(/id="data"|href="data.html"/.test(overview), "data page link missing");
   assert.ok(!/class="term-table strategy-table"/.test(main), "the duplicated strategy table is back");
   assert.ok(!/\bNaN\b|\bInfinity\b|>undefined</.test(main), "overview rendered a broken value");

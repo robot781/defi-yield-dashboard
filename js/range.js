@@ -175,12 +175,18 @@
       ? tag("IN RANGE", st.nearEdge ? "warn" : "good")
       : tag("OUT OF RANGE", "crit");
     var other = dir === "sol-fart" ? "fart-sol" : "sol-fart";
+    // Quote display shows the pool price in base/quote units only. The USD
+    // token price belongs to the Hyperliquid short, not the LP range.
+    var current = o.quotePrices
+      ? '<b class="rp-current-price">' + fmtQuote(o.now, dir) + "</b>" +
+        '<span class="rp-current-ratio">' + quoteUnit(dir, base, quoteSymbol) + "</span>"
+      : '<b class="rp-current-price">' + fmtPrice(nowPrice) + "</b>" +
+        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, dir) + "</b> " + quoteUnit(dir, base, quoteSymbol) + "</span>";
     return '<div class="rp-head">' +
       '<div class="rp-state">' + badge + '<span class="rp-state-text">' + esc(st.text) + "</span></div>" +
       '<div class="rp-current">' +
         '<span class="rp-current-label">' + esc(base) + ' price</span>' +
-        '<b class="rp-current-price">' + fmtPrice(nowPrice) + "</b>" +
-        '<span class="rp-current-ratio"><b>' + fmtQuote(o.now, dir) + "</b> " + quoteUnit(dir, base, quoteSymbol) + "</span>" +
+        current +
         '<button class="rp-toggle" type="button" data-quote-toggle aria-label="Switch the quote direction">Show ' + quoteUnit(other, base, quoteSymbol) + "</button>" +
       "</div>" +
     "</div>";
@@ -201,6 +207,14 @@
     var bandLeft = Math.min(lowP, highP);
     var bandWidth = Math.min(100 - bandLeft, Math.max(1.2, Math.abs(highP - lowP)));
 
+    // quotePrices replaces every pool token USD price on the axis with the
+    // base/quote ratio. The short liquidation stays in USD because the
+    // Hyperliquid short is a USD-margined contract.
+    var quotePrices = o.quotePrices === true;
+    var rangeLowText = quotePrices ? fmtQuote(o.low, dir) : fmtPrice(lowPrice);
+    var rangeHighText = quotePrices ? fmtQuote(o.high, dir) : fmtPrice(highPrice);
+    var rangeUnitText = quoteUnit(dir, baseSym, quoteSym);
+
     var marks = [];
 
     var paperDiffers = o.paper && finite(o.paper.low) && finite(o.paper.high) &&
@@ -218,9 +232,12 @@
     var entryInWindow = insideWindow(entryPrice, win);
     var entryP = entryInWindow ? pctOf(entryPrice, win.min, win.max) : null;
     if (entryInWindow) {
-      var entryEdge = entryP < 14 ? " rp-entry--left" : entryP > 86 ? " rp-entry--right" : "";
+      // Quote-mode tags carry the pair name and are wider than the old USD
+      // tags, so they need more room before clamping to the axis edge.
+      var edgePct = quotePrices ? 26 : 14;
+      var entryEdge = entryP < edgePct ? " rp-entry--left" : entryP > 100 - edgePct ? " rp-entry--right" : "";
       marks.push('<span class="rp-mark rp-mark--entry' + entryEdge + '" style="left:' + entryP.toFixed(2) + '%" aria-hidden="true">' +
-        '<span class="rp-entry-tag">Entry ' + fmtPrice(entryPrice) + "</span></span>");
+        '<span class="rp-entry-tag">Entry ' + (quotePrices ? pairText(o.entry, dir, baseSym, quoteSym) : fmtPrice(entryPrice)) + "</span></span>");
     }
 
     var allRecentres = (o.recentres || []).filter(function (r) {
@@ -230,14 +247,14 @@
     var offAxisRecentres = allRecentres.length - recentres.length;
     recentres.forEach(function (r) {
       marks.push('<span class="rp-mark rp-mark--recentre" style="left:' + pctOf(r.ratio * sol, win.min, win.max).toFixed(2) + '%" title="' +
-        esc((r.date || "Re-centre") + " at " + fmtPrice(r.ratio * sol)) + '" aria-hidden="true"></span>');
+        esc((r.date || "Re-centre") + " at " + (quotePrices ? pairText(r.ratio, dir, baseSym, quoteSym) : fmtPrice(r.ratio * sol))) + '" aria-hidden="true"></span>');
     });
 
     var liqInWindow = finite(o.liqPrice) && insideWindow(o.liqPrice, win);
     if (liqInWindow) {
       var liqP = pctOf(o.liqPrice, win.min, win.max);
       marks.push('<span class="rp-mark rp-mark--liq" style="left:' + liqP.toFixed(2) + '%" aria-hidden="true">' +
-        '<span class="rp-mark-label' + (liqP > 78 ? " rp-mark-label--left" : "") + '">LIQ ' + fmtPrice(o.liqPrice) + "</span></span>");
+        '<span class="rp-mark-label' + (liqP > 78 ? " rp-mark-label--left" : "") + '">Short liq ' + fmtPrice(o.liqPrice) + "</span></span>");
     }
 
     if (finite(o.triggerHours)) {
@@ -247,11 +264,16 @@
 
     if (o.interactive) {
       function handle(edge, pct, price, ratio) {
-        var value = esc(fmtPrice(price) + " (" + pairText(ratio, dir, baseSym, quoteSym) + ")");
+        var value = esc(quotePrices
+          ? pairText(ratio, dir, baseSym, quoteSym)
+          : fmtPrice(price) + " (" + pairText(ratio, dir, baseSym, quoteSym) + ")");
+        var valMin = quotePrices ? win.min / sol : win.min;
+        var valMax = quotePrices ? win.max / sol : win.max;
+        var valNow = quotePrices ? ratio : price;
         return '<span class="rp-handle rp-handle--' + edge + '" role="slider" tabindex="0" data-edge="' + edge + '"' +
           ' aria-orientation="horizontal" aria-label="Range ' + edge + ' price"' +
-          ' aria-valuemin="' + win.min.toFixed(6) + '" aria-valuemax="' + win.max.toFixed(6) + '"' +
-          ' aria-valuenow="' + price.toFixed(6) + '" aria-valuetext="' + value + '"' +
+          ' aria-valuemin="' + valMin.toFixed(6) + '" aria-valuemax="' + valMax.toFixed(6) + '"' +
+          ' aria-valuenow="' + valNow.toFixed(6) + '" aria-valuetext="' + value + '"' +
           ' style="left:' + pct.toFixed(2) + '%"></span>';
       }
       marks.push(handle("low", lowP, lowPrice, o.low));
@@ -283,19 +305,23 @@
     if (finite(o.liqPrice)) {
       var liqMove = nowPrice > 0 ? o.liqPrice / nowPrice - 1 : null;
       if (liqInWindow) {
-        legend.push('<span class="red"><i class="rp-swatch rp-swatch--liq"></i>HL liq ' + fmtPrice(o.liqPrice) + " (" + fmtSignedPct(liqMove, 0) + ")</span>");
+        legend.push('<span class="red"><i class="rp-swatch rp-swatch--liq"></i>HL short liq ' + fmtPrice(o.liqPrice) + " (" + fmtSignedPct(liqMove, 0) + ")</span>");
       } else {
-        legend.push('<span class="red"><i class="rp-swatch rp-swatch--liq"></i>HL liq ' + fmtPrice(o.liqPrice) + " (" + fmtSignedPct(liqMove, 0) +
+        legend.push('<span class="red"><i class="rp-swatch rp-swatch--liq"></i>HL short liq ' + fmtPrice(o.liqPrice) + " (" + fmtSignedPct(liqMove, 0) +
           ", " + (o.liqPrice > nowPrice ? "above" : "below") + " the axis)</span>");
       }
     }
 
-    var aria = "Selected range " + fmtPrice(lowPrice) + " to " + fmtPrice(highPrice) +
-      " (" + pairText(o.low, dir, baseSym, quoteSym) + " to " + pairText(o.high, dir, baseSym, quoteSym) +
-      ", " + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + baseSym + " price now " + fmtPrice(nowPrice) +
-      " (" + pairText(o.now, dir, baseSym, quoteSym) + "), " + st.text + "." +
-      (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
-      (finite(o.liqPrice) ? " Hyperliquid liquidation at " + fmtPrice(o.liqPrice) + "." : "");
+    var aria = quotePrices
+      ? "Selected range " + pairText(o.low, dir, baseSym, quoteSym) + " to " + pairText(o.high, dir, baseSym, quoteSym) +
+        " (" + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + baseSym + " price now " +
+        pairText(o.now, dir, baseSym, quoteSym) + ", " + st.text + "."
+      : "Selected range " + fmtPrice(lowPrice) + " to " + fmtPrice(highPrice) +
+        " (" + pairText(o.low, dir, baseSym, quoteSym) + " to " + pairText(o.high, dir, baseSym, quoteSym) +
+        ", " + widthText(o.lowerWidthPct, o.upperWidthPct) + "). " + baseSym + " price now " + fmtPrice(nowPrice) +
+        " (" + pairText(o.now, dir, baseSym, quoteSym) + "), " + st.text + ".";
+    aria += (finite(o.triggerHours) || o.triggerLabel ? " " + (o.triggerLabel || (o.triggerHours + "h below re-centres")) + "." : "") +
+      (finite(o.liqPrice) ? " Hyperliquid short liquidation at " + fmtPrice(o.liqPrice) + "." : "");
 
     // Read-only overview: fill the part of the band already travelled, so the
     // price position is a shape, not a number to decode.
@@ -324,19 +350,19 @@
     var highGrowRight = highP <= 70;
     var lowPos = "left:" + lowP.toFixed(2) + "%;";
     var highPos = "left:" + highP.toFixed(2) + "%;";
-    var nowEdge = nowP < 14 ? " rp-now--left" : nowP > 86 ? " rp-now--right" : "";
+    var nowEdge = nowP < edgePct ? " rp-now--left" : nowP > 100 - edgePct ? " rp-now--right" : "";
 
     return '<div class="rp-limits">' +
         '<span class="rp-limits-mid">' + widthText(o.lowerWidthPct, o.upperWidthPct) + "</span>" +
         '<div class="rp-limits-track">' +
           '<span class="rp-limit rp-limit--low' + (lowGrowLeft ? "" : " rp-limit--clamped") + '" style="' + lowPos + '">' +
-            '<span class="rp-limit-label">Range low</span><b>' + fmtPrice(lowPrice) + "</b>" +
+            '<span class="rp-limit-label">Range low</span><b>' + rangeLowText + "</b>" +
             '<span class="rp-limit-sub" title="' + esc(pairText(o.low, dir, baseSym, quoteSym)) + '">' +
-              pairText(o.low, dir, baseSym, quoteSym) + "</span></span>" +
+              (quotePrices ? esc(rangeUnitText) : pairText(o.low, dir, baseSym, quoteSym)) + "</span></span>" +
           '<span class="rp-limit rp-limit--right' + (highGrowRight ? "" : " rp-limit--high-clamped") + '" style="' + highPos + '">' +
-            '<span class="rp-limit-label">Range high</span><b>' + fmtPrice(highPrice) + "</b>" +
+            '<span class="rp-limit-label">Range high</span><b>' + rangeHighText + "</b>" +
             '<span class="rp-limit-sub" title="' + esc(pairText(o.high, dir, baseSym, quoteSym)) + '">' +
-              pairText(o.high, dir, baseSym, quoteSym) + "</span></span>" +
+              (quotePrices ? esc(rangeUnitText) : pairText(o.high, dir, baseSym, quoteSym)) + "</span></span>" +
         "</div>" +
       "</div>" +
       '<div class="rp-axis"' + (o.axisId === null ? "" : ' id="' + (o.axisId || "range-axis") + '"') +
@@ -346,7 +372,7 @@
         occupancy +
         marks.join("") +
         '<span class="rp-now' + nowEdge + '" style="left:' + nowP.toFixed(2) + '%"><span class="rp-now-tag">NOW ' +
-          fmtPrice(nowPrice) + "</span></span>" +
+          (quotePrices ? pairText(o.now, dir, baseSym, quoteSym) : fmtPrice(nowPrice)) + "</span></span>" +
       "</div>" +
       '<div class="rp-legend">' + legend.join("") + "</div>";
   }
@@ -447,6 +473,7 @@
       triggerLabel: o.triggerLabel,
       axisId: o.axisId,
       recentres: o.recentres,
+      quotePrices: !!o.quotePrices,
       compactLegend: !!o.compactLegend,
       showOccupancy: !!o.showOccupancy,
       showLiqZone: !!o.showLiqZone,
@@ -506,7 +533,7 @@
         lowerWidthPct: o.lowerWidthPct, upperWidthPct: o.upperWidthPct,
         paper: o.paper, liqPrice: o.liqPrice, triggerHours: o.triggerHours,
         triggerLabel: o.triggerLabel, axisId: o.axisId,
-        recentres: o.recentres, compactLegend: !!o.compactLegend,
+        recentres: o.recentres, quotePrices: !!o.quotePrices, compactLegend: !!o.compactLegend,
         showOccupancy: !!o.showOccupancy, showLiqZone: !!o.showLiqZone,
         interactive: false
       };

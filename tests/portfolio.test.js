@@ -182,15 +182,16 @@ ok("one compact card per coin carries the range desk and the PnL visuals", () =>
   assert.strictEqual(subs.length, 6, "expected a pair sublabel under every range bound");
   subs.forEach((s) => {
     const body = s.replace(/^[^>]*>/, "").replace(/<$/, "");
-    assert.ok(/ (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "range label should be base/quote: " + body);
+    assert.ok(/^(FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "range unit should be base/quote: " + body);
   });
   const prices = html.match(/class="yd-coin-price">([^<]+)</g) || [];
-  assert.strictEqual(prices.length, 3, "expected a per-coin price");
+  assert.strictEqual(prices.length, 3, "expected a per-coin pool ratio");
   prices.forEach((p) => {
     const body = p.replace(/^[^>]*>/, "").replace(/<$/, "");
-    const m = body.match(/^\$\d+\.(\d+)$/);
-    assert.ok(m && m[1].length <= 3, "token price has more than 3 decimals: " + body);
+    assert.ok(/^0\.\d{6}$/.test(body), "pool headline should be a 6-decimal quote ratio, not USD: " + body);
   });
+  assert.strictEqual((html.match(/HL short price \$\d+\.\d{1,3}/g) || []).length, 3, "short USD price should be labelled on every card");
+  assert.ok(!/Marks [A-Z]+ \$/.test(html), "marks line must not show pool USD token prices");
   assert.strictEqual((html.match(/rp-band/g) || []).length >= 3, true, "range band missing on a card");
   assert.strictEqual((html.match(/yd-stack/g) || []).length >= 3, true, "PnL stack missing on a card");
   assert.strictEqual((html.match(/class="yd-pnl-mini"/g) || []).length, 3, "PnL mini block missing");

@@ -116,8 +116,17 @@ try {
     assert.ok(/rp-band/.test(main), "range desk missing");
     assert.ok(/yd-stack/.test(main), "PnL stack missing");
     assert.ok(!/rp-scale/.test(main), "floating tick row should be gone");
-    assert.strictEqual((main.match(/rp-now-tag">NOW \$/g) || []).length, 3, "every card should price its NOW marker");
-    assert.strictEqual((main.match(/rp-entry-tag">Entry \$/g) || []).length, 3, "every card should price its Entry marker");
+    assert.strictEqual((main.match(/rp-now-tag">NOW 0\.\d{6} /g) || []).length, 3, "every card should show its NOW ratio in quote units");
+    assert.strictEqual((main.match(/rp-entry-tag">Entry 0\.\d{6} /g) || []).length, 3, "every card should show its Entry ratio in quote units");
+    assert.strictEqual((main.match(/class="yd-coin-price">0\.\d{6}</g) || []).length, 3, "every pool card headline should show the base/quote ratio");
+    assert.strictEqual((main.match(/HL short price \$[0-9.]+/g) || []).length, 3, "every card should label the HL short USD price");
+    assert.strictEqual((main.match(/HL short liq \$[0-9.]+/g) || []).length, 3, "every card should label the short liquidation in USD");
+    assert.ok(!/yd-coin-price">\$/.test(main), "pool card headline must not show a USD token price");
+    assert.ok(!/rp-now-tag">NOW \$/.test(main), "range NOW marker must not show a USD token price");
+    assert.ok(!/rp-entry-tag">Entry \$/.test(main), "range Entry marker must not show a USD token price");
+    assert.ok(!/Range (low|high)<\/span><b>\$/.test(main), "range bounds must not show a USD token price");
+    assert.ok(!/Marks [A-Z]+ \$/.test(main), "marks line must not show USD pool token prices");
+    assert.ok(!/FART \/ Orca|SOL \/ Orca|HL FART</.test(main), "market inputs must not show USD pool marks");
     assert.strictEqual((main.match(/rp-limit-label">Range low</g) || []).length, 3, "every card should label its low bound");
     assert.strictEqual((main.match(/rp-limit-label">Range high</g) || []).length, 3, "every card should label its high bound");
     assert.ok(/FARTCOIN \/ SOL/.test(main), "FARTCOIN/SOL should keep its base/quote label");
@@ -130,14 +139,14 @@ try {
     assert.strictEqual(subs.length, 6, "expected six range bound pair sublabels");
     subs.forEach((s) => {
       const body = s.replace(/^[^>]*>/, "").replace(/<$/, "");
-      assert.ok(/ (FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "rendered label should be base/quote: " + body);
+      assert.ok(/^(FARTCOIN|USELESS|TRUMP) \/ (SOL|USDC)$/.test(body), "rendered unit should be base/quote: " + body);
     });
-    const nowPrices = main.match(/rp-now-tag">NOW \$([0-9.]+)</g) || [];
-    assert.strictEqual(nowPrices.length, 3, "expected three NOW prices");
-    nowPrices.forEach((p) => {
-      const n = p.match(/\$([0-9.]+)</);
+    const nowRatios = main.match(/rp-now-tag">NOW ([0-9.]+) /g) || [];
+    assert.strictEqual(nowRatios.length, 3, "expected three NOW ratios");
+    nowRatios.forEach((p) => {
+      const n = p.match(/([0-9.]+) /);
       const decimals = n ? (n[1].split(".")[1] || "").length : 99;
-      assert.ok(decimals <= 3, "NOW price has more than 3 decimals: " + p);
+      assert.strictEqual(decimals, 6, "NOW ratio should stay at 6 decimals: " + p);
     });
     assert.ok(!/\bNaN\b|\bInfinity\b|>undefined<|\[object Object\]/.test(main), "broken value in rendered overview");
   });

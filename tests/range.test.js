@@ -194,7 +194,7 @@ ok("the desk renders the band, current price, events and position card", () => {
   assert.ok(/rp-band/.test(html));
   assert.ok(/NOW \$0\.054</.test(html), "current price tag");
   assert.ok(/1\.3% above low/.test(html), "edge text");
-  assert.ok(/HL liq \$0\.171/.test(html), "liquidation readout");
+  assert.ok(/HL short liq \$0\.171/.test(html), "liquidation readout");
   assert.ok(/above the axis/.test(html), "off-scale liquidation should say so");
   assert.ok(/3h below re-centres/.test(html), "re-centre trigger legend");
   assert.ok(/Uncollected fees/.test(html));
@@ -260,7 +260,7 @@ ok("a liquidation label near the right edge flips inside the axis", () => {
 ok("a liquidation inside the window is drawn, not pushed off scale", () => {
   const html = R.deskHtml(panel({ liqPrice: HIGH * SOL * 1.02 }));
   assert.ok(/rp-mark--liq/.test(html));
-  assert.ok(/LIQ \$/.test(html));
+  assert.ok(/Short liq \$/.test(html));
   assert.ok(!/above the axis/.test(html));
 });
 
@@ -276,10 +276,30 @@ ok("the overview options fill the travelled band and shade the liquidation corri
   assert.ok(/rp-mark--liq/.test(html), "liquidation line should stay inside the shaded corridor");
 });
 
+ok("quotePrices mode shows base/quote ratios and keeps only the short liquidation in USD", () => {
+  const liq = HIGH * SOL * 1.02;
+  const html = R.axisHtml(panel({ quotePrices: true, liqPrice: liq, compactLegend: true, showOccupancy: true, showLiqZone: true }));
+  assert.ok(/Range low<\/span><b>0\.000928<\/b>/.test(html), "range low should be the base/quote ratio");
+  assert.ok(/Range high<\/span><b>0\.001023<\/b>/.test(html), "range high should be the base/quote ratio");
+  assert.ok(/Range low<\/span><b>0\.000928<\/b><span class="rp-limit-sub"[^>]*>FART \/ SOL</.test(html), "range low unit should be base/quote");
+  assert.ok(/rp-now-tag">NOW 0\.000941 FART \/ SOL</.test(html), "now tag should be in quote units");
+  assert.ok(/rp-entry-tag">Entry 0\.000947 FART \/ SOL</.test(html), "entry tag should be in quote units");
+  assert.ok(html.includes("Short liq " + R.fmtPrice(liq)), "short liquidation marker stays USD and labelled");
+  assert.ok(html.includes("HL short liq " + R.fmtPrice(liq)), "short liquidation legend stays USD and labelled");
+  assert.ok(!/rp-now-tag">NOW \$/.test(html), "now tag must not show a USD token price");
+  assert.ok(!/rp-entry-tag">Entry \$/.test(html), "entry tag must not show a USD token price");
+  assert.ok(!/Range low<\/span><b>\$/.test(html) && !/Range high<\/span><b>\$/.test(html), "bounds must not show USD token prices");
+  const desk = R.deskHtml(panel({ quotePrices: true }));
+  assert.ok(/rp-current-price">0\.000941<\/b>/.test(desk), "desk headline should be the base/quote ratio");
+  assert.ok(/rp-current-ratio">FART \/ SOL/.test(desk), "desk headline should name the base/quote pair");
+  assert.ok(!/rp-current-price">\$/.test(desk), "desk headline must not show a USD token price");
+  assert.ok(/aria-valuetext="0\.000928 FART \/ SOL"/.test(desk), "handles should announce the ratio in quote units");
+});
+
 ok("a compact legend drops the width and NOW swatches it already shows elsewhere", () => {
   const html = R.axisHtml(panel({ compactLegend: true }));
   assert.ok(/Entry/.test(html), "entry marker still needs its legend");
-  assert.ok(/HL liq/.test(html), "liquidation still needs its legend");
+  assert.ok(/HL short liq/.test(html), "liquidation still needs its legend");
   assert.ok(!/rp-swatch--now/.test(html), "NOW is already tagged on the axis");
   assert.ok(!/rp-swatch--band/.test(html), "the width is already printed above the axis");
 });
@@ -289,7 +309,7 @@ ok("the axis label carries the band width and the re-centre trigger", () => {
   const label = (html.match(/aria-label="([^"]+)"/) || [])[1] || "";
   assert.ok(/-2\.0% \/ \+8\.0%/.test(label), label);
   assert.ok(/3h below re-centres/.test(label), label);
-  assert.ok(/Hyperliquid liquidation/.test(label), label);
+  assert.ok(/Hyperliquid short liquidation/.test(label), label);
 });
 
 ok("the axis is a group when interactive and an image when read-only", () => {

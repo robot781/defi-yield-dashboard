@@ -112,6 +112,7 @@
       upperWidthPct: (c.rangeHigh / c.entryRatio - 1) * 100,
       liqPrice: s.short.liqPrice,
       recentres: coin.state.recentres || [],
+      quotePrices: true,
       compactLegend: true,
       showOccupancy: true,
       showLiqZone: true,
@@ -127,8 +128,7 @@
     var m = s.marks;
     var base = coin.symbol;
     var quote = coin.quote;
-    var poolBase = m.poolFartUsd === undefined ? m.fartUsd : m.poolFartUsd;
-    var poolQuote = m.poolSolUsd === undefined ? m.solUsd : m.poolSolUsd;
+    var poolRatio = fmtRatio(m.ratio);
     var hlMark = m.hlFartUsd === undefined ? m.fartUsd : m.hlFartUsd;
     var inRange = s.inRange;
     var nearEdge = inRange && Math.min(s.toLowPct, s.toHighPct) < 0.02;
@@ -154,16 +154,19 @@
           '<h3 class="yd-coin-title">' + esc(base) + "/" + esc(quote) + " hedged LP</h3>" +
         "</div>" +
         '<div class="yd-coin-quote">' +
-          '<span class="yd-label">Position range / ' + esc(base) + "</span>" +
-          '<b class="yd-coin-price">' + price(poolBase, 5) + "</b>" +
+          '<span class="yd-label">Pool price</span>' +
+          '<span class="yd-coin-priceline">' +
+            '<b class="yd-coin-price">' + poolRatio + "</b>" +
+            '<span class="yd-coin-unit">' + esc(base) + " / " + esc(quote) + "</span>" +
+          "</span>" +
           '<span class="yd-pill yd-pill--' + rangeTone + '"><span class="yd-pill-dot" aria-hidden="true"></span>' + rangeText + "</span>" +
           (opts.override && coin.id === opts.overrideCoinId ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
           (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
         "</div>" +
       "</header>" +
-      '<div class="yd-marks"><span class="paper-head-note">Marks ' + esc(base) + " " + price(poolBase, 5) +
-        " / " + esc(quote) + " " + price(poolQuote, 2) + " / " + esc(asOf) +
-        " / HL " + esc(base) + " " + price(hlMark, 5) + "</span></div>" +
+      '<div class="yd-marks"><span class="paper-head-note">Marks ' + esc(base) + "/" + esc(quote) + " " + poolRatio +
+        " / " + esc(asOf) +
+        " / HL short price " + price(hlMark, 5) + "</span></div>" +
       '<div class="yd-coin-grid">' +
         '<div class="yd-coin-range">' + axis + "</div>" +
         '<div class="yd-coin-pnl">' +

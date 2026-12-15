@@ -394,13 +394,12 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
       expression: "document.querySelector('.paper-head-note') ? document.querySelector('.paper-head-note').textContent : ''",
       returnByValue: true
     });
-    ok("overview shows the current FART and SOL marks from the paper state", () => {
-      const paperState = JSON.parse(fs.readFileSync(path.join(root, "data/paper-position.json"), "utf8"));
-      const fartVal = Number(paperState.marks.poolFartUsd);
-      const expectedFart = "$" + fartVal.toFixed(Math.abs(fartVal) >= 10 ? 2 : 3);
-      assert.ok(/FART/.test(markR.result.value), markR.result.value);
-      assert.ok(/SOL/.test(markR.result.value), markR.result.value);
-      assert.ok(markR.result.value.indexOf(expectedFart) >= 0, "expected " + expectedFart + " in " + markR.result.value);
+    ok("overview shows the pool ratio and the labeled short price in the marks line", () => {
+      const note = markR.result.value;
+      assert.ok(/^Marks FARTCOIN\/SOL 0\.\d{6} /.test(note), note);
+      assert.ok(/HL short price \$\d/.test(note), note);
+      assert.ok(!/FARTCOIN \$/.test(note), "pool USD token price still shown: " + note);
+      assert.ok(!/SOL \$/.test(note), "quote USD mark still shown: " + note);
     });
 
     const labelChecks = [];
@@ -437,7 +436,7 @@ function ok(name, fn) { fn(); n++; console.log("ok " + n + " " + name); }
         data.axes.forEach((ax) => {
           assert.ok(ax.labels.some(t => /^Range low/i.test(t)), "range low label missing at " + width + ": " + ax.labels.join(" | "));
           assert.ok(ax.labels.some(t => /^Range high/i.test(t)), "range high label missing at " + width);
-          assert.ok(ax.labels.some(t => /^NOW \$/.test(t)), "now label with price missing at " + width);
+          assert.ok(ax.labels.some(t => /^NOW 0\.\d{6} /.test(t)), "now label with ratio missing at " + width);
           assert.deepStrictEqual(ax.overlaps, [], "overlapping labels at " + width + ": " + ax.overlaps.join(", "));
           assert.deepStrictEqual(ax.outside, [], "labels outside the axis at " + width + ": " + ax.outside.join(", "));
         });
