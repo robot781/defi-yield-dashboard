@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-15T14:49:46.624Z",
+  "updatedAt": "2026-12-15T14:59:41.652Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -38,7 +38,7 @@
     "entrySolQty": 624.2212314179158
   },
   "accruals": {
-    "feesEarnedUsd": 52.98182688705575,
+    "feesEarnedUsd": 53.63802766825317,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 3.8567504710341596,
     "realisedPnlUsd": 17.820750228711773,
@@ -87,23 +87,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797346186624,
-    "at": "2026-12-15T14:49:46.624Z",
-    "ratio": 0.7483,
-    "fartUsd": 0.7483,
+    "ts": 1797346781652,
+    "at": "2026-12-15T14:59:41.652Z",
+    "ratio": 0.7537,
+    "fartUsd": 0.7537,
     "solUsd": 1,
-    "hlFartUsd": 0.74945,
-    "poolFartUsd": 0.7483,
+    "hlFartUsd": 0.75231,
+    "poolFartUsd": 0.7537,
     "poolSolUsd": 1,
     "inRange": true,
     "Lraw": 72812216051.04033,
-    "feeGrowthA": "1589015351693610274",
-    "feeGrowthB": "2625890225695124593",
-    "feeGrowthFart": "1589015351693610274",
-    "feeGrowthSol": "2625890225695124593",
+    "feeGrowthA": "1589056989448912499",
+    "feeGrowthB": "2626025089706279738",
+    "feeGrowthFart": "1589056989448912499",
+    "feeGrowthSol": "2626025089706279738",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000395300605318468,
-    "poolTvlUsd": 579910.2077278823,
+    "poolFeePerDay": 0.000390273951898568,
+    "poolTvlUsd": 581492.698376482,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -114,18 +114,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 5022.718245992261
+      "equityUsd": 5021.868201298434
     }
   ],
   "stats": {
-    "ticks": 147,
-    "inRangeTicks": 108,
+    "ticks": 148,
+    "inRangeTicks": 109,
     "aboveTicks": 0,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 147
+    "tickCount": 148
   }
 }
