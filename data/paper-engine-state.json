@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-15T13:09:38.175Z",
+  "updatedAt": "2026-12-15T13:19:39.525Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
@@ -38,7 +38,7 @@
     "entrySolQty": 11.833849046452006
   },
   "accruals": {
-    "feesEarnedUsd": 16.43543098985722,
+    "feesEarnedUsd": 16.744654227317998,
     "fundingReceivedUsd": 0,
     "recentreCostUsd": 1.9791803685564928,
     "realisedPnlUsd": 2.079588128442765,
@@ -71,23 +71,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797340178175,
-    "at": "2026-12-15T13:09:38.175Z",
-    "ratio": 0.001008,
-    "fartUsd": 0.05669,
-    "solUsd": 56.24007936507936,
-    "hlFartUsd": 0.05674,
-    "poolFartUsd": 0.05669,
-    "poolSolUsd": 56.24007936507936,
+    "ts": 1797340779525,
+    "at": "2026-12-15T13:19:39.525Z",
+    "ratio": 0.001002,
+    "fartUsd": 0.0564,
+    "solUsd": 56.287425149700596,
+    "hlFartUsd": 0.05645,
+    "poolFartUsd": 0.0564,
+    "poolSolUsd": 56.287425149700596,
     "inRange": true,
     "Lraw": 1190607614841.2024,
     "feeGrowthA": "4645091852683527709",
-    "feeGrowthB": "1922763777559230316",
-    "feeGrowthFart": "1922763777559230316",
+    "feeGrowthB": "1922848723784576931",
+    "feeGrowthFart": "1922848723784576931",
     "feeGrowthSol": "4645091852683527709",
-    "poolLiquidity": 5148245070571,
-    "poolFeePerDay": 0.000283194592322329,
-    "poolTvlUsd": 406267.7306646831,
+    "poolLiquidity": 5148078857522,
+    "poolFeePerDay": 0.000286318506135459,
+    "poolTvlUsd": 404368.9218365189,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -98,18 +98,18 @@
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 4970.419182510009
+      "equityUsd": 4980.283257466679
     }
   ],
   "stats": {
-    "ticks": 137,
-    "inRangeTicks": 114,
+    "ticks": 138,
+    "inRangeTicks": 115,
     "aboveTicks": 0,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 137
+    "tickCount": 138
   }
 }
