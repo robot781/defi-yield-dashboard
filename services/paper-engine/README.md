@@ -1,10 +1,10 @@
 # paper-engine
 
 The live paper book for three hedged LPs: FARTCOIN/SOL, TRUMP/USDC and
-USELESS/SOL on Orca Whirlpools, each hedged with a 3x Hyperliquid short of the
-same token. One command reads the current market, applies the same rules to
-every coin, and writes each coin state plus the portfolio dashboard state. No
-wallet, no order, no key.
+USELESS/SOL on Orca Whirlpools, each hedged with a Hyperliquid short of the
+same token equal to 100% of pool value. One command reads the current market,
+applies the same rules to every coin, and writes each coin state plus the
+portfolio dashboard state. No wallet, no order, no key.
 
 ## Rules, copied from POOL/backtest_strategy.py
 
@@ -13,9 +13,20 @@ wallet, no order, no key.
 - Ratio **above** the range: wait. No fees, no re-centre, no action.
 - Ratio **below** the range for **3 consecutive hours**: re-centre at the
   current ratio, pay the swap cost and the short-resize taker cost.
-- Hyperliquid 3x short of each base token, notional resized to the pool value
-  at every re-centre. Maintenance margin is the backtest's
-  `1 / (2 * leverage)` = 16.7%.
+- Hyperliquid short of each base token equal to 100% of pool value, notional
+  resized to the pool value at every re-centre.
+- Cross margin: all Hyperliquid cash backs the short. The engine stores
+  `position.marginUsd = poolUsd / leverage` plus any `reserveUsd`, counts both
+  toward equity for liquidation and top-ups, and draws reserve cash first
+  before injecting outside money. The dashboard export folds reserve into
+  `marginUsd` and writes `reserveUsd: 0`, so leverage shown is short / all HL
+  cash (default 2/3 pool at 2x). Replay keeps the old isolated-margin behavior
+  with `reserveAsMargin: false` for POOL parity.
+- Maintenance margin is per coin: Hyperliquid's `0.5 / maxLeverage`. The run
+  reads max leverage from the market-data snapshot (`market.hl*MaxLeverage`)
+  and falls back to the per-coin constant in `config.json` (checked 2026-12-15:
+  FARTCOIN 10x, TRUMP 10x, USELESS 3x), giving 5% for FART/TRUMP and 16.7%
+  for USELESS.
 - Shared rules in `config.params`. Each coin in `config.coins` supplies its
   pool URL, mints, quote token and `capitalUsd: 5000`; `poolUsd` is 2/3 of
   capital ($3,333.33) to keep the original 10,000 / 15,000 ratio. Fees are
@@ -46,12 +57,17 @@ command again. Keep or archive its event log first: it is append-only.
 
 Migration from the single-coin book: the existing FART state file is kept in
 place, so position, accruals, events and daily history survive. If the
-configured capital differs from the open state (FART moves from $15,000 to
-$5,000), the run records `pendingResize` and a `resize_scheduled` event, leaves
-the open position untouched, and applies the new size at the next re-centre:
-the old book closes, the excess capital is withdrawn so equity and capital fall
-by the same amount (net PnL unchanged) and history stays intact. TRUMP and
-USELESS open on the first run with $5,000 capital each.
+configured capital, pool size or leverage differs from the open state (FART
+moves from $15,000 to $5,000), the run records `pendingResize` and a
+`resize_scheduled` event, leaves the open position untouched, and applies the
+new size at the next re-centre: the old book closes, the excess capital is
+withdrawn so equity and capital fall by the same amount (net PnL unchanged)
+and history stays intact. Maintenance margin is not a size change: the run
+writes the per-coin `mm` and `maxLeverage` into the open state immediately
+(`risk_params_updated` event) so the engine top-up check and the dashboard
+liquidation/cover numbers use FART 5%, TRUMP 5% and USELESS 16.7% from the
+first tick, not after the next re-centre. TRUMP and USELESS open on the first
+run with $5,000 capital each.
 
 `run.js` is idempotent. A run inside one quarter of the tick interval is a
 no-op, and a lock file stops two overlapping scheduled runs from double-counting

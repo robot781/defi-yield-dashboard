@@ -227,7 +227,8 @@
       hedgeRebalancesPerYear: c.hedgeRebalancesPerYear === undefined ? 12 : c.hedgeRebalancesPerYear,
       targetMarginPct: c.targetMarginRatio * 100,
       autoDelever: !!c.autoDelever,
-      liveFunding: c.liveFunding !== false
+      liveFunding: c.liveFunding !== false,
+      mm: c.mm
     };
   }
 
@@ -251,7 +252,7 @@
       rangeHigh: rangeHigh,
       hedgeRatio: ctr.hedgeRatioPct / 100,
       leverage: ctr.leverage,
-      mm: c.mm,
+      mm: ctr.mm === undefined ? c.mm : ctr.mm,
       feePerDayBase: ctr.feePerDayPct / 100,
       ilPerDayBase: c.ilPerDayBase,
       baseRangeLow: c.baseRangeLow,
@@ -297,7 +298,9 @@
       poolUsd: cfg.poolUsd,
       shortNotionalUsd: cfg.shortNotionalUsd,
       marginUsd: cfg.marginUsd,
-      reserveUsd: cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd,
+      reserveUsd: Math.abs(cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd) < 1e-6
+        ? 0
+        : cfg.capitalUsd - cfg.poolUsd - cfg.marginUsd,
       entryRatio: marks.ratio,
       entryFartUsd: marks.fartUsd,
       entryHlFartUsd: cfg.entryHlFartUsd === undefined
@@ -321,6 +324,7 @@
       hedgeCostBps: cfg.hedgeCostBps === undefined ? s.config.hedgeCostBps : cfg.hedgeCostBps,
       hedgeFixedCostUsd: cfg.hedgeFixedCostUsd === undefined ? s.config.hedgeFixedCostUsd : cfg.hedgeFixedCostUsd,
       targetMarginRatio: cfg.targetMarginRatio,
+      mm: cfg.mm === undefined ? s.config.mm : cfg.mm,
       rule: cfg.rule === undefined ? (s.config.rule || "out") : cfg.rule,
       outOfRangePct: cfg.outOfRangePct === undefined ? (s.config.outOfRangePct || 0) : cfg.outOfRangePct,
       confirmHours: cfg.confirmHours === undefined ? (s.config.confirmHours === undefined ? 6 : s.config.confirmHours) : cfg.confirmHours,

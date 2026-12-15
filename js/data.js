@@ -137,6 +137,7 @@
       marketDef("market.poolFeeTier", "Pool fee tier", "feeTier", 5 * MIN, "Orca pools API", "Fee rate per swap. Fails closed if the API shape is unknown."),
       marketDef("market.poolFeePerDay", "Pool-wide fee yield / day", "feeDay", 5 * MIN, "Derived from volume x fee tier / TVL", "Pool-wide fee yield, not our concentrated share."),
       hlDef("market.hlFartUsd", "Hyperliquid FART mark", "price", MIN, "Hyperliquid metaAndAssetCtxs", "Mark used for the short's liquidation distance."),
+      hlDef("market.hlFartMaxLeverage", "Hyperliquid FART max leverage", "int", MIN, "Hyperliquid metaAndAssetCtxs", "Perp max leverage from the Hyperliquid meta universe. Maintenance margin is 0.5 / maxLeverage."),
       hlDef("market.hlSolUsd", "Hyperliquid SOL mark", "price", MIN, "Hyperliquid metaAndAssetCtxs", "Reference mark for the SOL leg."),
       hlDef("market.hlFundingHourly", "Hyperliquid FART funding / hour", "fundingHourly", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding rate as a fraction."),
       hlDef("market.fundingAprCurrent", "FART funding APR (current)", "pct", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding annualised at 24 x 365."),
@@ -147,12 +148,14 @@
       marketDef("market.trumpUsd", "TRUMP pool price (USDC)", "price", 5 * MIN, "DexScreener token pairs", "TRUMP price from the Orca TRUMP/USDC pool."),
       marketDef("market.usdcUsd", "USDC pool price (USD)", "price", 5 * MIN, "DexScreener token pairs", "Quote token price for the TRUMP/USDC pool."),
       hlDef("market.hlTrumpUsd", "Hyperliquid TRUMP mark", "price", MIN, "Hyperliquid metaAndAssetCtxs", "Mark used for the TRUMP short."),
+      hlDef("market.hlTrumpMaxLeverage", "Hyperliquid TRUMP max leverage", "int", MIN, "Hyperliquid metaAndAssetCtxs", "Perp max leverage from the Hyperliquid meta universe. Maintenance margin is 0.5 / maxLeverage."),
       hlDef("market.hlTrumpFundingHourly", "Hyperliquid TRUMP funding / hour", "fundingHourly", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding rate as a fraction."),
       hlDef("market.trumpFundingAprCurrent", "TRUMP funding APR (current)", "pct", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding annualised at 24 x 365."),
       hlDef("market.trumpFundingApr7d", "TRUMP funding APR (7d mean)", "pct", HOUR, "Hyperliquid fundingHistory", "Seven-day mean, annualised."),
       marketDef("market.uselessUsd", "USELESS pool price (SOL)", "price", 5 * MIN, "DexScreener token pairs", "USELESS price from the Orca USELESS/SOL pool."),
       marketDef("market.uselessSolUsd", "SOL pool price (USD)", "price", 5 * MIN, "DexScreener token pairs", "Quote token price for the USELESS/SOL pool."),
       hlDef("market.hlUselessUsd", "Hyperliquid USELESS mark", "price", MIN, "Hyperliquid metaAndAssetCtxs", "Mark used for the USELESS short."),
+      hlDef("market.hlUselessMaxLeverage", "Hyperliquid USELESS max leverage", "int", MIN, "Hyperliquid metaAndAssetCtxs", "Perp max leverage from the Hyperliquid meta universe. Maintenance margin is 0.5 / maxLeverage."),
       hlDef("market.hlUselessFundingHourly", "Hyperliquid USELESS funding / hour", "fundingHourly", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding rate as a fraction."),
       hlDef("market.uselessFundingAprCurrent", "USELESS funding APR (current)", "pct", MIN, "Hyperliquid metaAndAssetCtxs", "Hourly funding annualised at 24 x 365."),
       hlDef("market.uselessFundingApr7d", "USELESS funding APR (7d mean)", "pct", HOUR, "Hyperliquid fundingHistory", "Seven-day mean, annualised."),
@@ -168,8 +171,8 @@
       inputDef("position.rangeHigh", "Range high ratio", "ratio"),
       inputDef("position.shortNotionalUsd", "Short notional", "usd"),
       inputDef("position.marginUsd", "Hyperliquid margin", "usd"),
-      inputDef("position.reserveUsd", "Cash reserve", "usd"),
-      inputDef("position.mm", "Maintenance margin", "pct", "Hyperliquid FART 10x tier constant, entered by hand."),
+      inputDef("position.reserveUsd", "Cash reserve", "usd", "Zero in the cross-margin paper book: all Hyperliquid cash sits in margin and backs the short."),
+      inputDef("position.mm", "Maintenance margin", "pct", "Per-coin Hyperliquid maintenance margin, 0.5 / maxLeverage from the HL meta universe: FARTCOIN 5% (10x), TRUMP 5% (10x), USELESS 16.7% (3x)."),
       inputDef("position.liveFunding", "Follow live 7d funding", "text", "When on, the live seven-day funding mean replaces the hand-entered funding assumption."),
       { path: "position.fundingApr", label: "Funding APR used in the waterfall", group: GROUPS.POSITION, kind: "pct", status: "mock", source: null, expectedSource: "Hyperliquid fundingHistory", maxAgeMs: HOUR, note: "Live 7d funding replaces this when the snapshot is present and follow-live is on." },
       mockDef("position.feePerDay", "Fee yield assumption / day", GROUPS.POSITION, "feeDay", "Study calibration, not a live measurement. Our concentrated share needs the position NFT.", "Own position liquidity share"),
@@ -215,8 +218,8 @@
       { path: "view.netApr", label: "Projected net APR", group: GROUPS.DERIVED, kind: "pct", status: "mock", source: "Waterfall", maxAgeMs: null, note: "After every modelled cost." },
       { path: "view.grossFeeApr", label: "Gross fee APR in range", group: GROUPS.DERIVED, kind: "pct", status: "mock", source: "Waterfall", maxAgeMs: null, note: "Before IL, costs and out-of-range time." },
       { path: "view.breakevenFee", label: "Breakeven fee / day", group: GROUPS.DERIVED, kind: "feeDay", status: "mock", source: "Waterfall", maxAgeMs: null, note: "Fee level that covers IL and costs." },
-      { path: "view.liqDistance", label: "Liquidation distance from now", group: GROUPS.DERIVED, kind: "pct", status: "mock", source: "Margin model", maxAgeMs: MIN, note: "Uses the Hyperliquid mark and the hand-entered margin terms." },
-      { path: "view.liqPrice", label: "Liquidation price", group: GROUPS.DERIVED, kind: "price", status: "mock", source: "Margin model", maxAgeMs: null, note: "Depends only on hand-entered position terms." },
+      { path: "view.liqDistance", label: "Liquidation distance from now", group: GROUPS.DERIVED, kind: "pct", status: "mock", source: "Margin model", maxAgeMs: MIN, note: "Uses the Hyperliquid mark, position margin terms and the per-coin maintenance margin." },
+      { path: "view.liqPrice", label: "Liquidation price", group: GROUPS.DERIVED, kind: "price", status: "mock", source: "Margin model", maxAgeMs: null, note: "Depends only on short entry, notional, margin and the per-coin maintenance margin." },
       { path: "view.poolValue", label: "LP value now", group: GROUPS.DERIVED, kind: "usd", status: "mock", source: "CLMM model", maxAgeMs: 5 * MIN, note: "Pool ratio and SOL price times the hand-entered position." },
       { path: "view.range", label: "Range status", group: GROUPS.DERIVED, kind: "text", status: "mock", source: "Derived", maxAgeMs: 5 * MIN, note: "Marked pool ratio against the entered range." },
       { path: "view.tailCost", label: "Expected capital tail cost / year", group: GROUPS.DERIVED, kind: "usd", status: "input", source: "Impact x assumption", maxAgeMs: null, note: "Probabilities are assumptions, not measured base rates." },
@@ -515,6 +518,25 @@
     state.marks.source = markSource(fields);
     state.priceSource = mStatus === "live" ? "LIVE" : mStatus === "mock" ? "MOCK" : "MIXED";
 
+    // Maintenance margin follows the Hyperliquid market, not a fixed 1/6:
+    // mm = 0.5 / maxLeverage from the meta universe. Use the live max leverage
+    // when the snapshot carries it so liquidation and cover never wait for the
+    // next engine tick.
+    var maxLevF = fields["market.hlFartMaxLeverage"];
+    if (isLiveish(maxLevF.status) && Number(maxLevF.value) > 0 && model && model.maintenanceMarginFor) {
+      var liveMm = model.maintenanceMarginFor(Number(maxLevF.value));
+      if (liveMm !== null) {
+        state.config.mm = liveMm;
+        derive("position.mm", liveMm, [maxLevF], {
+          source: "Hyperliquid metaAndAssetCtxs",
+          note: "Per-coin maintenance margin 0.5 / max leverage (" + Number(maxLevF.value) + "x market).",
+          label: "Maintenance margin",
+          group: GROUPS.POSITION,
+          kind: "pct"
+        });
+      }
+    }
+
     derive("market.ratio", ratio, [fartF, solF], {
       source: "Derived from pool prices",
       note: "FART pool price divided by SOL pool price.",
@@ -711,7 +733,7 @@
         fields["position.mm"], fields["position.entryHlFartUsd"]
       ], {
         source: "Margin model",
-        note: "Depends only on hand-entered position terms.",
+        note: "Depends on short entry, notional, margin and the per-coin maintenance margin.",
         label: "Liquidation price",
         group: GROUPS.DERIVED,
         kind: "price"
@@ -720,7 +742,7 @@
         fields["view.liqPrice"], fields["market.hlFartUsd"]
       ], {
         source: "Margin model",
-        note: "Hand-entered liquidation price against the Hyperliquid FART mark.",
+        note: "Liquidation price against the Hyperliquid mark.",
         label: "Liquidation distance from now",
         group: GROUPS.DERIVED,
         kind: "pct",

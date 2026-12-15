@@ -107,6 +107,16 @@
     return r > 0 ? 1 / r : Infinity;
   }
 
+  // Hyperliquid maintenance margin is half the initial margin at the
+  // market's max leverage: 0.5 / maxLeverage (40x -> 1.25%, 10x -> 5%, 3x -> 16.7%).
+  // Same rule as services/scanner/src/derive.js.
+  function maintenanceMarginFor(maxLeverage) {
+    var lev = Number(maxLeverage);
+    if (!isFinite(lev) || lev <= 0) return null;
+    var mm = 0.5 / lev;
+    return mm > 0 && mm < 1 ? mm : null;
+  }
+
   // Capital split and short sizing. hedgeRatio is short notional / entry FART leg.
   // leverage is short notional / margin. The reserve absorbs top-ups and idle cash.
   function allocation(cfg) {
@@ -135,7 +145,7 @@
       liqPrice: liqPrice,
       liqDistanceFromNow: markHl ? liqPrice / markHl - 1 : null,
       lpShare: cfg.poolUsd / cfg.capitalUsd,
-      overBudget: reserve < 0
+      overBudget: reserve < -1e-6
     };
   }
 
@@ -566,6 +576,7 @@
     hedgeBuffer: hedgeBuffer,
     requiredMarginRatio: requiredMarginRatio,
     maxLeverageForMove: maxLeverageForMove,
+    maintenanceMarginFor: maintenanceMarginFor,
     allocation: allocation,
     geometricWidth: geometricWidth,
     recenterState: recenterState,

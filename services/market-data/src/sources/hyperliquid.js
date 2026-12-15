@@ -30,7 +30,10 @@ function parseMetaAndAssetCtxs(payload) {
         funding: num(ctx.funding, asset.name + ".funding"),
         dayNtlVlm: ctx.dayNtlVlm === undefined ? null : num(ctx.dayNtlVlm, asset.name + ".dayNtlVlm"),
         openInterest: ctx.openInterest === undefined ? null : num(ctx.openInterest, asset.name + ".openInterest"),
-        prevDayPx: ctx.prevDayPx === undefined ? null : num(ctx.prevDayPx, asset.name + ".prevDayPx")
+        prevDayPx: ctx.prevDayPx === undefined ? null : num(ctx.prevDayPx, asset.name + ".prevDayPx"),
+        maxLeverage: asset.maxLeverage === undefined || asset.maxLeverage === null
+          ? null
+          : num(asset.maxLeverage, asset.name + ".maxLeverage")
       };
     } catch (err) {
       // Skip a malformed market; FARTCOIN and SOL are checked by the caller.

@@ -254,4 +254,40 @@ ok("per-coin local overrides mark only their own overview card", () => {
   assert.ok(!/LOCAL OVERRIDE/.test(cards[2]), "USELESS card should stay clean");
 });
 
+ok("live max leverage overlays per-coin maintenance margin and liquidation on non-legacy cards", () => {
+  const now = Date.parse("2026-12-14T11:00:00.000Z");
+  const fetched = new Date(now - 1000).toISOString();
+  const live = {
+    generatedAt: new Date(now).toISOString(),
+    fields: {
+      "market.trumpUsd": { value: 0.82, status: "live", source: "DexScreener token pairs", fetchedAt: fetched, maxAgeMs: 300000 },
+      "market.usdcUsd": { value: 1, status: "live", source: "DexScreener token pairs", fetchedAt: fetched, maxAgeMs: 300000 },
+      "market.hlTrumpUsd": { value: 0.819, status: "live", source: "Hyperliquid metaAndAssetCtxs", fetchedAt: fetched, maxAgeMs: 60000 },
+      "market.hlTrumpMaxLeverage": { value: 10, status: "live", source: "Hyperliquid metaAndAssetCtxs", fetchedAt: fetched, maxAgeMs: 60000 },
+      "market.uselessUsd": { value: 0.079, status: "live", source: "DexScreener token pairs", fetchedAt: fetched, maxAgeMs: 300000 },
+      "market.uselessSolUsd": { value: 57.2, status: "live", source: "DexScreener token pairs", fetchedAt: fetched, maxAgeMs: 300000 },
+      "market.hlUselessUsd": { value: 0.0789, status: "live", source: "Hyperliquid metaAndAssetCtxs", fetchedAt: fetched, maxAgeMs: 60000 },
+      "market.hlUselessMaxLeverage": { value: 3, status: "live", source: "Hyperliquid metaAndAssetCtxs", fetchedAt: fetched, maxAgeMs: 60000 }
+    }
+  };
+  const trumpEntry = Object.assign({}, portfolio.portfolio.coins[1], {
+    marketFields: Object.assign({}, portfolio.portfolio.coins[1].marketFields, { hlMaxLeverage: "market.hlTrumpMaxLeverage" })
+  });
+  const uselessEntry = Object.assign({}, portfolio.portfolio.coins[2], {
+    marketFields: Object.assign({}, portfolio.portfolio.coins[2].marketFields, { hlMaxLeverage: "market.hlUselessMaxLeverage" })
+  });
+  // Start both on the old shared 1/6 maintenance margin.
+  trumpEntry.state = JSON.parse(JSON.stringify(trumpEntry.state));
+  uselessEntry.state = JSON.parse(JSON.stringify(uselessEntry.state));
+  trumpEntry.state.config.mm = 1 / 6;
+  uselessEntry.state.config.mm = 1 / 6;
+  const trumpSt = Port.stateWithLiveMarks(trumpEntry, live, { now });
+  const uselessSt = Port.stateWithLiveMarks(uselessEntry, live, { now });
+  near(trumpSt.config.mm, 0.05, 1e-12, "TRUMP 10x -> 5%");
+  near(uselessSt.config.mm, 1 / 6, 1e-12, "USELESS 3x -> 16.7%");
+  const trumpSnap = P.snapshot(trumpSt);
+  const exp = trumpSt.config.entryHlFartUsd * (1 + trumpSt.config.marginUsd / trumpSt.config.shortNotionalUsd) / (1 + 0.05);
+  near(trumpSnap.short.liqPrice, exp, 1e-6);
+});
+
 console.log("\n" + n + " portfolio checks passed");

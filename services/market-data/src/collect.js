@@ -173,13 +173,17 @@ async function collect(cfg, deps = {}) {
       addRange("market.fundingAprCurrent", annualizeFunding(fart.funding), limits.minFundingApr, limits.maxFundingApr, {
         source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs
       });
+      addRange("market.hlFartMaxLeverage", fart.maxLeverage, 1, 100, {
+        source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs,
+        note: "Perp max leverage from the Hyperliquid meta universe. Maintenance margin is 0.5 / maxLeverage."
+      });
     } catch (err) {
       errors.push({
         source: "hyperliquid.meta",
         endpoint: infoUrl,
         message: err.message,
         at: nowIso,
-        affects: ["market.hlFartUsd", "market.hlFundingHourly", "market.fundingAprCurrent"]
+        affects: ["market.hlFartUsd", "market.hlFundingHourly", "market.fundingAprCurrent", "market.hlFartMaxLeverage"]
       });
     }
     try {
@@ -229,13 +233,21 @@ async function collect(cfg, deps = {}) {
         addRange(f.fundingAprCurrent, annualizeFunding(ctx.funding), limits.minFundingApr, limits.maxFundingApr, {
           source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs
         });
+        if (f.hlMaxLeverage) {
+          addRange(f.hlMaxLeverage, ctx.maxLeverage, 1, 100, {
+            source: hl.SOURCE, sourceUrl: infoUrl, maxAgeMs: fresh.markMs,
+            note: "Perp max leverage from the Hyperliquid meta universe. Maintenance margin is 0.5 / maxLeverage."
+          });
+        }
       } catch (err) {
+        const affects = [f.hlBaseUsd, f.hlFundingHourly, f.fundingAprCurrent];
+        if (f.hlMaxLeverage) affects.push(f.hlMaxLeverage);
         errors.push({
           source: "hyperliquid.meta",
           endpoint: infoUrl,
           message: coin.hlCoin + ": " + err.message,
           at: nowIso,
-          affects: [f.hlBaseUsd, f.hlFundingHourly, f.fundingAprCurrent]
+          affects
         });
       }
     }

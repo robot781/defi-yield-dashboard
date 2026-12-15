@@ -10,10 +10,12 @@
    node services/paper-engine/run.js --replay        # POOL hourly parity slice
 
    Every coin follows the same rules (shared params): Orca Whirlpool range
-   around the base/quote ratio, Hyperliquid 3x short of the base token, wait
-   above the range, re-centre below it after three hours. Each coin has its
-   own state and event files and a 5,000 USD capital budget. No wallet, no
-   order, no key. */
+   around the base/quote ratio, Hyperliquid short of the base token equal to
+   100% of pool value, cross margin across all Hyperliquid cash, wait above
+   the range, re-centre below it after three hours. Each coin has its own
+   state and event files, a 5,000 USD capital budget and a per-coin
+   maintenance margin from Hyperliquid max leverage. No wallet, no order, no
+   key. */
 
 const fs = require("fs");
 const path = require("path");
@@ -121,10 +123,16 @@ function iso(ts) {
   return new Date(ts).toISOString();
 }
 
+/* Position size changes (capital, pool, target leverage) wait for the next
+   re-centre so the open position is never resized mid-flight. Risk parameters
+   are different: Hyperliquid sets maintenance margin per market, so a wrong
+   mm makes every liquidation and cover number wrong until the next re-centre.
+   applyRiskParams below updates mm and maxLeverage immediately. */
 function scheduleResizeIfNeeded(state, effective, coin, nowTs, events) {
   const params = state.params || {};
   const differs = Math.abs((params.capitalUsd || 0) - effective.capitalUsd) > 1e-9 ||
-    Math.abs((params.poolUsd || 0) - effective.poolUsd) > 1e-6;
+    Math.abs((params.poolUsd || 0) - effective.poolUsd) > 1e-6 ||
+    Math.abs((params.leverage || 0) - effective.leverage) > 1e-9;
   if (differs) {
     const pending = state.pendingResize && state.pendingResize.params;
     const samePending = pending &&
@@ -144,12 +152,59 @@ function scheduleResizeIfNeeded(state, effective, coin, nowTs, events) {
         capitalUsdAfter: effective.capitalUsd,
         poolUsdBefore: params.poolUsd,
         poolUsdAfter: effective.poolUsd,
-        note: "Capital change applies at the next re-centre; the open position is not touched before then."
+        leverageBefore: params.leverage,
+        leverageAfter: effective.leverage,
+        mmBefore: params.mm,
+        mmAfter: effective.mm,
+        note: "Capital or pool-size change applies at the next re-centre; the open position is not touched before then."
       });
       return true;
     }
   }
   return false;
+}
+
+function applyRiskParams(state, effective, coin, nowTs, events) {
+  const params = state.params || {};
+  const mmBefore = params.mm;
+  const levBefore = params.maxLeverage;
+  const mmChanged = Math.abs((mmBefore || 0) - effective.mm) > 1e-9;
+  const levChanged = effective.maxLeverage !== undefined &&
+    (levBefore === undefined || Math.abs((levBefore || 0) - effective.maxLeverage) > 1e-9);
+  if (!mmChanged && !levChanged) return false;
+  state.params.mm = effective.mm;
+  if (effective.maxLeverage !== undefined) state.params.maxLeverage = effective.maxLeverage;
+  if (state.pendingResize && state.pendingResize.params) {
+    state.pendingResize.params.mm = effective.mm;
+    if (effective.maxLeverage !== undefined) state.pendingResize.params.maxLeverage = effective.maxLeverage;
+  }
+  events.push({
+    at: iso(nowTs),
+    type: "risk_params_updated",
+    coin: coin.id,
+    mmBefore: mmBefore === undefined ? null : mmBefore,
+    mmAfter: effective.mm,
+    maxLeverageBefore: levBefore === undefined ? null : levBefore,
+    maxLeverageAfter: effective.maxLeverage === undefined ? null : effective.maxLeverage,
+    note: "Per-coin maintenance margin from Hyperliquid max leverage applies immediately; the open position size is unchanged."
+  });
+  return true;
+}
+
+function withFallbackRisk(state, coin) {
+  const maxLev = coin && Number.isFinite(coin.maxLeverage) && coin.maxLeverage > 0 ? coin.maxLeverage : null;
+  if (!maxLev) return state;
+  const mm = 0.5 / maxLev;
+  if (state.params && state.params.maxLeverage !== undefined &&
+      Math.abs((state.params.mm || 0) - mm) <= 1e-9) return state;
+  const copy = JSON.parse(JSON.stringify(state));
+  copy.params.mm = mm;
+  copy.params.maxLeverage = maxLev;
+  if (copy.pendingResize && copy.pendingResize.params) {
+    copy.pendingResize.params.mm = mm;
+    copy.pendingResize.params.maxLeverage = maxLev;
+  }
+  return copy;
 }
 
 async function main(argv) {
@@ -208,7 +263,6 @@ async function main(argv) {
         ? resolve(ROOT, args.events)
         : resolve(ROOT, coin.eventsFile || cfg.eventsFile);
       const label = coin.symbol + "/" + coin.quote;
-      const effective = E.coinParams(cfg.params, coin);
 
       let collected;
       try {
@@ -221,7 +275,7 @@ async function main(argv) {
         console.error("[paper-engine] " + label + " skipped: " + err.message);
         const existing = S.loadState(stateFile);
         if (existing) {
-          const paper = S.paperStateFromEngine(existing, null, {
+          const paper = S.paperStateFromEngine(withFallbackRisk(existing, coin), null, {
             template,
             stateFile: path.relative(ROOT, stateFile),
             eventsFile: path.relative(ROOT, eventsFile),
@@ -233,6 +287,10 @@ async function main(argv) {
       }
 
       const sample = collected.sample;
+      const maxLev = Number.isFinite(sample.hlMaxLeverage) && sample.hlMaxLeverage > 0
+        ? sample.hlMaxLeverage
+        : coin.maxLeverage;
+      const effective = E.coinParams(cfg.params, coin, maxLev);
       const existing = S.loadState(stateFile);
       let state;
       let events = [];
@@ -240,6 +298,7 @@ async function main(argv) {
       let skipped = false;
       let skipReason = null;
       let migrated = false;
+      let riskUpdated = false;
       if (!existing) {
         const opened = E.openPositionState(effective, sample, { strategyId: coin.strategyId || coin.id });
         state = opened.state;
@@ -248,6 +307,7 @@ async function main(argv) {
       } else {
         state = existing;
         migrated = scheduleResizeIfNeeded(state, effective, coin, sample.ts, events);
+        riskUpdated = applyRiskParams(state, effective, coin, sample.ts, events);
         const res = E.tick(state, sample, {
           mode: "live",
           tickMinutes: cfg.params.tickMinutes,
@@ -275,22 +335,26 @@ async function main(argv) {
         coin
       });
 
-      const changed = !skipped || migrated;
+      const changed = !skipped || migrated || riskUpdated;
       if (!args.dryRun && changed) {
         S.saveState(stateFile, state);
         S.appendEvents(eventsFile, events);
       }
 
+      const riskNote = riskUpdated
+        ? " | mm " + ((state.params.mm) * 100).toFixed(1) + "% (HL " + (effective.maxLeverage || "?") + "x max)"
+        : "";
       if (skipped) {
-        printSummary(tag + " " + label + " (" + skipReason + ")", state, sample);
+        printSummary(tag + " " + label + " (" + skipReason + ")", state, sample, riskNote || null);
       } else {
         printSummary(tag + " " + label, state, sample,
           (collected.orcaError ? "fee source unavailable" : "fee source " + (state.lastTick.feeSource || "n/a")) +
-          (migrated ? " | resize scheduled for next re-centre ($" + effective.capitalUsd + " capital)" : ""));
+          (migrated ? " | resize scheduled for next re-centre ($" + effective.capitalUsd + " capital)" : "") +
+          riskNote);
       }
       if (state.status.lastError) console.error("[paper-engine] " + label + " last error: " + state.status.lastError);
 
-      results.push({ coin, state, paper, sample: skipped ? null : sample, skipped, migrated, error: engineError });
+      results.push({ coin, state, paper, sample: skipped ? null : sample, skipped, migrated, riskUpdated, error: engineError });
     }
 
     if (!results.length) {

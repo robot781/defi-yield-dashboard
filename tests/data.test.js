@@ -335,4 +335,26 @@ ok("engine outputs go stale when the engine stops ticking", () => {
   assert.ok(/freshness budget/.test(data.fields["paper.engine.hoursBelow"].note));
 });
 
+ok("live Hyperliquid max leverage drives per-coin maintenance margin, liquidation price and cover", () => {
+  const snap = liveSnapshot();
+  snap.fields["market.hlFartMaxLeverage"] = liveField("market.hlFartMaxLeverage", 10, { source: "Hyperliquid metaAndAssetCtxs", maxAgeMs: 60000 });
+  const data10 = resolve(base(), snap, { now: NOW, mock });
+  near(data10.state.config.mm, 0.05, 1e-12);
+  assert.strictEqual(data10.fields["position.mm"].status, "live");
+  near(data10.fields["position.mm"].value, 0.05, 1e-12);
+  const s10 = paper.snapshot(data10.state);
+  const exp10 = model.liqDistance(0.201, state.config.entryFartUsd, state.config.shortNotionalUsd, state.config.marginUsd, 0.05);
+  near(s10.short.liqPrice, exp10.price, 1e-9);
+  near(s10.short.bufferAfterObservedMove, model.hedgeBuffer(s10.short.marginRatio, state.config.observedMaxHourMove, 0.05), 1e-12);
+
+  snap.fields["market.hlFartMaxLeverage"] = liveField("market.hlFartMaxLeverage", 3, { source: "Hyperliquid metaAndAssetCtxs", maxAgeMs: 60000 });
+  const data3 = resolve(base(), snap, { now: NOW, mock });
+  near(data3.state.config.mm, 1 / 6, 1e-12);
+  const s3 = paper.snapshot(data3.state);
+  const exp3 = model.liqDistance(0.201, state.config.entryFartUsd, state.config.shortNotionalUsd, state.config.marginUsd, 1 / 6);
+  near(s3.short.liqPrice, exp3.price, 1e-9);
+  assert.ok(s3.short.liqPrice < s10.short.liqPrice, "a 3x market must liquidate sooner than a 10x market");
+  near(s3.short.bufferAfterObservedMove, model.hedgeBuffer(s3.short.marginRatio, state.config.observedMaxHourMove, 1 / 6), 1e-12);
+});
+
 console.log("\n" + n + " data checks passed");

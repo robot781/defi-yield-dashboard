@@ -5,15 +5,27 @@
     "dex": "orca",
     "baseSymbol": "FARTCOIN",
     "quoteSymbol": "SOL",
-    "baseAliases": ["FARTCOIN", "FART"],
-    "quoteAliases": ["SOL", "WSOL"],
+    "baseAliases": [
+      "FARTCOIN",
+      "FART"
+    ],
+    "quoteAliases": [
+      "SOL",
+      "WSOL"
+    ],
     "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
     "quoteMint": "So11111111111111111111111111111111111111112",
-    "fallbackDexes": ["raydium", "meteora"]
+    "fallbackDexes": [
+      "raydium",
+      "meteora"
+    ]
   },
   "hyperliquid": {
     "infoUrl": "https://api.hyperliquid.xyz/info",
-    "coins": { "fart": "FARTCOIN", "sol": "SOL" },
+    "coins": {
+      "fart": "FARTCOIN",
+      "sol": "SOL"
+    },
     "fundingHistoryDays": 7,
     "candleInterval": "1h",
     "candleDays": 30
@@ -24,8 +36,14 @@
       "legacy": true,
       "symbol": "FARTCOIN",
       "quoteSymbol": "SOL",
-      "baseAliases": ["FARTCOIN", "FART"],
-      "quoteAliases": ["SOL", "WSOL"],
+      "baseAliases": [
+        "FARTCOIN",
+        "FART"
+      ],
+      "quoteAliases": [
+        "SOL",
+        "WSOL"
+      ],
       "baseMint": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
       "quoteMint": "So11111111111111111111111111111111111111112",
       "hlCoin": "FARTCOIN"
@@ -34,8 +52,12 @@
       "id": "trump-usdc",
       "symbol": "TRUMP",
       "quoteSymbol": "USDC",
-      "baseAliases": ["TRUMP"],
-      "quoteAliases": ["USDC"],
+      "baseAliases": [
+        "TRUMP"
+      ],
+      "quoteAliases": [
+        "USDC"
+      ],
       "baseMint": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
       "quoteMint": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
       "hlCoin": "TRUMP",
@@ -45,15 +67,21 @@
         "hlBaseUsd": "market.hlTrumpUsd",
         "hlFundingHourly": "market.hlTrumpFundingHourly",
         "fundingAprCurrent": "market.trumpFundingAprCurrent",
-        "fundingApr7d": "market.trumpFundingApr7d"
+        "fundingApr7d": "market.trumpFundingApr7d",
+        "hlMaxLeverage": "market.hlTrumpMaxLeverage"
       }
     },
     {
       "id": "useless-sol",
       "symbol": "USELESS",
       "quoteSymbol": "SOL",
-      "baseAliases": ["USELESS"],
-      "quoteAliases": ["SOL", "WSOL"],
+      "baseAliases": [
+        "USELESS"
+      ],
+      "quoteAliases": [
+        "SOL",
+        "WSOL"
+      ],
       "baseMint": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
       "quoteMint": "So11111111111111111111111111111111111111112",
       "hlCoin": "USELESS",
@@ -63,7 +91,8 @@
         "hlBaseUsd": "market.hlUselessUsd",
         "hlFundingHourly": "market.hlUselessFundingHourly",
         "fundingAprCurrent": "market.uselessFundingAprCurrent",
-        "fundingApr7d": "market.uselessFundingApr7d"
+        "fundingApr7d": "market.uselessFundingApr7d",
+        "hlMaxLeverage": "market.hlUselessMaxLeverage"
       }
     }
   ],
@@ -83,7 +112,7 @@
     "volMs": 86400000
   },
   "limits": {
-    "minPrice": 1e-9,
+    "minPrice": 1e-09,
     "maxFundingApr": 10,
     "minFundingApr": -10,
     "maxVolAnnual": 20,
