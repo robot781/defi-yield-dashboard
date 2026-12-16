@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-16T02:29:39.024Z",
+  "updatedAt": "2026-12-16T02:39:39.752Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -49,8 +49,8 @@
   },
   "below": {
     "hours": 0,
-    "side": null,
-    "since": null
+    "side": "high",
+    "since": "2026-12-16T02:39:39.752Z"
   },
   "recentres": [
     {
@@ -87,25 +87,25 @@
     }
   ],
   "lastTick": {
-    "ts": 1797388179024,
-    "at": "2026-12-16T02:29:39.024Z",
-    "ratio": 0.7772,
-    "fartUsd": 0.7772,
+    "ts": 1797388779752,
+    "at": "2026-12-16T02:39:39.752Z",
+    "ratio": 0.7905,
+    "fartUsd": 0.7905,
     "solUsd": 1,
-    "hlFartUsd": 0.77604,
-    "poolFartUsd": 0.7772,
+    "hlFartUsd": 0.79184,
+    "poolFartUsd": 0.7905,
     "poolSolUsd": 1,
-    "inRange": true,
+    "inRange": false,
     "Lraw": 72812216051.04033,
-    "feeGrowthA": "1593068467366610451",
-    "feeGrowthB": "2629461235468051406",
-    "feeGrowthFart": "1593068467366610451",
-    "feeGrowthSol": "2629461235468051406",
+    "feeGrowthA": "1593085749871575561",
+    "feeGrowthB": "2629702604947276249",
+    "feeGrowthFart": "1593085749871575561",
+    "feeGrowthSol": "2629702604947276249",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000387720305811853,
-    "poolTvlUsd": 590385.2406964521,
+    "poolFeePerDay": 0.000387027748966165,
+    "poolTvlUsd": 595590.3565698587,
     "status": "live",
-    "feeSource": "orca-fee-growth"
+    "feeSource": "out-of-range"
   },
   "daily": [
     {
@@ -118,18 +118,18 @@
     },
     {
       "date": "2026-12-16",
-      "equityUsd": 4976.151472651929
+      "equityUsd": 4913.630530922365
     }
   ],
   "stats": {
-    "ticks": 217,
+    "ticks": 218,
     "inRangeTicks": 178,
-    "aboveTicks": 0,
+    "aboveTicks": 1,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 217
+    "tickCount": 218
   }
 }
