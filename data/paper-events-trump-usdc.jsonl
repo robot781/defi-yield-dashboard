@@ -27,3 +27,4 @@
 {"at":"2026-12-16T19:09:40.209Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":0.003757,"totalUsd":-8.0958,"appliedThrough":"2026-12-16T19:00:00.021Z"}
 {"at":"2026-12-16T19:19:39.397Z","type":"in_range","ratio":0.7855759842069894}
 {"at":"2026-12-16T19:39:45.794Z","type":"above_start","ratio":0.7863186257188085}
+{"at":"2026-12-16T19:49:40.301Z","type":"in_range","ratio":0.7840432834799047}
