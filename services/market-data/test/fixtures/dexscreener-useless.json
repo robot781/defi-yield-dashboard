@@ -16,8 +16,8 @@
         "name": "Wrapped SOL",
         "symbol": "SOL"
       },
-      "priceNative": "0.0013914",
-      "priceUsd": "0.07959",
+      "priceNative": "0.001666",
+      "priceUsd": "0.09305",
       "txns": { "h24": { "buys": 100, "sells": 90 } },
       "volume": { "h24": 58763, "h6": 18000, "h1": 3000, "m5": 300 },
       "priceChange": { "h24": 3.01, "h6": 1.2, "h1": 0.4, "m5": 0.1 },

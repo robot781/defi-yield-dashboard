@@ -17,6 +17,9 @@ const {
 } = require("./derive");
 
 const DAY = 24 * 60 * 60 * 1000;
+/* Warn when DexScreener's pair ratio disagrees with the Orca pool's own
+   on-chain price by more than this. The on-chain ratio is always the one used. */
+const MAX_POOL_PRICE_DIVERGENCE = 0.05;
 
 async function run(label, fn, errors, nowIso, affectsOverride) {
   try {
@@ -91,6 +94,45 @@ async function collect(cfg, deps = {}) {
     add(path, value, meta);
   }
 
+  /* Pool mark from the pool's own on-chain price, not from the aggregator's
+     pair quote. DexScreener keeps the quote-token USD value; the base/quote
+     ratio comes from the Orca pool object (fail closed if it is missing or
+     the pool tokens do not match the configured mints). */
+  function poolMark(label, venue, picked, orcaRun, basePath, quotePath) {
+    if (!orcaRun || !orcaRun.ok) return null;
+    let ratio;
+    try {
+      ratio = orca.orientPoolPrice(orcaRun.value.poolPrice, venue.baseMint, venue.quoteMint);
+    } catch (err) {
+      errors.push({
+        source: orca.SOURCE,
+        endpoint: orcaRun.value.sourceUrl || null,
+        message: label + ": " + err.message,
+        at: nowIso,
+        affects: [basePath, quotePath]
+      });
+      return null;
+    }
+    const quoteUsd = picked.quoteUsd;
+    const baseUsd = ratio * quoteUsd;
+    if (picked.ratio && Math.abs(picked.ratio - ratio) / ratio > MAX_POOL_PRICE_DIVERGENCE) {
+      const dev = Math.abs(picked.ratio - ratio) / ratio * 100;
+      warnings.push({
+        code: "pool-price-divergence",
+        message: label + ": DexScreener pair ratio " + picked.ratio + " is " + dev.toFixed(1) +
+          "% away from the Orca on-chain pool ratio " + ratio + ". Using the on-chain pool price."
+      });
+    }
+    return {
+      baseUsd,
+      quoteUsd,
+      ratio,
+      baseSource: orca.SOURCE + " pool price x " + ds.SOURCE + " quote USD",
+      baseSourceUrl: orcaRun.value.sourceUrl || picked.sourceUrl || null,
+      note: "Pool ratio from the Orca pool on-chain price; DexScreener pair ratio ignored."
+    };
+  }
+
   const metaR = run(
     "hyperliquid.meta",
     () => hl.fetchMetaAndAssetCtxs(http, infoUrl),
@@ -154,12 +196,45 @@ async function collect(cfg, deps = {}) {
       ),
       errors, nowIso, [f.fundingApr7d]
     );
-    return Promise.all([pool, funding]).then(([p, fu]) => ({ coin, pool: p, funding: fu }));
+    return Promise.all([pool, funding]).then(([p, fu]) => ({ coin, venue: coinVenue, pool: p, funding: fu }));
   });
 
   const [meta, funding, fartCandles, solCandles, pool, extras] = await Promise.all([
     metaR, fundingR, fartCandleR, solCandleR, poolR, Promise.all(extraTasks)
   ]);
+
+  const legacyVenue = {
+    baseSymbol: cfg.venue.baseSymbol,
+    quoteSymbol: cfg.venue.quoteSymbol,
+    baseMint: cfg.venue.baseMint,
+    quoteMint: cfg.venue.quoteMint
+  };
+  const orcaTargets = [];
+  if (pool.ok && pool.value.pairAddress) {
+    orcaTargets.push({
+      key: "fart-sol",
+      address: pool.value.pairAddress,
+      affects: ["market.fartUsd", "market.solUsd", "market.poolFeeTier", "market.poolFeePerDay"]
+    });
+  }
+  for (const ex of extras) {
+    if (ex.pool.ok && ex.pool.value.pairAddress) {
+      orcaTargets.push({
+        key: ex.coin.id,
+        address: ex.pool.value.pairAddress,
+        affects: [ex.coin.fields.baseUsd, ex.coin.fields.quoteUsd]
+      });
+    }
+  }
+  const orcaResults = {};
+  await Promise.all(orcaTargets.map(async (t) => {
+    const label = t.key === "fart-sol" ? "orca.pool" : "orca.pool." + t.key;
+    orcaResults[t.key] = await run(
+      label,
+      () => orca.fetchPoolFee(http, t.address, cfg.services.orca),
+      errors, nowIso, t.affects
+    );
+  }));
 
   if (meta.ok) {
     try {
@@ -268,12 +343,15 @@ async function collect(cfg, deps = {}) {
     }
     if (ex.pool.ok) {
       const p = ex.pool.value;
-      addRange(f.baseUsd, p.baseUsd, limits.minPrice, 1e6, {
-        source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
-      });
-      addRange(f.quoteUsd, p.quoteUsd, limits.minPrice, 1e6, {
-        source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
-      });
+      const mark = poolMark(coin.id, ex.venue, p, orcaResults[coin.id], f.baseUsd, f.quoteUsd);
+      if (mark) {
+        addRange(f.baseUsd, mark.baseUsd, limits.minPrice, 1e6, {
+          source: mark.baseSource, sourceUrl: mark.baseSourceUrl, maxAgeMs: fresh.poolMs, note: mark.note
+        });
+        addRange(f.quoteUsd, mark.quoteUsd, limits.minPrice, 1e6, {
+          source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
+        });
+      }
       if (p.venueFallback) {
         warnings.push({
           code: "venue-fallback",
@@ -349,12 +427,15 @@ async function collect(cfg, deps = {}) {
         source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
       });
     }
-    addRange("market.fartUsd", p.baseUsd, limits.minPrice, 1e6, {
-      source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
-    });
-    addRange("market.solUsd", p.quoteUsd, limits.minPrice, 1e6, {
-      source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
-    });
+    const mark = poolMark("fart-sol", legacyVenue, p, orcaResults["fart-sol"], "market.fartUsd", "market.solUsd");
+    if (mark) {
+      addRange("market.fartUsd", mark.baseUsd, limits.minPrice, 1e6, {
+        source: mark.baseSource, sourceUrl: mark.baseSourceUrl, maxAgeMs: fresh.poolMs, note: mark.note
+      });
+      addRange("market.solUsd", mark.quoteUsd, limits.minPrice, 1e6, {
+        source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
+      });
+    }
     if (p.tvlUsd !== null) {
       addRange("market.poolTvlUsd", p.tvlUsd, 0, 1e12, {
         source: ds.SOURCE, sourceUrl: p.sourceUrl, maxAgeMs: fresh.poolMs
@@ -387,12 +468,8 @@ async function collect(cfg, deps = {}) {
 
   if (pool.ok && pool.value.pairAddress) {
     const p = pool.value;
-    const feeR = await run(
-      "orca.pool",
-      () => orca.fetchPoolFee(http, p.pairAddress, cfg.services.orca),
-      errors, nowIso
-    );
-    if (feeR.ok) {
+    const feeR = orcaResults["fart-sol"];
+    if (feeR && feeR.ok) {
       addRange("market.poolFeeTier", feeR.value.feeRate, 0, limits.maxFeeTier, {
         source: orca.SOURCE, sourceUrl: feeR.value.sourceUrl, maxAgeMs: fresh.poolMs
       });

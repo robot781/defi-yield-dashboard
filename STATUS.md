@@ -1,30 +1,15 @@
 # STATUS
 
-Branch: `robot781/pnl-breakdown` (off origin/master, committed locally, NOT pushed). 2026-12-15.
+Branch: `robot781/useless-mark` (off origin/master 12cb3b0). Committed locally, NOT pushed/merged (Jakub approves). 2026-12-16.
 
-## PnL breakdown panel ("How this is calculated")
-- Collapsed-by-default `<details>` per coin card and one in the hero PnL tile, placed near the PnL numbers. Closed unless opened.
-- Every line is built in `js/portfolio.js` from the same `YDPaper.snapshot` the card renders: LP pool value change (with IL and price move sublines), short price leg, closed price legs, LP fees, funding, re-centre cost, not-tracked trading fees (open/close) and gas, then Realised / Unrealised / Net / Equity checks. Each group prints its formula and subtotal.
-- Cards round to whole dollars; ledger is to the cent. Any cent rounding residual is shown as a "Rounding to cents" line so subtotals add up exactly as printed.
-- Realised explains the per-coin difference: it is collected fees + closed price legs + funding - re-centre cost; open legs and uncollected LP fees sit in Unrealised. No engine changes, no new fields.
-
-## Files touched
-- `js/portfolio.js`: `breakdownLedger`, `breakdownHtml`, `portfolioBreakdownLedger`, `portfolioBreakdownHtml`, `statsFromPortfolio`; hooked into `coinCardHtml` and `totalsHtml`.
-- `css/terminal.css`: `.yd-calc*` styles, compact table-like ledger, monospace right-aligned values, phone-safe grid.
-- `tests/pnl-breakdown.test.js`: reconciles all ledger groups to displayed realised/unrealised/net/equity for `data/paper-position.json` per coin and portfolio total, checks closed-by-default HTML, not-tracked rows, and rounding line.
-
-## Verification
-- `node tests/pnl-breakdown.test.js` (6), `tests/paper.test.js` (18), `tests/portfolio.test.js` (8), `tests/portfolio-render.test.js` (1), `tests/layout.test.js` (27), `tests/render.test.js` (16), `tests/pages.test.js` (19) all passed.
-- Open-panel CDP audit: no horizontal overflow or clipped text at 1440 and 390 (all 4 details open).
-- Screenshots (gitignored `shots/` in this worktree):
-  - `shots/pnl-breakdown-desktop-1440.png` (all 3 coin cards open)
-  - `shots/pnl-breakdown-phone-390.png` (FART card open, 390px)
-  - `shots/pnl-breakdown-hero-desktop-1440.png`, `shots/pnl-breakdown-hero-phone-390.png`
-  - capture script: `shots/capture-pnl.cjs`
-
-## Reconciliation result
-- No mismatched numbers in committed fixture. All per-coin and portfolio lines reconcile exactly to cents; rounding residuals (when present) are explicit.
+## USELESS mark bug
+- Cause: `services/market-data` used DexScreener's pair quote for Orca pool `HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb` (tokenA SOL 9dp, tokenB USELESS 6dp, 0.65% fee). DexScreener said 0.09305 USD / 0.001666 SOL per USELESS; on-chain sqrtPrice (tick -3955, slot 482084110) and Orca API both give 673.3628 USELESS per SOL = 0.00148508 SOL per USELESS, 12.2% lower and matching HL (0.001481).
+- Fix: `services/market-data/src/collect.js` + `src/sources/orca.js` now take the base/quote pool mark from the Orca pool's own on-chain `price` (oriented by mints, fail closed on mismatch/missing) and keep DexScreener only for quote-token USD/TVL/volume. Warns `pool-price-divergence` when DexScreener pair ratio is >5% off. Orca failure carries previous mark as stale.
+- Tests: `services/market-data/test/snapshot.test.js` (17 checks) includes stale-DexScreener regression + Orca-failure stale test; fixtures `orca-pools.json` carry 3 pools, `dexscreener-useless.json` carries the stale quote. `test/eval-live.js` now cross-checks each pool mark against HL (5% threshold).
+- Live verification: ratio 0.00148508 vs HL 0.00147831 (0.46% basis), 0 errors, 1 divergence warning. Paper-engine suites pass (feed 8, engine 22, state 11, cli 5, migration 6; replay skipped, no POOL data sibling).
+- USELESS PnL at 04:59 tick: equity/net unchanged ($4815.46 / -$184.54) because ratio above rangeHigh 0.001458 means LP is 100% SOL; IL improves -504.65 -> -177.74 (current IL -475.30 -> -148.39). Status still above range, no recentre side change.
+- Left: Jakub review/merge. Optional decision: strategy pool is HsQG (0.65% fee, low volume) while CCifu is the active USELESS/SOL pool (~5x volume, 0.16% fee); not changed here.
 ## Gotchas
-- Do not hand-edit live files (`data/paper-position.json`, `js/paper-state.js`, `js/live-data.js`); engine commits them.
-- `shots/` is gitignored; screenshots stay local. Project rule: do not push anywhere; Jakub approves merge first.
-- Headless Chrome needs CDP `Emulation.setDeviceMetricsOverride` for true 390px width.
+- Do not hand-edit live files (`data/paper-position.json`, `js/live-data.js`, `js/paper-state.js`); engine commits them.
+- `js/live-data.js` on master still has the stale USELESS mark until this merges and the next Actions tick runs.
+- worktree guard active; shared checkout untouched.

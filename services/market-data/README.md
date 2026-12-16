@@ -11,8 +11,19 @@ file. There is no backend, no key and no wallet.
 | Hyperliquid info | `POST https://api.hyperliquid.xyz/info` with `metaAndAssetCtxs` | FART and SOL marks, hourly funding, per-asset max leverage | 10 s | none |
 | Hyperliquid info | `POST .../info` with `fundingHistory` | 7-day mean funding | hourly | none |
 | Hyperliquid info | `POST .../info` with `candleSnapshot`, 1h, 30d | FART vol, SOL vol, ratio vol | daily | none |
-| DexScreener | `GET https://api.dexscreener.com/latest/dex/tokens/{mint}` | pool identity, prices, TVL, 24h volume, 24h change | 1 min | none |
-| Orca pools | `GET https://api.orca.so/v2/solana/pools/{address}` (fallbacks in `src/sources/orca.js`) | fee tier | 1 min | none |
+| DexScreener | `GET https://api.dexscreener.com/latest/dex/tokens/{mint}` | pool identity, quote-token USD, TVL, 24h volume, 24h change | 1 min | none |
+| Orca pools | `GET https://api.orca.so/v2/solana/pools/{address}` (fallbacks in `src/sources/orca.js`) | fee tier, 24h fee yield, on-chain pool price (base/quote ratio) | 1 min | none |
+
+The base/quote pool mark comes from the Orca pool object's on-chain `price`
+(`tokenB` per `tokenA`, inverted when the token order is quote/base), not from
+DexScreener's pair quote. DexScreener's quote for a thin Orca pool can lag the
+pool's sqrtPrice: USELESS/SOL `HsQG...` quoted 0.09305 (ratio 0.001666) on
+2026-12-16 while the on-chain pool and Orca API both said 0.08295 (ratio
+0.001485). DexScreener still supplies the quote-token USD price (SOL/USDC) and
+the pool's TVL/volume. A pair ratio more than 5% away from the Orca ratio
+records a `pool-price-divergence` warning; if the Orca pool price is missing or
+its mints do not match the configured pair, the mark fails closed and the
+previous value is carried forward as stale.
 
 The FARTCOIN mint is in `config.json`. If the token lookup fails or does not
 surface the preferred venue, the adapter searches DexScreener by the base symbol

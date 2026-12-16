@@ -129,6 +129,34 @@ async function ok(name, fn) {
     assert.strictEqual(orca.readYieldOverTvl({ data: { stats: { "24h": { yieldOverTvl: "9" } } } }), null);
   });
 
+  await ok("Orca pool price orients to quote per base for both token orders", () => {
+    const pools = readJson("orca-pools.json");
+    const solMint = "So11111111111111111111111111111111111111112";
+    const fartMint = "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump";
+    const trumpMint = "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN";
+    const usdcMint = "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v";
+    // SOL is tokenA, FART is tokenB: price is FART per SOL, ratio inverts.
+    const fart = orca.readPoolPrice(pools, {
+      address: "FartSolOrca11111111111111111111111111111111",
+      baseMint: fartMint, quoteMint: solMint
+    });
+    near(fart.ratio, 0.0021, 1e-12);
+    // TRUMP is tokenA, USDC is tokenB: price is already USDC per TRUMP.
+    const trump = orca.readPoolPrice(pools, {
+      address: "5WrgXzWiz93g4L5XBmr3ggMybW5gfL7drNAKoQMgpDHc",
+      baseMint: trumpMint, quoteMint: usdcMint
+    });
+    near(trump.ratio, 0.8185, 1e-12);
+    // A pool whose tokens are not the configured pair fails closed.
+    assert.throws(() => orca.readPoolPrice(pools, {
+      address: "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+      baseMint: trumpMint, quoteMint: usdcMint
+    }), /do not match/);
+    assert.strictEqual(orca.readPoolPrice(pools, {
+      address: "NoSuchPool", baseMint: fartMint, quoteMint: solMint
+    }), null);
+  });
+
   await ok("pool fee per day is volume x fee tier / TVL", () => {
     near(derive.poolFeePerDay(52000, 0.01, 61000), 52000 * 0.01 / 61000, 1e-12);
   });
@@ -157,8 +185,15 @@ async function ok(name, fn) {
     near(f["market.hlTrumpUsd"].value, 0.81506, 1e-12);
     near(f["market.trumpFundingAprCurrent"].value, -0.0000829524 * 8760, 1e-9);
     near(f["market.trumpFundingApr7d"].value, -0.00001 * 8760, 1e-9);
-    near(f["market.uselessUsd"].value, 0.07959, 1e-12);
-    near(f["market.uselessSolUsd"].value, 0.07959 / 0.0013914, 1e-6);
+    // Regression: the DexScreener fixture reports the stale USELESS pair quote
+    // 0.09305 / 0.001666 (the 2026-12-16 bug). The Orca on-chain pool price is
+    // 673.3628 USELESS per SOL, so the mark must come out near 0.001485.
+    near(f["market.uselessUsd"].value, 0.0829453882030863, 1e-12);
+    near(f["market.uselessSolUsd"].value, 0.09305 / 0.001666, 1e-9);
+    near(f["market.uselessUsd"].value / f["market.uselessSolUsd"].value, 1 / 673.36282518352655543, 1e-12);
+    assert.ok(f["market.uselessUsd"].value / f["market.uselessSolUsd"].value < 0.0015, "stale ratio must not leak");
+    assert.ok(snapshot.warnings.some((w) => w.code === "pool-price-divergence" && /useless-sol/.test(w.message)));
+    assert.ok(!snapshot.warnings.some((w) => w.code === "pool-price-divergence" && /fart-sol|trump-usdc/.test(w.message)));
     near(f["market.hlUselessUsd"].value, 0.078529, 1e-12);
     near(f["market.uselessFundingApr7d"].value, 0.0000125 * 8760, 1e-9);
     assert.strictEqual(f["market.asOf"].value, NOW_ISO);
@@ -170,6 +205,24 @@ async function ok(name, fn) {
     }
     assert.strictEqual(snapshot.errors.length, 0, JSON.stringify(snapshot.errors));
     assert.strictEqual(validateSnapshot(snapshot).ok, true, validateSnapshot(snapshot).errors.join("\n"));
+  });
+
+  await ok("an Orca pool-price failure carries the previous mark forward as stale", async () => {
+    const failing = async (url, req) => {
+      if (url.indexOf("api.orca.so") >= 0 && url.indexOf("HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb") >= 0) {
+        throw new Error("orca down");
+      }
+      return http(url, req);
+    };
+    const prev = JSON.parse(JSON.stringify(snapshot));
+    prev.fields["market.uselessUsd"].status = "live";
+    prev.fields["market.uselessUsd"].note = null;
+    const snap = await collect(cfg, { http: failing, previous: prev, now: () => NOW });
+    const field = snap.fields["market.uselessUsd"];
+    assert.strictEqual(field.status, "stale");
+    near(field.value, 0.0829453882030863, 1e-12);
+    assert.ok(snap.errors.some((e) => e.source === "orca.pool.useless-sol" && /orca down/.test(e.message)));
+    assert.strictEqual(validateSnapshot(snap).ok, true, validateSnapshot(snap).errors.join("\n"));
   });
 
   await ok("a failed source carries the previous value forward as stale", async () => {

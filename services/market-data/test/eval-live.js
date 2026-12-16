@@ -118,6 +118,26 @@ async function main() {
     }
   }
 
+  // Cross-check each pool mark against the Hyperliquid mark for the same base
+  // token. A stale DexScreener pair quote (USELESS/SOL at 0.09305 vs HL
+  // 0.08306 on 2026-12-16, 12% apart) fails here instead of waiting for a
+  // human to spot it in the PnL.
+  const MARK_CROSS = [
+    ["FARTCOIN", "market.fartUsd", "market.hlFartUsd"],
+    ["TRUMP", "market.trumpUsd", "market.hlTrumpUsd"],
+    ["USELESS", "market.uselessUsd", "market.hlUselessUsd"]
+  ];
+  MARK_CROSS.forEach(([label, poolPath, hlPath]) => {
+    const pool = snapshot.fields[poolPath];
+    const hl = snapshot.fields[hlPath];
+    if (!pool || !hl || !(pool.value > 0) || !(hl.value > 0)) return;
+    const dev = Math.abs(pool.value - hl.value) / hl.value;
+    const line = "mark cross-check " + label + ": pool " + pool.value + " vs HL " + hl.value +
+      " (" + (dev * 100).toFixed(2) + "% apart)";
+    if (dev > 0.05) problems.push(line + " - more than 5% apart, check the pool price source");
+    else pass([line]);
+  });
+
   if (problems.length) {
     fail(problems);
     console.error("\ncollected in " + elapsed + " ms. " + lines.length + " field lines.");

@@ -64,7 +64,7 @@ const AFFECTS = {
     "market.poolFeeTier",
     "market.poolFeePerDay"
   ],
-  "orca.pool": ["market.poolFeeTier", "market.poolFeePerDay"]
+  "orca.pool": ["market.fartUsd", "market.solUsd", "market.poolFeeTier", "market.poolFeePerDay"]
 };
 
 module.exports = { LIVE_PATHS, AFFECTS };

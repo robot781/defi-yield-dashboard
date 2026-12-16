@@ -2,11 +2,57 @@
   "data": [
     {
       "address": "FartSolOrca11111111111111111111111111111111",
-      "tokenA": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
-      "tokenB": "So11111111111111111111111111111111111111112",
+      "tokenA": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "decimals": 9
+      },
+      "tokenB": {
+        "address": "9BB6NFEcjBCtnNLFko2FqVQBq8HHM13kCyYcdQbgpump",
+        "symbol": "FARTCOIN",
+        "decimals": 6
+      },
+      "price": "476.19047619047619047619",
       "feeRate": 0.01,
       "tvlUsdc": 61000,
-      "volumeUsdc24h": 52000
+      "volumeUsdc24h": 52000,
+      "stats": { "24h": { "yieldOverTvl": "0.000253" } }
+    },
+    {
+      "address": "5WrgXzWiz93g4L5XBmr3ggMybW5gfL7drNAKoQMgpDHc",
+      "tokenA": {
+        "address": "6p6xgHyF7AeE6TZkSmFsko444wqoP15icUSqi2jfGiPN",
+        "symbol": "TRUMP",
+        "decimals": 6
+      },
+      "tokenB": {
+        "address": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "symbol": "USDC",
+        "decimals": 6
+      },
+      "price": "0.8185",
+      "feeRate": 1600,
+      "tvlUsdc": 606250,
+      "volumeUsdc24h": 109959,
+      "stats": { "24h": { "yieldOverTvl": "0.00145" } }
+    },
+    {
+      "address": "HsQGWEh3ib6w59rBh5n1jXmi8VXFBqKEjxozL6PGfcgb",
+      "tokenA": {
+        "address": "So11111111111111111111111111111111111111112",
+        "symbol": "SOL",
+        "decimals": 9
+      },
+      "tokenB": {
+        "address": "Dz9mQ9NzkBcCsuGPFJ3r1bS4wgqKMHBPiVuniW8Mbonk",
+        "symbol": "USELESS",
+        "decimals": 6
+      },
+      "price": "673.36282518352655543",
+      "feeRate": 6500,
+      "tvlUsdc": 397617.25424712663103458,
+      "volumeUsdc24h": 169157.172538932,
+      "stats": { "24h": { "yieldOverTvl": "0.00276138604411794" } }
     }
   ]
 }
