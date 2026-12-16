@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-16T12:19:39.485Z",
+  "updatedAt": "2026-12-16T12:29:45.418Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797423579485,
-    "at": "2026-12-16T12:19:39.485Z",
+    "ts": 1797424185418,
+    "at": "2026-12-16T12:29:45.418Z",
     "ratio": 0.001453525351768822,
     "fartUsd": 0.08036666487896311,
     "solUsd": 55.29085872576177,
-    "hlFartUsd": 0.079808,
+    "hlFartUsd": 0.080265,
     "poolFartUsd": 0.08036666487896311,
     "poolSolUsd": 55.29085872576177,
     "inRange": true,
@@ -85,10 +85,10 @@
     "feeGrowthFart": "38898063291434589898",
     "feeGrowthSol": "17205895271859777215",
     "poolLiquidity": 11764633809054,
-    "poolFeePerDay": 0.00229694208586634,
-    "poolTvlUsd": 384823.19569814985,
+    "poolFeePerDay": 0.00224199200564388,
+    "poolTvlUsd": 387948.4093672949,
     "status": "live",
-    "feeSource": "out-of-range"
+    "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
@@ -101,19 +101,19 @@
     },
     {
       "date": "2026-12-16",
-      "equityUsd": 4919.607491874112
+      "equityUsd": 4900.885903592092
     }
   ],
   "stats": {
-    "ticks": 277,
-    "inRangeTicks": 89,
+    "ticks": 278,
+    "inRangeTicks": 90,
     "aboveTicks": 149,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 277
+    "tickCount": 278
   },
   "funding": {
     "legs": [
@@ -138,9 +138,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.079808,
-      "oraclePx": 0.079755,
-      "at": "2026-12-16T12:19:38.636Z",
+      "markPx": 0.080265,
+      "oraclePx": 0.08024,
+      "at": "2026-12-16T12:29:44.650Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-16T12:09:41.015Z",
