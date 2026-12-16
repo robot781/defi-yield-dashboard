@@ -1,6 +1,6 @@
 window.YDPaperState = {
   "schemaVersion": 1,
-  "asOf": "2026-12-16 10:29 UTC",
+  "asOf": "2026-12-16 10:39 UTC",
   "openedAt": "2026-12-14 12:06 UTC",
   "label": "PAPER",
   "priceSource": "LIVE",
@@ -50,15 +50,15 @@ window.YDPaperState = {
     "liveFunding": true
   },
   "marks": {
-    "fartUsd": 0.060172394822190396,
-    "solUsd": 55.2670349907919,
-    "ratio": 0.0010887574271392663,
-    "poolFartUsd": 0.060172394822190396,
-    "poolSolUsd": 55.2670349907919,
-    "hlFartUsd": 0.0601,
-    "hlSolUsd": 55.245,
+    "fartUsd": 0.06000506796125634,
+    "solUsd": 55.10579576816927,
+    "ratio": 0.0010889066589964214,
+    "poolFartUsd": 0.06000506796125634,
+    "poolSolUsd": 55.10579576816927,
+    "hlFartUsd": 0.06027,
+    "hlSolUsd": 55.171,
     "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-    "asOf": "2026-12-16 10:29 UTC",
+    "asOf": "2026-12-16 10:39 UTC",
     "status": "live"
   },
   "accruals": {
@@ -68,9 +68,9 @@ window.YDPaperState = {
     "recentres": 1,
     "realisedPnlUsd": 2.08,
     "injectedUsd": 0,
-    "ilUsd": -198.68,
-    "currentIlUsd": -181.83,
-    "hedgePnlUsd": -132.66
+    "ilUsd": -198.53,
+    "currentIlUsd": -181.67,
+    "hedgePnlUsd": -142.44
   },
   "funding": {
     "coin": "FARTCOIN",
@@ -79,9 +79,9 @@ window.YDPaperState = {
     "hours": 46,
     "totalUsd": 0.67,
     "appliedThrough": "2026-12-16 10:00 UTC",
-    "currentHourlyRate": 0.0000606843,
-    "predictedHourlyRate": 0.000061243,
-    "liveAt": "2026-12-16T10:29:39.861Z",
+    "currentHourlyRate": 0.0000530918,
+    "predictedHourlyRate": 0.0000533802,
+    "liveAt": "2026-12-16T10:39:38.836Z",
     "source": "Hyperliquid fundingHistory",
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null
@@ -97,7 +97,7 @@ window.YDPaperState = {
     },
     {
       "date": "2026-12-16",
-      "equityUsd": 4777.35
+      "equityUsd": 4758.22
     }
   ],
   "recentres": [
@@ -120,8 +120,8 @@ window.YDPaperState = {
     "eventsFile": "data/paper-events.jsonl",
     "tickMinutes": 10,
     "openedAt": "2026-12-14T12:06:21.734Z",
-    "lastTickAt": "2026-12-16T10:29:40.566Z",
-    "tickCount": 266,
+    "lastTickAt": "2026-12-16T10:39:39.838Z",
+    "tickCount": 267,
     "gaps": 1,
     "below": {
       "hours": 0,
@@ -139,7 +139,7 @@ window.YDPaperState = {
   },
   "portfolio": {
     "schema": "yd.paper-portfolio/1",
-    "asOf": "2026-12-16 10:29 UTC",
+    "asOf": "2026-12-16 10:39 UTC",
     "label": "PAPER",
     "priceSource": "LIVE",
     "capitalUsd": 15000,
@@ -162,7 +162,7 @@ window.YDPaperState = {
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-16 10:29 UTC",
+          "asOf": "2026-12-16 10:39 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -212,15 +212,15 @@ window.YDPaperState = {
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.060172394822190396,
-            "solUsd": 55.2670349907919,
-            "ratio": 0.0010887574271392663,
-            "poolFartUsd": 0.060172394822190396,
-            "poolSolUsd": 55.2670349907919,
-            "hlFartUsd": 0.0601,
-            "hlSolUsd": 55.245,
+            "fartUsd": 0.06000506796125634,
+            "solUsd": 55.10579576816927,
+            "ratio": 0.0010889066589964214,
+            "poolFartUsd": 0.06000506796125634,
+            "poolSolUsd": 55.10579576816927,
+            "hlFartUsd": 0.06027,
+            "hlSolUsd": 55.171,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-16 10:29 UTC",
+            "asOf": "2026-12-16 10:39 UTC",
             "status": "live"
           },
           "accruals": {
@@ -230,9 +230,9 @@ window.YDPaperState = {
             "recentres": 1,
             "realisedPnlUsd": 2.08,
             "injectedUsd": 0,
-            "ilUsd": -198.68,
-            "currentIlUsd": -181.83,
-            "hedgePnlUsd": -132.66
+            "ilUsd": -198.53,
+            "currentIlUsd": -181.67,
+            "hedgePnlUsd": -142.44
           },
           "funding": {
             "coin": "FARTCOIN",
@@ -241,9 +241,9 @@ window.YDPaperState = {
             "hours": 46,
             "totalUsd": 0.67,
             "appliedThrough": "2026-12-16 10:00 UTC",
-            "currentHourlyRate": 0.0000606843,
-            "predictedHourlyRate": 0.000061243,
-            "liveAt": "2026-12-16T10:29:39.861Z",
+            "currentHourlyRate": 0.0000530918,
+            "predictedHourlyRate": 0.0000533802,
+            "liveAt": "2026-12-16T10:39:38.836Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -259,7 +259,7 @@ window.YDPaperState = {
             },
             {
               "date": "2026-12-16",
-              "equityUsd": 4777.35
+              "equityUsd": 4758.22
             }
           ],
           "recentres": [
@@ -282,8 +282,8 @@ window.YDPaperState = {
             "eventsFile": "data/paper-events.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:21.734Z",
-            "lastTickAt": "2026-12-16T10:29:40.566Z",
-            "tickCount": 266,
+            "lastTickAt": "2026-12-16T10:39:39.838Z",
+            "tickCount": 267,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -317,7 +317,7 @@ window.YDPaperState = {
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-16 10:29 UTC",
+          "asOf": "2026-12-16 10:39 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -367,15 +367,15 @@ window.YDPaperState = {
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.8253147909474883,
+            "fartUsd": 0.8266362854546111,
             "solUsd": 1,
-            "ratio": 0.8253147909474883,
-            "poolFartUsd": 0.8253147909474883,
+            "ratio": 0.8266362854546111,
+            "poolFartUsd": 0.8266362854546111,
             "poolSolUsd": 1,
-            "hlFartUsd": 0.82601,
+            "hlFartUsd": 0.8252,
             "hlSolUsd": 1,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-16 10:29 UTC",
+            "asOf": "2026-12-16 10:39 UTC",
             "status": "live"
           },
           "accruals": {
@@ -385,9 +385,9 @@ window.YDPaperState = {
             "recentres": 2,
             "realisedPnlUsd": 17.82,
             "injectedUsd": 0,
-            "ilUsd": -288.46,
-            "currentIlUsd": -222.89,
-            "hedgePnlUsd": -32.41
+            "ilUsd": -292.71,
+            "currentIlUsd": -227.15,
+            "hedgePnlUsd": -29.11
           },
           "funding": {
             "coin": "TRUMP",
@@ -396,9 +396,9 @@ window.YDPaperState = {
             "hours": 46,
             "totalUsd": -7.58,
             "appliedThrough": "2026-12-16 10:00 UTC",
-            "currentHourlyRate": -0.0000418267,
-            "predictedHourlyRate": -0.000041386,
-            "liveAt": "2026-12-16T10:29:39.861Z",
+            "currentHourlyRate": -0.0000411402,
+            "predictedHourlyRate": -0.0000411073,
+            "liveAt": "2026-12-16T10:39:38.836Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -414,7 +414,7 @@ window.YDPaperState = {
             },
             {
               "date": "2026-12-16",
-              "equityUsd": 4766.63
+              "equityUsd": 4769.94
             }
           ],
           "recentres": [
@@ -448,8 +448,8 @@ window.YDPaperState = {
             "eventsFile": "data/paper-events-trump-usdc.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:22.529Z",
-            "lastTickAt": "2026-12-16T10:29:40.787Z",
-            "tickCount": 266,
+            "lastTickAt": "2026-12-16T10:39:40.066Z",
+            "tickCount": 267,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -483,7 +483,7 @@ window.YDPaperState = {
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-16 10:29 UTC",
+          "asOf": "2026-12-16 10:39 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -538,10 +538,10 @@ window.YDPaperState = {
             "ratio": 0.0014711960710762455,
             "poolFartUsd": 0.08116943840420665,
             "poolSolUsd": 55.17241379310345,
-            "hlFartUsd": 0.081359,
+            "hlFartUsd": 0.081375,
             "hlSolUsd": 55.17241379310345,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-16 10:29 UTC",
+            "asOf": "2026-12-16 10:39 UTC",
             "status": "live"
           },
           "accruals": {
@@ -553,7 +553,7 @@ window.YDPaperState = {
             "injectedUsd": 0,
             "ilUsd": -151.14,
             "currentIlUsd": -121.8,
-            "hedgePnlUsd": -14.54
+            "hedgePnlUsd": -15.2
           },
           "funding": {
             "coin": "USELESS",
@@ -564,7 +564,7 @@ window.YDPaperState = {
             "appliedThrough": "2026-12-16 10:00 UTC",
             "currentHourlyRate": 0.0000125,
             "predictedHourlyRate": 0.0000125,
-            "liveAt": "2026-12-16T10:29:39.861Z",
+            "liveAt": "2026-12-16T10:39:38.836Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -580,7 +580,7 @@ window.YDPaperState = {
             },
             {
               "date": "2026-12-16",
-              "equityUsd": 4849.39
+              "equityUsd": 4848.73
             }
           ],
           "recentres": [
@@ -603,8 +603,8 @@ window.YDPaperState = {
             "eventsFile": "data/paper-events-useless-sol.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:23.073Z",
-            "lastTickAt": "2026-12-16T10:29:40.998Z",
-            "tickCount": 266,
+            "lastTickAt": "2026-12-16T10:39:40.261Z",
+            "tickCount": 267,
             "gaps": 1,
             "below": {
               "hours": 0,
