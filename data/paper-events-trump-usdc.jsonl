@@ -9,3 +9,4 @@
 {"at":"2026-12-15T13:09:38.277Z","type":"risk_params_updated","coin":"trump-usdc","mmBefore":0.16666666666666666,"mmAfter":0.05,"maxLeverageBefore":null,"maxLeverageAfter":10,"note":"Per-coin maintenance margin from Hyperliquid max leverage applies immediately; the open position size is unchanged."}
 {"at":"2026-12-16T02:39:39.752Z","type":"above_start","ratio":0.7905}
 {"at":"2026-12-16T03:09:38.789Z","type":"in_range","ratio":0.7849}
+{"at":"2026-12-16T03:19:43.833Z","type":"above_start","ratio":0.7922}
