@@ -61,7 +61,6 @@ function defaultParams(overrides) {
     swapCost: 0.003,
     taker: 0.00045,
     compound: false,
-    fundingApr: 0,
     tickMinutes: 60,
     // POOL/backtest_strategy.py models an isolated margin bucket and keeps the
     // reserve idle, unlike the live cross-margin book. Opt out for parity.
@@ -93,7 +92,7 @@ function runReplay(opts) {
   const feeApr = opts.feeApr === undefined ? 0 : opts.feeApr;
   for (let i = 1; i < slice.length; i++) {
     const sample = sampleAt(fart, sol, slice[i]);
-    E.tick(state, sample, { mode: "backtest", feeApr, fundingApr: params.fundingApr, tickMinutes: 60, force: true });
+    E.tick(state, sample, { mode: "backtest", feeApr, tickMinutes: 60, force: true });
   }
   const last = sampleAt(fart, sol, slice[slice.length - 1]);
   const metrics = E.metrics(state, last);

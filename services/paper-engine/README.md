@@ -143,6 +143,43 @@ falls back to the pool's 24h fee yield times our verified share of active
 liquidity. If neither is available, it accrues nothing and records the reason.
 Fees are never invented across a gap or across an interval that left the range.
 
+## Real Hyperliquid funding
+
+Each short leg accrues the hourly funding Hyperliquid actually settled, from
+the public info API (`POST https://api.hyperliquid.xyz/info`, no key):
+
+```
+funding_received_usd = short_qty (base units) x HL mark at that hour x hourly rate
+```
+
+Hyperliquid's rate is positive when longs pay shorts, so a **short receives a
+positive rate and pays a negative one**. `test/funding.test.js` pins both
+signs with exact numbers. The rate comes from `fundingHistory`; the mark at
+each settled hour is the open of that hour's 1h `candleSnapshot` candle. The
+live rate shown in state metadata is the current `metaAndAssetCtxs` funding
+and `predictedFundings` HlPerp rate, but only settled hourly history is
+accrued. Funding is added to `accruals.fundingReceivedUsd` and
+`position.marginUsd` (same accounting as a real HL account balance), so
+equity and the PnL breakdown stay reconciled.
+
+- Backfill: on the first tick after this ships, each coin state replays every
+  hourly settlement from `state.openedAt` (and assigns each hour to the short
+  leg open at that hour across re-centres). A stored `appliedThroughTs` cursor
+  plus the fetched-history cache (`data/hyperliquid-funding-cache.json`,
+  gitignored) mean a restart fetches only hours not yet applied. The cache is
+  local; on a fresh GitHub runner the state cursor still bounds the fetch to
+  the hours since the last tick.
+- Rate limits: requests are sequential, paced (`pacingMs`), retried with
+  backoff on 429/5xx, and `fundingHistory` is paginated at HL's 500-row limit.
+- No HL perp for a coin: `metaAndAssetCtxs` has no market for it, so funding
+  stays 0, `state.funding.available = false`, reason `"no HL perp"`, and the
+  PnL breakdown/card show "no HL perp" instead of a fake number.
+- Failure: a fetch or parse error leaves the cursor where it was and records
+  `funding.lastError`; nothing is invented and the next tick retries.
+- The legacy `config.params.fundingApr` override is removed. The strategy
+  page's forward projection still takes a funding APR input for what-if math;
+  it is separate from the realised ledger.
+
 ## Replay parity
 
 `test/replay.test.js` runs the engine on slices of POOL's hourly FART and SOL
@@ -179,8 +216,10 @@ node services/paper-engine/test/state.test.js    # engine -> dashboard identity
 node services/paper-engine/test/feed.test.js     # Orca parse, fee math, freshness
 node services/paper-engine/test/cli.test.js      # one-command multi-coin entry, offline
 node services/paper-engine/test/migration.test.js # old FART state migration and resize, offline
+node services/paper-engine/test/funding.test.js  # HL funding signs, legs, cache, pagination, mock-server CLI
 node services/paper-engine/test/replay.test.js   # parity with the Python backtest
 node services/paper-engine/test/eval-live.js     # live lane, network required
+node services/paper-engine/test/eval-funding.js  # live funding lane: perp exists, rates sane, total vs mean x notional x hours
 ```
 
 The gate suites are offline. The replay suite needs `POOL_DATA_DIR` (or a

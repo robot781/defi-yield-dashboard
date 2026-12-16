@@ -732,7 +732,7 @@
           '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
           '<div class="kv"><span>IL estimate</span><b class="red">' + usd(s.ilUsd, { sign: true, decimals: 2 }) + "</b></div>" +
           '<div class="kv"><span>Hedge total</span><b class="' + (s.hedgePnlUsd >= 0 ? "green" : "red") + '">' + usd(s.hedgePnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
-          '<div class="kv"><span>Funding</span><b class="green">' + usd(s.fundingReceivedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Funding</span><b class="green">' + (s.fundingMeta && s.fundingMeta.available !== true ? esc(s.fundingMeta.reason || "funding unavailable") : usd(s.fundingReceivedUsd, { sign: true, decimals: 2 })) + "</b></div>" +
           '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true, decimals: 2 }) + " / " + s.recentres + " events</b></div>" +
           (engine ? '<div class="kv"><span>Below range</span><b class="' + (engine.below && engine.below.side === "low" ? "red" : "green") + '">' + s.hoursBelowRange.toFixed(1) + "h / " + s.recentreTriggerHours + "h trigger</b></div>" : "") +
           (s.injectedUsd > 0 ? '<div class="kv"><span>External top-up</span><b class="warn">' + usd(s.injectedUsd, { decimals: 2 }) + "</b></div>" : "") +

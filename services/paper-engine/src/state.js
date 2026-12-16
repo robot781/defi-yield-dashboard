@@ -51,6 +51,10 @@ function round(n, digits) {
   return Math.round(n * f) / f;
 }
 
+function iso(ts) {
+  return new Date(ts).toISOString();
+}
+
 function displayTs(isoString) {
   if (!isoString) return null;
   return isoString.slice(0, 16).replace("T", " ") + " UTC";
@@ -212,6 +216,21 @@ function paperStateFromEngine(state, sample, opts) {
     currentIlUsd: round(snap.currentIlUsd, 2),
     hedgePnlUsd: round(snap.hedgePnlUsd, 2)
   };
+  const f = state.funding && typeof state.funding === "object" ? state.funding : null;
+  const funding = {
+    coin: f && f.coin ? f.coin : (opts.coin ? (opts.coin.hlCoin || opts.coin.symbol || null) : null),
+    available: f ? (f.available === undefined ? true : f.available) : true,
+    reason: f && f.reason ? f.reason : null,
+    hours: f && Number.isFinite(f.hours) ? f.hours : 0,
+    totalUsd: round(a.fundingReceivedUsd, 2),
+    appliedThrough: f && Number.isFinite(f.appliedThroughTs) ? displayTs(iso(f.appliedThroughTs)) : null,
+    currentHourlyRate: f && f.live && Number.isFinite(f.live.fundingHourly) ? f.live.fundingHourly : null,
+    predictedHourlyRate: f && f.live && Number.isFinite(f.live.predictedHourly) ? f.live.predictedHourly : null,
+    liveAt: f && f.live ? (f.live.at || null) : null,
+    source: f && f.source ? f.source : null,
+    markSource: f && f.markSource ? f.markSource : null,
+    lastError: f && f.lastError ? f.lastError : null
+  };
   const engine = {
     schema: state.schema,
     mode: "live",
@@ -246,6 +265,7 @@ function paperStateFromEngine(state, sample, opts) {
     config,
     marks,
     accruals,
+    funding,
     history: state.daily.map((d) => ({ date: d.date, equityUsd: round(d.equityUsd, 2) })),
     recentres,
     engine

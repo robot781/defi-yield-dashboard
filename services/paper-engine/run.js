@@ -23,6 +23,7 @@ const E = require("./src/engine");
 const S = require("./src/state");
 const F = require("./src/feed");
 const R = require("./src/replay");
+const FND = require("./src/funding");
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -252,6 +253,11 @@ async function main(argv) {
       }
     }
 
+    const fundingCtx = await FND.prepareFunding(cfg, { root: ROOT, now: Date.now(), dryRun: args.dryRun });
+    if (fundingCtx && fundingCtx.liveError) {
+      console.error("[paper-engine] funding live rate fetch failed: " + fundingCtx.liveError);
+    }
+
     const template = S.readJson(paperFile);
     const results = [];
     for (const coin of cfg.coins) {
@@ -306,6 +312,11 @@ async function main(argv) {
         tag = "OPENED";
       } else {
         state = existing;
+        // Funding is now accrued from real Hyperliquid history, never from a
+        // hard-coded annual rate; drop the legacy override from saved params.
+        if (state.params && Object.prototype.hasOwnProperty.call(state.params, "fundingApr")) {
+          delete state.params.fundingApr;
+        }
         migrated = scheduleResizeIfNeeded(state, effective, coin, sample.ts, events);
         riskUpdated = applyRiskParams(state, effective, coin, sample.ts, events);
         const res = E.tick(state, sample, {
@@ -319,12 +330,30 @@ async function main(argv) {
         skipReason = res.reason || null;
       }
 
+      let fundingNote = "";
+      let fundingError = null;
+      if (fundingCtx && !skipped) {
+        try {
+          const fres = await FND.accrueForCoin(state, coin, fundingCtx, { now: sample.ts, atTs: sample.ts });
+          if (fres.event) events.push(fres.event);
+          fundingNote = fres.note || "";
+          if (fres.error) fundingError = fres.error;
+        } catch (err) {
+          fundingNote = "funding error";
+          fundingError = "accrual failed: " + err.message;
+        }
+      } else if (fundingCtx && skipped) {
+        const f = state.funding || {};
+        fundingNote = f.available === false ? "funding " + (f.reason || "no HL perp") : "funding " + ((f.hours || 0) + "h total $" + (f.totalUsd || 0).toFixed(2));
+      }
+
       var engineError = null;
       if (refreshRes && !refreshRes.ok) engineError = "Market-data refresh failed: " + refreshRes.error;
       if (collected.orcaError) engineError = "Orca fee-growth read failed: " + collected.orcaError;
       if (!engineError && state.lastTick && state.lastTick.feeSource === "no-fee-source") {
         engineError = "No fee source this tick: Orca fee growth and pool liquidity are unavailable.";
       }
+      if (!engineError && fundingError) engineError = "Funding: " + fundingError;
       if (!skipped) state.status.lastError = engineError;
 
       const paperSample = skipped ? null : sample;
@@ -345,17 +374,21 @@ async function main(argv) {
         ? " | mm " + ((state.params.mm) * 100).toFixed(1) + "% (HL " + (effective.maxLeverage || "?") + "x max)"
         : "";
       if (skipped) {
-        printSummary(tag + " " + label + " (" + skipReason + ")", state, sample, riskNote || null);
+        printSummary(tag + " " + label + " (" + skipReason + ")", state, sample,
+          [riskNote, fundingNote].filter(Boolean).join(" | ") || null);
       } else {
         printSummary(tag + " " + label, state, sample,
           (collected.orcaError ? "fee source unavailable" : "fee source " + (state.lastTick.feeSource || "n/a")) +
           (migrated ? " | resize scheduled for next re-centre ($" + effective.capitalUsd + " capital)" : "") +
-          riskNote);
+          riskNote +
+          (fundingNote ? " | " + fundingNote : ""));
       }
       if (state.status.lastError) console.error("[paper-engine] " + label + " last error: " + state.status.lastError);
 
       results.push({ coin, state, paper, sample: skipped ? null : sample, skipped, migrated, riskUpdated, error: engineError });
     }
+
+    if (fundingCtx) await fundingCtx.save();
 
     if (!results.length) {
       console.error("[paper-engine] no coin produced a paper state; dashboard files left untouched");
@@ -371,6 +404,7 @@ async function main(argv) {
     let totalEquity = 0;
     let totalNet = 0;
     let totalCapital = 0;
+    let totalFunding = 0;
     results.forEach((r) => {
       const markSample = r.sample || r.state.lastTick;
       if (!markSample) return;
@@ -378,10 +412,12 @@ async function main(argv) {
       totalEquity += snap.equityUsd;
       totalNet += snap.netPnlUsd;
       totalCapital += r.state.params.capitalUsd;
+      totalFunding += snap.fundingReceivedUsd || 0;
     });
     if (results.length) {
       console.log("[paper-engine] PORTFOLIO | coins " + results.length + " | capital " + fmtUsd(totalCapital) +
-        " | equity " + fmtUsd(totalEquity) + " | net " + fmtUsd(totalNet));
+        " | equity " + fmtUsd(totalEquity) + " | net " + fmtUsd(totalNet) +
+        " | funding " + (totalFunding >= 0 ? "+" : "-") + "$" + Math.abs(totalFunding).toFixed(2));
     }
     return 0;
   } finally {

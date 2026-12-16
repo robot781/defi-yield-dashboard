@@ -391,7 +391,9 @@ function resizeAtRecentre(state, sample, atIso, events, target) {
     poolUsdBefore: poolValue,
     poolUsdAfter: targetPool,
     shortNotionalBefore: beforeNotional,
+    shortQtyBefore: p.qtyFart,
     shortNotionalAfter: newQty * hl,
+    shortQtyAfter: newQty,
     realisedShortPnlUsd: realisedShort,
     realisedPoolPnlUsd: realisedPool,
     ilUsd: il,
@@ -432,7 +434,9 @@ function resizeAtRecentre(state, sample, atIso, events, target) {
     poolUsdBefore: poolValue,
     poolUsdAfter: targetPool,
     shortNotionalBefore: beforeNotional,
+    shortQtyBefore: p.qtyFart,
     shortNotionalAfter: newQty * hl,
+    shortQtyAfter: newQty,
     capitalUsdBefore: oldParams.capitalUsd,
     capitalUsdAfter: target.capitalUsd,
     withdrawnUsd: withdraw,
@@ -490,7 +494,9 @@ function recentre(state, sample, atIso, events) {
     poolUsdBefore: poolValue,
     poolUsdAfter: basis,
     shortNotionalBefore: beforeNotional,
+    shortQtyBefore: p.qtyFart,
     shortNotionalAfter: newQty * hl,
+    shortQtyAfter: newQty,
     realisedShortPnlUsd: realisedShort,
     ilUsd: il,
     sampleStatus: sample.status || null
@@ -521,7 +527,9 @@ function recentre(state, sample, atIso, events) {
     poolUsdBefore: poolValue,
     poolUsdAfter: basis,
     shortNotionalBefore: beforeNotional,
+    shortQtyBefore: p.qtyFart,
     shortNotionalAfter: newQty * hl,
+    shortQtyAfter: newQty,
     reason: "Below range " + params.recentreHours + "h",
     sampleStatus: sample.status || null
   });
@@ -569,13 +577,6 @@ function tick(state, sample, opts) {
   const fee = accrueFees(state, sample, prev, opts, elapsedHours, inRange);
   if (fee.feeUsd > 0) state.accruals.feesEarnedUsd += fee.feeUsd;
   if (fee.error) state.status.lastError = fee.error;
-
-  const fundingApr = opts.fundingApr === undefined ? (params.fundingApr || 0) : opts.fundingApr;
-  if (prev && fundingApr) {
-    const funding = state.position.qtyFart * sample.fartUsd * fundingApr / HOURS_PER_YEAR * elapsedHours;
-    state.accruals.fundingReceivedUsd += funding;
-    state.position.marginUsd += funding;
-  }
 
   let didRecentre = false;
   if (inRange) {

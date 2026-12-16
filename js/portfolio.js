@@ -167,6 +167,7 @@
       collectedFeesUsd: s.collectedFeesUsd || 0,
       uncollectedFeesUsd: s.uncollectedFeesUsd,
       fundingReceivedUsd: s.fundingReceivedUsd || 0,
+      fundingMeta: s.fundingMeta || null,
       recentreCostUsd: s.recentreCostUsd || 0,
       injectedUsd: s.injectedUsd || 0,
       realisedPnlUsd: s.realisedPnlUsd,
@@ -226,6 +227,16 @@
     var collected = x.collectedFeesUsd || 0;
     var uncollected = x.uncollectedFeesUsd === undefined ? fees - collected : x.uncollectedFeesUsd;
     var funding = x.fundingReceivedUsd || 0;
+    var fundingMeta = x.fundingMeta || null;
+    var fundingText = fundingMeta && fundingMeta.available !== true
+      ? (fundingMeta.reason || "funding unavailable")
+      : null;
+    var fundingFormula = fundingText
+      ? fundingText + " (Hyperliquid lists no perp on the funding source for this coin); counted as $0"
+      : fundingMeta
+        ? "Hyperliquid hourly funding settlements on the short: size x HL mark at that hour x rate, " +
+          (fundingMeta.hours || 0) + "h settled (positive rate pays the short)"
+        : "Hyperliquid hourly funding settlements on the short: short size x HL mark at that hour x rate (positive rate pays the short)";
     var recost = x.recentreCostUsd || 0;
     var injected = x.injectedUsd || 0;
     var capital = x.capitalUsd;
@@ -251,7 +262,7 @@
     var net = settleRows([
       { key: "price", label: "Price PnL", value: priceExact, formula: "from above", adds: true },
       { key: "fees", label: "+ LP fees earned", value: fees, formula: "Orca fee growth accrued since open", adds: true },
-      { key: "funding", label: "+ HL funding received / paid", value: funding, formula: "short notional x funding APR x hours / 8760", adds: true },
+      { key: "funding", label: "+ HL funding received / paid", value: funding, formula: fundingFormula, adds: true, text: fundingText, unavailable: fundingText ? fundingMeta.reason || "funding unavailable" : null },
       { key: "recost", label: "- Re-centre cost", value: -recost, formula: "swap fee + short resize taker at each re-centre", adds: true },
       { key: "trade-fees", label: "- Trading fees (open / close / resize)", tracked: false, adds: false, formula: "resize taker sits inside re-centre cost; open/close fees are not booked by the paper engine" },
       { key: "gas", label: "- Gas / other rebalance costs", tracked: false, adds: false, formula: "gas is not tracked; no gas field is collected by the paper engine" }
@@ -260,7 +271,7 @@
     var realised = settleRows([
       { key: "r-collected", label: "Collected LP fees", value: collected, formula: "LP fees claimed so far (no collect step yet)", adds: true },
       { key: "r-closed", label: "+ Closed price legs", value: closed, formula: "LP + short legs locked in at each re-centre", adds: true },
-      { key: "r-funding", label: "+ HL funding received / paid", value: funding, formula: "accrued on the short", adds: true },
+      { key: "r-funding", label: "+ HL funding received / paid", value: funding, formula: fundingText ? fundingText : "hourly HL settlements accrued on the open short", adds: true, text: fundingText, unavailable: fundingText ? fundingMeta.reason || "funding unavailable" : null },
       { key: "r-recost", label: "- Re-centre cost", value: -recost, formula: "swap fee + short resize taker", adds: true }
     ], realisedExact);
 
@@ -298,8 +309,9 @@
     };
   }
 
-  function calcValueHtml(cents, tracked) {
+  function calcValueHtml(cents, tracked, text) {
     if (tracked === false) return '<span class="yd-calc-val muted">not tracked</span>';
+    if (text) return '<span class="yd-calc-val muted">' + esc(text) + "</span>";
     if (cents === null || cents === undefined) return '<span class="yd-calc-val muted">n/a</span>';
     var cls = cents > 0 ? " green" : cents < 0 ? " red" : "";
     return '<span class="yd-calc-val' + cls + '">' + usd(cents / 100, { sign: true, decimals: 2 }) + "</span>";
@@ -311,7 +323,7 @@
       '<span class="yd-calc-main"><span class="yd-calc-label">' + esc(r.label) + "</span>" +
         (r.formula ? '<small class="yd-calc-formula">' + esc(r.formula) + "</small>" : "") +
       "</span>" +
-      calcValueHtml(r.tracked === false ? null : r.cents, r.tracked) +
+      calcValueHtml(r.tracked === false ? null : r.cents, r.tracked, r.text) +
     "</div>";
   }
 
@@ -437,7 +449,9 @@
             "<span>Fees <b>" + usd(fees, { sign: true, decimals: 2 }) + "</b></span>" +
             "<span>IL estimate <b>" + usd(il, { sign: true, decimals: 2 }) + "</b></span>" +
             "<span>Hedge / short <b>" + usd(hedge, { sign: true, decimals: 2 }) + "</b></span>" +
-            "<span>Funding <b>" + usd(s.fundingReceivedUsd || 0, { sign: true, decimals: 2 }) + "</b></span>" +
+            "<span>Funding <b>" + (s.fundingMeta && s.fundingMeta.available !== true
+              ? esc(s.fundingMeta.reason || "funding unavailable")
+              : usd(s.fundingReceivedUsd || 0, { sign: true, decimals: 2 })) + "</b></span>" +
             "<span>Re-centre log <b>" + recentText + "</b></span>" +
             "<span>Below range <b>" + s.hoursBelowRange.toFixed(1) + "h / " + s.recentreTriggerHours + "h</b></span>" +
             (proj ? "<span>Projected net APR <b>" + pct(proj.netPct) + "</b></span>" : "") +

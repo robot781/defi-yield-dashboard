@@ -9,7 +9,6 @@
     "swapCost": 0.003,
     "taker": 0.00045,
     "compound": false,
-    "fundingApr": 0,
     "tickMinutes": 10
   },
   "coins": [
@@ -34,7 +33,8 @@
         "poolTvlUsd": "market.poolTvlUsd",
         "hlMaxLeverage": "market.hlFartMaxLeverage"
       },
-      "maxLeverage": 10
+      "maxLeverage": 10,
+      "hlCoin": "FARTCOIN"
     },
     {
       "id": "trump-usdc",
@@ -54,7 +54,8 @@
         "hlQuoteUsd": "market.usdcUsd",
         "hlMaxLeverage": "market.hlTrumpMaxLeverage"
       },
-      "maxLeverage": 10
+      "maxLeverage": 10,
+      "hlCoin": "TRUMP"
     },
     {
       "id": "useless-sol",
@@ -74,7 +75,8 @@
         "hlQuoteUsd": "market.uselessSolUsd",
         "hlMaxLeverage": "market.hlUselessMaxLeverage"
       },
-      "maxLeverage": 3
+      "maxLeverage": 3,
+      "hlCoin": "USELESS"
     }
   ],
   "feed": {
@@ -96,5 +98,17 @@
     "feeApr": 0.3,
     "start": 0,
     "count": 721
+  },
+  "funding": {
+    "enabled": true,
+    "infoUrl": "https://api.hyperliquid.xyz/info",
+    "cacheFile": "data/hyperliquid-funding-cache.json",
+    "maxChunk": 500,
+    "pacingMs": 150,
+    "timeoutMs": 15000,
+    "retries": 2,
+    "liveTtlMs": 300000,
+    "historyTtlMs": 240000,
+    "maxPages": 20
   }
 }

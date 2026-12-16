@@ -202,7 +202,7 @@
       { path: "paper.marks.asOf", label: "Mark timestamp", group: GROUPS.PAPER, kind: "text", status: "mock", source: null, maxAgeMs: null, note: "Timestamp of the market mark." },
       { path: "paper.priceSource", label: "Price source", group: GROUPS.PAPER, kind: "text", status: "mock", source: null, maxAgeMs: null, note: "Whether marks are live, mixed or mock." },
       mockDef("paper.accruals.feesEarnedUsd", "Paper fees accrued", GROUPS.PAPER, "usd", "Accrued from Orca fee growth when the paper engine is running."),
-      mockDef("paper.accruals.fundingReceivedUsd", "Paper funding received", GROUPS.PAPER, "usd", "Paper funding accrual. Zero until the engine is configured to accrue it."),
+      mockDef("paper.accruals.fundingReceivedUsd", "Paper funding received", GROUPS.PAPER, "usd", "Real Hyperliquid hourly funding accrued on the short legs since open: size x HL mark x rate, positive rate pays shorts."),
       mockDef("paper.accruals.recentreCostUsd", "Paper re-centre cost", GROUPS.PAPER, "usd", "Swap plus short-resize cost at every re-centre."),
       mockDef("paper.accruals.recentres", "Paper re-centre events", GROUPS.PAPER, "int", "Engine re-centre count."),
       mockDef("paper.accruals.realisedPnlUsd", "Paper closed-trade PnL", GROUPS.PAPER, "usd", "Pool and short PnL locked in at re-centres; funding and re-centre costs are separate."),
@@ -669,7 +669,7 @@
       });
       put("paper.accruals.fundingReceivedUsd", state.accruals.fundingReceivedUsd || 0, {
         status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
-        note: "Funding accrual. Zero until the engine is configured to accrue it.", kind: "usd"
+        note: "Real Hyperliquid hourly funding accrued on the short since open: size x HL mark at that hour x rate, positive rate pays shorts. Reads 0 when Hyperliquid has no perp for the coin.", kind: "usd"
       });
       put("paper.accruals.recentreCostUsd", state.accruals.recentreCostUsd || 0, {
         status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,

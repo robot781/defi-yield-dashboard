@@ -79,6 +79,7 @@ try {
   writeSnapshot(snapFile);
 
   const config = JSON.parse(JSON.stringify(cfg));
+  config.funding = { enabled: false };
   config.feed.snapshotFile = snapFile;
   config.feed.marketDataCommand = null;
   config.feed.refresh = false;

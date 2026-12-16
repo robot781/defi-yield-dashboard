@@ -71,6 +71,7 @@ function writeSnapshot(file) {
 
 function writeConfig(file) {
   const c = JSON.parse(JSON.stringify(cfg));
+  c.funding = { enabled: false };
   c.feed.snapshotFile = path.join(tmp, "live-data.js");
   c.feed.marketDataCommand = null;
   c.feed.refresh = false;

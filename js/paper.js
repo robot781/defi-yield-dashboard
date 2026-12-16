@@ -97,6 +97,7 @@
       collectedFeesUsd: collectedFees,
       uncollectedFeesUsd: uncollectedFees,
       fundingReceivedUsd: funding,
+      fundingMeta: state.funding || null,
       recentreCostUsd: recost,
       recentres: acc.recentres || 0,
       realisedTradesPnlUsd: realisedTrades,
