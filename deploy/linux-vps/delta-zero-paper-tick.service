@@ -1,0 +1,13 @@
+[Unit]
+Description=DeltaZero paper tick: trigger paper-engine GitHub Actions workflow
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=memem
+Group=memem
+Environment=HOME=/home/memem
+EnvironmentFile=/home/memem/secrets/delta-zero-paper-tick/gh.env
+ExecStart=/usr/bin/gh workflow run paper-engine -R robot781/defi-yield-dashboard
+TimeoutStartSec=120

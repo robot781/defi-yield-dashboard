@@ -1,0 +1,10 @@
+[Unit]
+Description=DeltaZero paper tick every 10 minutes
+
+[Timer]
+OnCalendar=*:0/10
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target
