@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-18T23:40:37.406Z",
+  "updatedAt": "2026-12-18T23:50:22.732Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797637237406,
-    "at": "2026-12-18T23:40:37.406Z",
+    "ts": 1797637822732,
+    "at": "2026-12-18T23:50:22.732Z",
     "ratio": 0.0015987538198536009,
     "fartUsd": 0.09271380205307728,
     "solUsd": 57.991293532338304,
-    "hlFartUsd": 0.092298,
+    "hlFartUsd": 0.091964,
     "poolFartUsd": 0.09271380205307728,
     "poolSolUsd": 57.991293532338304,
     "inRange": false,
@@ -84,9 +84,9 @@
     "feeGrowthB": "38915434184459126305",
     "feeGrowthFart": "38915434184459126305",
     "feeGrowthSol": "17239529387724064434",
-    "poolLiquidity": 11331171198855,
-    "poolFeePerDay": 0.00110288763855599,
-    "poolTvlUsd": 432047.70986751624,
+    "poolLiquidity": 11331170153681,
+    "poolFeePerDay": 0.00110408047099612,
+    "poolTvlUsd": 430343.1747748508,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -109,19 +109,19 @@
     },
     {
       "date": "2026-12-18",
-      "equityUsd": 4575.384645280145
+      "equityUsd": 4589.067381573789
     }
   ],
   "stats": {
-    "ticks": 638,
+    "ticks": 639,
     "inRangeTicks": 128,
-    "aboveTicks": 471,
+    "aboveTicks": 472,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 638
+    "tickCount": 639
   },
   "funding": {
     "legs": [
@@ -146,9 +146,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.092298,
-      "oraclePx": 0.092256,
-      "at": "2026-12-18T23:40:36.297Z",
+      "markPx": 0.091978,
+      "oraclePx": 0.091944,
+      "at": "2026-12-18T23:50:21.144Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-18T23:00:19.973Z",
