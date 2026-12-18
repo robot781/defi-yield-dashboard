@@ -75,3 +75,4 @@
 {"at":"2026-12-18T10:00:22.008Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":-0.351189,"totalUsd":-12.032768,"appliedThrough":"2026-12-18T10:00:00.051Z"}
 {"at":"2026-12-18T11:00:36.802Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":-0.316631,"totalUsd":-12.349399,"appliedThrough":"2026-12-18T11:00:00.064Z"}
 {"at":"2026-12-18T12:00:26.753Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":-0.321586,"totalUsd":-12.670984,"appliedThrough":"2026-12-18T12:00:00.004Z"}
+{"at":"2026-12-18T13:00:26.296Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":-0.136175,"totalUsd":-12.807159,"appliedThrough":"2026-12-18T13:00:00.063Z"}
