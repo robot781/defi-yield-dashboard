@@ -63,3 +63,4 @@
 {"at":"2026-12-18T05:00:22.684Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.048247,"totalUsd":3.089759,"appliedThrough":"2026-12-18T05:00:00.057Z"}
 {"at":"2026-12-18T05:50:23.789Z","type":"risk_params_updated","coin":"fart-sol","mmBefore":0.05,"mmAfter":0.1,"maxLeverageBefore":10,"maxLeverageAfter":5,"note":"Per-coin maintenance margin from Hyperliquid max leverage applies immediately; the open position size is unchanged."}
 {"at":"2026-12-18T06:00:27.112Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.048383,"totalUsd":3.138142,"appliedThrough":"2026-12-18T06:00:00.047Z"}
+{"at":"2026-12-18T07:00:25.408Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.049175,"totalUsd":3.187317,"appliedThrough":"2026-12-18T07:00:00.062Z"}
