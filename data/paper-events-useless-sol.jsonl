@@ -114,3 +114,4 @@
 {"at":"2026-12-19T18:00:28.322Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.057025,"totalUsd":5.292815,"appliedThrough":"2026-12-19T18:00:00.066Z"}
 {"at":"2026-12-19T19:00:23.494Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.057445,"totalUsd":5.35026,"appliedThrough":"2026-12-19T19:00:00.021Z"}
 {"at":"2026-12-19T19:20:24.082Z","type":"topup","amountUsd":46.245699360532285,"fromReserveUsd":0,"injectedUsd":46.245699360532285,"fartHighUsd":0.11469,"reason":"Short equity below maintenance at the worst price in the interval."}
+{"at":"2026-12-19T20:00:24.477Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.056533,"totalUsd":5.406793,"appliedThrough":"2026-12-19T20:00:00.035Z"}
