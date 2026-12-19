@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-19T10:30:23.194Z",
+  "updatedAt": "2026-12-19T10:40:22.198Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797676223194,
-    "at": "2026-12-19T10:30:23.194Z",
+    "ts": 1797676822198,
+    "at": "2026-12-19T10:40:22.198Z",
     "ratio": 0.0016558640069723313,
     "fartUsd": 0.09908348310628554,
     "solUsd": 59.83793517406963,
-    "hlFartUsd": 0.09977,
+    "hlFartUsd": 0.099709,
     "poolFartUsd": 0.09908348310628554,
     "poolSolUsd": 59.83793517406963,
     "inRange": false,
@@ -85,8 +85,8 @@
     "feeGrowthFart": "38919336776231838160",
     "feeGrowthSol": "17248352997664555979",
     "poolLiquidity": 11462061968194,
-    "poolFeePerDay": 0.00223199903177298,
-    "poolTvlUsd": 459286.7354006274,
+    "poolFeePerDay": 0.00221856876033125,
+    "poolTvlUsd": 460922.9991056798,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -113,19 +113,19 @@
     },
     {
       "date": "2026-12-19",
-      "equityUsd": 4375.21122808803
+      "equityUsd": 4377.710170944054
     }
   ],
   "stats": {
-    "ticks": 704,
+    "ticks": 705,
     "inRangeTicks": 128,
-    "aboveTicks": 537,
+    "aboveTicks": 538,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 704
+    "tickCount": 705
   },
   "funding": {
     "legs": [
@@ -150,9 +150,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.09977,
-      "oraclePx": 0.099629,
-      "at": "2026-12-19T10:30:22.362Z",
+      "markPx": 0.099709,
+      "oraclePx": 0.09959,
+      "at": "2026-12-19T10:40:21.406Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-19T10:00:26.159Z",
