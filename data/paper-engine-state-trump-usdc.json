@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-19T03:40:20.731Z",
+  "updatedAt": "2026-12-19T03:50:20.352Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -86,23 +86,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1797651620731,
-    "at": "2026-12-19T03:40:20.731Z",
-    "ratio": 0.7880997839013573,
-    "fartUsd": 0.7880997839013573,
+    "ts": 1797652220352,
+    "at": "2026-12-19T03:50:20.352Z",
+    "ratio": 0.7877675523283202,
+    "fartUsd": 0.7877675523283202,
     "solUsd": 1,
-    "hlFartUsd": 0.78756,
-    "poolFartUsd": 0.7880997839013573,
+    "hlFartUsd": 0.78857,
+    "poolFartUsd": 0.7877675523283202,
     "poolSolUsd": 1,
     "inRange": false,
     "Lraw": 72812216051.04033,
-    "feeGrowthA": "1622339407534995271",
-    "feeGrowthB": "2652517510038527856",
-    "feeGrowthFart": "1622339407534995271",
-    "feeGrowthSol": "2652517510038527856",
+    "feeGrowthA": "1622383964493153162",
+    "feeGrowthB": "2652544135629461768",
+    "feeGrowthFart": "1622383964493153162",
+    "feeGrowthSol": "2652544135629461768",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000224058851673634,
-    "poolTvlUsd": 595177.0037649013,
+    "poolFeePerDay": 0.000224610962557968,
+    "poolTvlUsd": 595491.434478106,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -129,19 +129,19 @@
     },
     {
       "date": "2026-12-19",
-      "equityUsd": 4959.633488823823
+      "equityUsd": 4955.512437801695
     }
   ],
   "stats": {
-    "ticks": 662,
+    "ticks": 663,
     "inRangeTicks": 380,
-    "aboveTicks": 243,
+    "aboveTicks": 244,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 662
+    "tickCount": 663
   },
   "funding": {
     "legs": [
@@ -168,11 +168,11 @@
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null,
     "live": {
-      "fundingHourly": -0.0000225867,
-      "predictedHourly": -0.0000222897,
-      "markPx": 0.78756,
-      "oraclePx": 0.78836,
-      "at": "2026-12-19T03:40:19.916Z",
+      "fundingHourly": -0.0000275844,
+      "predictedHourly": -0.0000273622,
+      "markPx": 0.78859,
+      "oraclePx": 0.7895,
+      "at": "2026-12-19T03:50:19.665Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-19T03:00:22.230Z",
