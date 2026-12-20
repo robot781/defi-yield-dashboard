@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-20T21:10:22.761Z",
+  "updatedAt": "2026-12-20T21:20:30.341Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797801022761,
-    "at": "2026-12-20T21:10:22.761Z",
+    "ts": 1797801630341,
+    "at": "2026-12-20T21:20:30.341Z",
     "ratio": 0.002216644875487607,
     "fartUsd": 0.13319749476024187,
     "solUsd": 60.08968609865471,
-    "hlFartUsd": 0.13379,
+    "hlFartUsd": 0.133006,
     "poolFartUsd": 0.13319749476024187,
     "poolSolUsd": 60.08968609865471,
     "inRange": false,
@@ -84,9 +84,9 @@
     "feeGrowthB": "38945184460245878158",
     "feeGrowthFart": "38945184460245878158",
     "feeGrowthSol": "17321046980431510863",
-    "poolLiquidity": 13500408504480,
-    "poolFeePerDay": 0.00693747555889417,
-    "poolTvlUsd": 543840.7815653997,
+    "poolLiquidity": 13943066844341,
+    "poolFeePerDay": 0.00676589136080786,
+    "poolTvlUsd": 543041.2960864651,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -117,19 +117,19 @@
     },
     {
       "date": "2026-12-20",
-      "equityUsd": 4501.05704663139
+      "equityUsd": 4533.1746072727565
     }
   ],
   "stats": {
-    "ticks": 915,
+    "ticks": 916,
     "inRangeTicks": 128,
-    "aboveTicks": 748,
+    "aboveTicks": 749,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 915
+    "tickCount": 916
   },
   "funding": {
     "legs": [
@@ -154,9 +154,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.13379,
-      "oraclePx": 0.133732,
-      "at": "2026-12-20T21:10:21.753Z",
+      "markPx": 0.133,
+      "oraclePx": 0.13299,
+      "at": "2026-12-20T21:20:29.325Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-20T21:00:24.406Z",
