@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-20T06:20:23.600Z",
+  "updatedAt": "2026-12-20T06:30:34.892Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -86,12 +86,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797747623600,
-    "at": "2026-12-20T06:20:23.600Z",
+    "ts": 1797748234892,
+    "at": "2026-12-20T06:30:34.892Z",
     "ratio": 0.7632053029682346,
     "fartUsd": 0.7632053029682346,
     "solUsd": 1,
-    "hlFartUsd": 0.7625,
+    "hlFartUsd": 0.76259,
     "poolFartUsd": 0.7632053029682346,
     "poolSolUsd": 1,
     "inRange": true,
@@ -101,8 +101,8 @@
     "feeGrowthFart": "1625877121180424074",
     "feeGrowthSol": "2654750703327443777",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000142482665874206,
-    "poolTvlUsd": 585578.7585760345,
+    "poolFeePerDay": 0.000142268155377881,
+    "poolTvlUsd": 585869.7683512601,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -133,19 +133,19 @@
     },
     {
       "date": "2026-12-20",
-      "equityUsd": 5053.188732804078
+      "equityUsd": 5052.82151043577
     }
   ],
   "stats": {
-    "ticks": 826,
-    "inRangeTicks": 460,
+    "ticks": 827,
+    "inRangeTicks": 461,
     "aboveTicks": 327,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 826
+    "tickCount": 827
   },
   "funding": {
     "legs": [
@@ -172,11 +172,11 @@
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null,
     "live": {
-      "fundingHourly": -0.0001030821,
-      "predictedHourly": -0.000103302,
-      "markPx": 0.7625,
-      "oraclePx": 0.7635,
-      "at": "2026-12-20T06:20:22.480Z",
+      "fundingHourly": -0.0000953825,
+      "predictedHourly": -0.0000953825,
+      "markPx": 0.76259,
+      "oraclePx": 0.76365,
+      "at": "2026-12-20T06:30:34.159Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-20T06:00:23.816Z",
