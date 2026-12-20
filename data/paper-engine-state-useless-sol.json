@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-20T08:10:21.644Z",
+  "updatedAt": "2026-12-20T08:20:28.432Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797754221644,
-    "at": "2026-12-20T08:10:21.644Z",
+    "ts": 1797754828432,
+    "at": "2026-12-20T08:20:28.432Z",
     "ratio": 0.0019508149854658898,
     "fartUsd": 0.11656572513774512,
     "solUsd": 59.752321981424146,
-    "hlFartUsd": 0.11686,
+    "hlFartUsd": 0.11699,
     "poolFartUsd": 0.11656572513774512,
     "poolSolUsd": 59.752321981424146,
     "inRange": false,
@@ -84,9 +84,9 @@
     "feeGrowthB": "38932677489586458054",
     "feeGrowthFart": "38932677489586458054",
     "feeGrowthSol": "17284595563124379176",
-    "poolLiquidity": 12159613111714,
-    "poolFeePerDay": 0.00523723181656423,
-    "poolTvlUsd": 507214.8407914176,
+    "poolLiquidity": 12240653567340,
+    "poolFeePerDay": 0.00524184015405334,
+    "poolTvlUsd": 506966.0971080297,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -117,19 +117,19 @@
     },
     {
       "date": "2026-12-20",
-      "equityUsd": 4314.165028082564
+      "equityUsd": 4308.839412159889
     }
   ],
   "stats": {
-    "ticks": 837,
+    "ticks": 838,
     "inRangeTicks": 128,
-    "aboveTicks": 670,
+    "aboveTicks": 671,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 837
+    "tickCount": 838
   },
   "funding": {
     "legs": [
@@ -154,9 +154,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.11686,
-      "oraclePx": 0.11687,
-      "at": "2026-12-20T08:10:20.720Z",
+      "markPx": 0.11699,
+      "oraclePx": 0.11698,
+      "at": "2026-12-20T08:20:27.608Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-20T08:00:26.966Z",
