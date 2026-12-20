@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:23.073Z",
-  "updatedAt": "2026-12-20T03:20:22.484Z",
+  "updatedAt": "2026-12-20T03:30:23.570Z",
   "openedAt": "2026-12-14T12:06:23.073Z",
   "params": {
     "leverage": 3,
@@ -70,12 +70,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797736822484,
-    "at": "2026-12-20T03:20:22.484Z",
+    "ts": 1797737423570,
+    "at": "2026-12-20T03:30:23.570Z",
     "ratio": 0.0019114752486683929,
     "fartUsd": 0.1138137888572704,
     "solUsd": 59.542381695267814,
-    "hlFartUsd": 0.11362,
+    "hlFartUsd": 0.11372,
     "poolFartUsd": 0.1138137888572704,
     "poolSolUsd": 59.542381695267814,
     "inRange": false,
@@ -85,8 +85,8 @@
     "feeGrowthFart": "38931583075493508888",
     "feeGrowthSol": "17280987275825489366",
     "poolLiquidity": 11719947498409,
-    "poolFeePerDay": 0.00544583729201864,
-    "poolTvlUsd": 496574.50807213667,
+    "poolFeePerDay": 0.00540491162636234,
+    "poolTvlUsd": 496776.85207626934,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -117,19 +117,19 @@
     },
     {
       "date": "2026-12-20",
-      "equityUsd": 4364.601413748066
+      "equityUsd": 4360.504786115239
     }
   ],
   "stats": {
-    "ticks": 808,
+    "ticks": 809,
     "inRangeTicks": 128,
-    "aboveTicks": 641,
+    "aboveTicks": 642,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 808
+    "tickCount": 809
   },
   "funding": {
     "legs": [
@@ -153,10 +153,10 @@
     "lastError": null,
     "live": {
       "fundingHourly": 0.0000125,
-      "predictedHourly": 0.0000135748,
-      "markPx": 0.11359,
-      "oraclePx": 0.113455,
-      "at": "2026-12-20T03:20:21.168Z",
+      "predictedHourly": 0.0000125,
+      "markPx": 0.11372,
+      "oraclePx": 0.113579,
+      "at": "2026-12-20T03:30:22.467Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-20T03:00:30.499Z",
