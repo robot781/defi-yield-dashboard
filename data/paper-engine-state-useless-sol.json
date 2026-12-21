@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-21T21:20:22.281Z",
+  "updatedAt": "2026-12-21T21:30:34.883Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -93,12 +93,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1797888022281,
-    "at": "2026-12-21T21:20:22.281Z",
+    "ts": 1797888634883,
+    "at": "2026-12-21T21:30:34.883Z",
     "ratio": 0.002037783279429565,
     "fartUsd": 0.11680573757690267,
     "solUsd": 57.32,
-    "hlFartUsd": 0.11688,
+    "hlFartUsd": 0.11627,
     "poolFartUsd": 0.11680573757690267,
     "poolSolUsd": 57.32,
     "inRange": true,
@@ -108,28 +108,28 @@
     "feeGrowthFart": "38954970662956912280",
     "feeGrowthSol": "17335289565846653472",
     "poolLiquidity": 13789096395617,
-    "poolFeePerDay": 0.00345186685097312,
-    "poolTvlUsd": 506594.21042172593,
+    "poolFeePerDay": 0.00340319546756804,
+    "poolTvlUsd": 504914.2865734705,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
       "date": "2026-12-21",
-      "equityUsd": 5042.806438719714,
+      "equityUsd": 5058.815004180324,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 101,
-    "inRangeTicks": 44,
+    "ticks": 102,
+    "inRangeTicks": 45,
     "aboveTicks": 0,
     "belowTicks": 57
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 101
+    "tickCount": 102
   },
   "funding": {
     "coin": "USELESS",
@@ -151,11 +151,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.000035413,
-      "predictedHourly": 0.0000357309,
-      "markPx": 0.11688,
-      "oraclePx": 0.116746,
-      "at": "2026-12-21T21:20:21.382Z",
+      "fundingHourly": 0.0000159775,
+      "predictedHourly": 0.0000164203,
+      "markPx": 0.1163,
+      "oraclePx": 0.116181,
+      "at": "2026-12-21T21:30:33.633Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
