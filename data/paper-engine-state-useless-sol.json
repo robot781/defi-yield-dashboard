@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-21T10:00:54.946Z",
+  "updatedAt": "2026-12-21T10:10:23.864Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -56,12 +56,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1797847254946,
-    "at": "2026-12-21T10:00:54.946Z",
+    "ts": 1797847823864,
+    "at": "2026-12-21T10:10:23.864Z",
     "ratio": 0.0021447468578894135,
     "fartUsd": 0.12456689750621713,
     "solUsd": 58.08,
-    "hlFartUsd": 0.124921,
+    "hlFartUsd": 0.12456,
     "poolFartUsd": 0.12456689750621713,
     "poolSolUsd": 58.08,
     "inRange": true,
@@ -71,28 +71,28 @@
     "feeGrowthFart": "38949784963844460657",
     "feeGrowthSol": "17328371859668080184",
     "poolLiquidity": 14004714642682,
-    "poolFeePerDay": 0.0069504302789328,
-    "poolTvlUsd": 524935.1494055835,
+    "poolFeePerDay": 0.00692731608316315,
+    "poolTvlUsd": 524920.2770307399,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
       "date": "2026-12-21",
-      "equityUsd": 5011.531753657544,
+      "equityUsd": 5021.264791317733,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 33,
-    "inRangeTicks": 13,
+    "ticks": 34,
+    "inRangeTicks": 14,
     "aboveTicks": 0,
     "belowTicks": 20
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 33
+    "tickCount": 34
   },
   "funding": {
     "coin": "USELESS",
@@ -110,11 +110,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.0001093701,
-      "predictedHourly": 0.0001093701,
-      "markPx": 0.124921,
-      "oraclePx": 0.124645,
-      "at": "2026-12-21T10:00:53.261Z",
+      "fundingHourly": 0.0000455321,
+      "predictedHourly": 0.0000438678,
+      "markPx": 0.12458,
+      "oraclePx": 0.12434,
+      "at": "2026-12-21T10:10:22.561Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
