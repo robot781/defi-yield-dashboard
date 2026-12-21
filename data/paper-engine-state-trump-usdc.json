@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-21T04:30:22.376Z",
+  "updatedAt": "2026-12-21T04:40:22.715Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -37,14 +37,15 @@
     "entrySolQty": 624.2212314179158
   },
   "accruals": {
-    "feesEarnedUsd": 156.83768115442135,
+    "feesEarnedUsd": 156.97174493767207,
     "fundingReceivedUsd": -23.924745146490995,
     "recentreCostUsd": 3.8567504710341596,
     "realisedPnlUsd": 17.820750228711773,
     "realisedPoolPnlUsd": -360.689750951934,
     "realisedHedgePnlUsd": 378.51050118064575,
     "realisedIlUsd": -65.56444720114587,
-    "injectedUsd": 0
+    "injectedUsd": 0,
+    "reserveToMarginUsd": 0
   },
   "below": {
     "hours": 0,
@@ -86,70 +87,78 @@
     }
   ],
   "lastTick": {
-    "ts": 1797827422376,
-    "at": "2026-12-21T04:30:22.376Z",
-    "ratio": 0.7473523368935054,
-    "fartUsd": 0.7473523368935054,
+    "ts": 1797828022715,
+    "at": "2026-12-21T04:40:22.715Z",
+    "ratio": 0.7488428720173019,
+    "fartUsd": 0.7488428720173019,
     "solUsd": 1,
-    "hlFartUsd": 0.74774,
-    "poolFartUsd": 0.7473523368935054,
+    "hlFartUsd": 0.74757,
+    "poolFartUsd": 0.7488428720173019,
     "poolSolUsd": 1,
     "inRange": true,
     "Lraw": 72812216051.04033,
-    "feeGrowthA": "1631088939132768341",
-    "feeGrowthB": "2657423267350822923",
-    "feeGrowthFart": "1631088939132768341",
-    "feeGrowthSol": "2657423267350822923",
+    "feeGrowthA": "1631095997428876406",
+    "feeGrowthB": "2657451946430509631",
+    "feeGrowthFart": "1631095997428876406",
+    "feeGrowthSol": "2657451946430509631",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.00018311844765264,
-    "poolTvlUsd": 580232.6491542936,
+    "poolFeePerDay": 0.000184614537504084,
+    "poolTvlUsd": 580456.6404069045,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
       "date": "2026-12-14",
-      "equityUsd": 5040.796267273823
+      "equityUsd": 5040.796267273823,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-15",
-      "equityUsd": 5025.606322012179
+      "equityUsd": 5025.606322012179,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-16",
-      "equityUsd": 4929.671134910777
+      "equityUsd": 4929.671134910777,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-17",
-      "equityUsd": 5013.990066327998
+      "equityUsd": 5013.990066327998,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-18",
-      "equityUsd": 5023.30639140623
+      "equityUsd": 5023.30639140623,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-19",
-      "equityUsd": 5018.008917871778
+      "equityUsd": 5018.008917871778,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-20",
-      "equityUsd": 5118.1797492626865
+      "equityUsd": 5118.1797492626865,
+      "moneyInUsd": 5000
     },
     {
       "date": "2026-12-21",
-      "equityUsd": 5107.674337070353
+      "equityUsd": 5111.549874356368,
+      "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 958,
-    "inRangeTicks": 592,
+    "ticks": 959,
+    "inRangeTicks": 593,
     "aboveTicks": 327,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 958
+    "tickCount": 959
   },
   "funding": {
     "legs": [
@@ -176,14 +185,15 @@
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null,
     "live": {
-      "fundingHourly": -0.0001188037,
-      "predictedHourly": -0.0001191766,
-      "markPx": 0.74774,
+      "fundingHourly": -0.0001237754,
+      "predictedHourly": -0.0001232083,
+      "markPx": 0.74757,
       "oraclePx": 0.749,
-      "at": "2026-12-21T04:30:21.385Z",
+      "at": "2026-12-21T04:40:21.884Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-21T04:00:22.360Z",
     "lastAppliedAmountUsd": -0.360983
-  }
+  },
+  "topups": []
 }
