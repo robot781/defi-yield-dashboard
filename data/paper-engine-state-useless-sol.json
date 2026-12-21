@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-21T15:30:24.681Z",
+  "updatedAt": "2026-12-21T15:40:24.217Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -75,12 +75,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1797867024681,
-    "at": "2026-12-21T15:30:24.681Z",
+    "ts": 1797867624217,
+    "at": "2026-12-21T15:40:24.217Z",
     "ratio": 0.002121053119320481,
     "fartUsd": 0.1220549780002601,
     "solUsd": 57.54451733833177,
-    "hlFartUsd": 0.12275,
+    "hlFartUsd": 0.12123,
     "poolFartUsd": 0.1220549780002601,
     "poolSolUsd": 57.54451733833177,
     "inRange": true,
@@ -90,28 +90,28 @@
     "feeGrowthFart": "38952271520489092486",
     "feeGrowthSol": "17332720677262661926",
     "poolLiquidity": 13809459888814,
-    "poolFeePerDay": 0.00435083743360783,
-    "poolTvlUsd": 519260.5448701546,
+    "poolFeePerDay": 0.00435904845319588,
+    "poolTvlUsd": 516489.4986014333,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
       "date": "2026-12-21",
-      "equityUsd": 5010.647973918824,
+      "equityUsd": 5050.478349326808,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 66,
-    "inRangeTicks": 28,
+    "ticks": 67,
+    "inRangeTicks": 29,
     "aboveTicks": 0,
     "belowTicks": 38
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 66
+    "tickCount": 67
   },
   "funding": {
     "coin": "USELESS",
@@ -129,11 +129,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.000077528,
-      "predictedHourly": 0.0000779991,
-      "markPx": 0.12275,
-      "oraclePx": 0.122642,
-      "at": "2026-12-21T15:30:23.948Z",
+      "fundingHourly": 0.0000576759,
+      "predictedHourly": 0.0000581522,
+      "markPx": 0.12123,
+      "oraclePx": 0.121176,
+      "at": "2026-12-21T15:40:23.344Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
