@@ -76,7 +76,9 @@
         "hlMaxLeverage": "market.hlUselessMaxLeverage"
       },
       "maxLeverage": 3,
-      "hlCoin": "USELESS"
+      "hlCoin": "USELESS",
+      "run": 2,
+      "resetReason": "Unlucky entry into the 2026-12-20 USELESS pump; restarted at Jakub's request (2026-12-21) once added margin is shown properly."
     }
   ],
   "feed": {

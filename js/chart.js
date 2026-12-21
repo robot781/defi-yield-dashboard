@@ -271,9 +271,12 @@
   // A hero-tile sparkline for a short daily history. No axes, no labels:
   // the number above it carries the value, the line carries the shape.
   function equitySpark(opts) {
+    // valueKey lets the overview plot net PnL (equity - money in) instead of
+    // raw equity, which jumps whenever margin is added or a book opens.
+    var key = opts.valueKey || "equityUsd";
     var points = (opts.points || []).filter(function (p) {
-      return p && p.date && isFinite(p.equityUsd);
-    });
+      return p && p.date && isFinite(p[key]);
+    }).map(function (p) { return { date: p.date, equityUsd: p[key] }; });
     var width = opts.width || 240;
     var height = opts.height || 46;
     if (points.length < 2) {
@@ -289,7 +292,7 @@
     var first = points[0];
     var last = points[points.length - 1];
     var pts = points.map(function (p, i) { return { x: i, y: p.equityUsd }; });
-    var out = [frame(width, height, "Paper equity from " + first.date + " to " + last.date)];
+    var out = [frame(width, height, (opts.label || "Paper equity") + " from " + first.date + " to " + last.date)];
     out.push('<line x1="3" y1="' + ys(first.equityUsd).toFixed(1) + '" x2="' + (width - 3) + '" y2="' +
       ys(first.equityUsd).toFixed(1) + '" stroke="' + C.grid + '" stroke-dasharray="2 3"/>');
     out.push('<path d="' + linePath(pts, xs, ys) + '" fill="none" stroke="' + C.blue + '" stroke-width="1.6"/>');

@@ -24,6 +24,7 @@ const S = require("./src/state");
 const F = require("./src/feed");
 const R = require("./src/replay");
 const FND = require("./src/funding");
+const RS = require("./src/reset");
 
 const ROOT = path.resolve(__dirname, "../..");
 
@@ -297,7 +298,7 @@ async function main(argv) {
         ? sample.hlMaxLeverage
         : coin.maxLeverage;
       const effective = E.coinParams(cfg.params, coin, maxLev);
-      const existing = S.loadState(stateFile);
+      let existing = S.loadState(stateFile);
       let state;
       let events = [];
       let tag;
@@ -305,11 +306,28 @@ async function main(argv) {
       let skipReason = null;
       let migrated = false;
       let riskUpdated = false;
-      if (!existing) {
-        const opened = E.openPositionState(effective, sample, { strategyId: coin.strategyId || coin.id });
+      let reset = null;
+      // One-time migration: rebuild the top-up list from the event log.
+      const backfilled = !!existing &&
+        RS.backfillTopups(existing, fs.existsSync(eventsFile) ? fs.readFileSync(eventsFile, "utf8") : "");
+      if (existing && RS.needsReset(existing, coin)) {
+        // config.json asks for a fresh run of this book: drop the current run
+        // (it stays in git history, nothing is archived in data/) and fall
+        // through to the open path below.
+        reset = { summary: RS.runSummary(existing) };
+        console.log("[paper-engine] " + label + " RESET run " + reset.summary.run + " -> " + RS.coinRun(coin) +
+          " | old run dropped | net " + fmtUsd(reset.summary.netPnlUsd) +
+          " incl. " + fmtUsd(reset.summary.addedMarginUsd) + " added margin" +
+          (coin.resetReason ? " | " + coin.resetReason : ""));
+      }
+      if (!existing || reset) {
+        const opened = E.openPositionState(effective, sample, {
+          strategyId: coin.strategyId || coin.id,
+          run: RS.coinRun(coin)
+        });
         state = opened.state;
         events = opened.events;
-        tag = "OPENED";
+        tag = reset ? "RESET+OPENED" : "OPENED";
       } else {
         state = existing;
         // Funding is now accrued from real Hyperliquid history, never from a
@@ -364,9 +382,11 @@ async function main(argv) {
         coin
       });
 
-      const changed = !skipped || migrated || riskUpdated;
+      const changed = !skipped || migrated || riskUpdated || backfilled;
       if (!args.dryRun && changed) {
         S.saveState(stateFile, state);
+        // A reset starts a new event log; the old one stays in git history.
+        if (reset) S.writeAtomic(eventsFile, "");
         S.appendEvents(eventsFile, events);
       }
 

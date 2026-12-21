@@ -147,8 +147,8 @@
 
     YDPortfolio.totalsHtml(summary, {
       projection: proj,
-      sparkHtml: YDChart.equitySpark({ points: history, width: 240, height: 44 }),
-      sparkNote: history.length + " daily marks"
+      sparkHtml: YDChart.equitySpark({ points: history, valueKey: "netPnlUsd", label: "Net PnL vs money in", width: 240, height: 44 }),
+      sparkNote: "Net PnL vs money in / " + history.length + " daily marks"
     }) +
 
     '<section class="section" aria-labelledby="position-title">' +

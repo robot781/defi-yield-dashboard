@@ -127,6 +127,35 @@ describes the **current** position (entry, range, short notional, margin), and
 `realisedPnlUsd`, `injectedUsd`. The pages mark it with the same `js/paper.js`
 math they already used.
 
+## Added margin and book restarts
+
+**Top-ups.** When the short's equity at the worst price of an interval falls
+below maintenance, the engine tops the margin up so the paper short survives,
+as a real trader would. It uses the book's own cash reserve first
+(`accruals.reserveToMarginUsd`, not new money) and only then adds fresh money
+(`accruals.injectedUsd`, shown as **added margin** in the UI). Every top-up is
+kept on the state (`state.topups`, newest 500) and exported to the dashboard as
+`topups[]`. Daily history carries `moneyInUsd` so charts can plot
+`equity - money in` instead of raw equity, which jumps when money goes in.
+
+`money in = capital + added margin` and `equity = money in + net`. The
+dashboard shows money in next to every equity figure and measures Net % against
+it. States written before the top-up list existed are backfilled once from the
+event log (`src/reset.js` `backfillTopups`).
+
+**Restarting one book.** Give the coin a higher `run` in `config.json` (states
+without a `run` count as run 1) and optionally a `resetReason` for the tick log.
+The next tick drops the old run and opens a fresh book at the configured capital
+and current marks, with a new event log that starts with a normal `open` event.
+Nothing of the old run is kept in `data/` or shown on the dashboard: the book
+looks like any book opened that day. The old state and events stay in git
+history (the tick commits). The new state keeps only its `run` number, so the
+reset fires exactly once; the number is not exported to the dashboard.
+
+The reset is config-driven so the change that asks for it never edits the live
+state files the 10-minute tick rewrites: no merge conflict, and it fires once.
+`--dry-run` prints the reset (with the old run's final net) and writes nothing.
+
 ## Fee accrual
 
 The live source is Orca's cumulative `feeGrowthGlobalA/B`, read from the free
@@ -218,6 +247,7 @@ node services/paper-engine/test/cli.test.js      # one-command multi-coin entry,
 node services/paper-engine/test/migration.test.js # old FART state migration and resize, offline
 node services/paper-engine/test/funding.test.js  # HL funding signs, legs, cache, pagination, mock-server CLI
 node services/paper-engine/test/replay.test.js   # parity with the Python backtest
+node services/paper-engine/test/reset.test.js    # top-up list, money-in identity, backfill, one-book restart via run.js
 node services/paper-engine/test/eval-live.js     # live lane, network required
 node services/paper-engine/test/eval-funding.js  # live funding lane: perp exists, rates sane, total vs mean x notional x hours
 ```

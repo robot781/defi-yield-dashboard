@@ -726,7 +726,9 @@
         "</div>" +
         '<div class="paper-cell">' +
           '<div class="label">Paper PnL</div>' +
-          '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true, decimals: 2 }) + "<small>" + pct(s.netPct, { sign: true }) + " since open</small></div>" +
+          '<div class="paper-figure ' + (s.netPnlUsd >= 0 ? "green" : "red") + '">' + usd(s.netPnlUsd, { sign: true, decimals: 2 }) + "<small>" + pct(s.netPct, { sign: true }) + " of money in since open</small></div>" +
+          '<div class="kv"><span>Equity</span><b>' + usd(s.equityUsd, { decimals: 2 }) + "</b></div>" +
+          '<div class="kv"><span>Money in</span><b' + (s.addedMarginUsd > 0 ? ' class="warn"' : "") + ">" + usd(s.moneyInUsd, { decimals: 2 }) + (s.addedMarginUsd > 0 ? " incl. " + usd(s.addedMarginUsd, { decimals: 2 }) + " added margin" : "") + "</b></div>" +
           '<div class="kv"><span>Pool mark</span><b>' + usd(s.pool.pnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
           '<div class="kv"><span>Short mark</span><b>' + usd(s.short.unrealisedPnlUsd, { sign: true, decimals: 2 }) + "</b></div>" +
           '<div class="kv"><span>Fees earned</span><b class="green">' + usd(s.feesEarnedUsd, { sign: true, decimals: 2 }) + "</b></div>" +
@@ -735,7 +737,8 @@
           '<div class="kv"><span>Funding</span><b class="green">' + (s.fundingMeta && s.fundingMeta.available !== true ? esc(s.fundingMeta.reason || "funding unavailable") : usd(s.fundingReceivedUsd, { sign: true, decimals: 2 })) + "</b></div>" +
           '<div class="kv"><span>Re-centre cost</span><b class="red">' + usd(-s.recentreCostUsd, { sign: true, decimals: 2 }) + " / " + s.recentres + " events</b></div>" +
           (engine ? '<div class="kv"><span>Below range</span><b class="' + (engine.below && engine.below.side === "low" ? "red" : "green") + '">' + s.hoursBelowRange.toFixed(1) + "h / " + s.recentreTriggerHours + "h trigger</b></div>" : "") +
-          (s.injectedUsd > 0 ? '<div class="kv"><span>External top-up</span><b class="warn">' + usd(s.injectedUsd, { decimals: 2 }) + "</b></div>" : "") +
+          '<div class="kv"><span>Added margin</span><b' + (s.addedMarginUsd > 0 ? ' class="warn"' : "") + ">" + usd(s.addedMarginUsd, { decimals: 2 }) + " / " + s.topups.filter(function (t) { return t.addedMarginUsd > 0; }).length + " top-ups</b></div>" +
+          '<div class="kv"><span>Reserve to margin</span><b>' + usd(s.reserveToMarginUsd, { decimals: 2 }) + "</b></div>" +
           '<div class="kv"><span>Reserve / idle</span><b>' + usd(s.reserveUsd) + "</b></div>" +
         "</div>" +
       "</div>" +
@@ -751,6 +754,7 @@
             : '<p class="panel-note">No re-centres yet. The engine re-centres only after three consecutive hours below the range; while the ratio is above it, the engine waits.</p>') +
           "</div>"
         : "") +
+      (engine && typeof YDPortfolio !== "undefined" ? YDPortfolio.bookHistoryHtml(s, paperState) : "") +
       (s.short.survivesObservedMove ? "" : '<div class="alert-box bad">This applied paper short does not survive a repeat of the mock +22.5% one-hour shock. The strategy controls above show the margin needed.</div>') +
       '<div class="panel-foot">' + (engine && data.hasLiveSnapshot
         ? "Marked from a timestamped public snapshot, refreshed on each engine tick (10 min); between ticks the badge turns stale. Fees accrue from Orca fee growth, IL and the hedge are marked from the same snapshot, and every re-centre is logged with its cost. No order, wallet or exchange call."

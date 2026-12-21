@@ -17,9 +17,11 @@
   function usd(n, opts) {
     opts = opts || {};
     if (n === null || n === undefined || !isFinite(n)) return "n/a";
+    var digits = opts.decimals === undefined ? 0 : opts.decimals;
+    // A value that rounds to zero prints as $0, never "-$0" in red.
+    if (Math.abs(n) < 0.5 * Math.pow(10, -digits)) n = 0;
     var sign = opts.sign && n > 0 ? "+" : "";
     var abs = Math.abs(n);
-    var digits = opts.decimals === undefined ? 0 : opts.decimals;
     var body = abs.toLocaleString("en-US", { maximumFractionDigits: digits, minimumFractionDigits: digits });
     return (n < 0 ? "-$" : sign + "$") + body;
   }
@@ -170,6 +172,7 @@
       fundingMeta: s.fundingMeta || null,
       recentreCostUsd: s.recentreCostUsd || 0,
       injectedUsd: s.injectedUsd || 0,
+      reserveToMarginUsd: s.reserveToMarginUsd || 0,
       realisedPnlUsd: s.realisedPnlUsd,
       unrealisedPnlUsd: s.unrealisedPnlUsd,
       netPnlUsd: s.netPnlUsd,
@@ -182,7 +185,7 @@
     var out = {
       capitalUsd: 0, poolPnlUsd: 0, ilUsd: 0, shortPnlUsd: 0, closedPnlUsd: 0,
       feesEarnedUsd: 0, collectedFeesUsd: 0, uncollectedFeesUsd: 0,
-      fundingReceivedUsd: 0, recentreCostUsd: 0, injectedUsd: 0,
+      fundingReceivedUsd: 0, recentreCostUsd: 0, injectedUsd: 0, reserveToMarginUsd: 0,
       realisedPnlUsd: 0, unrealisedPnlUsd: 0, netPnlUsd: 0, equityUsd: 0, recentres: 0
     };
     var ilTracked = true;
@@ -200,6 +203,7 @@
       out.fundingReceivedUsd += a.fundingReceivedUsd;
       out.recentreCostUsd += a.recentreCostUsd;
       out.injectedUsd += a.injectedUsd;
+      out.reserveToMarginUsd += a.reserveToMarginUsd;
       out.recentres += a.recentres;
     });
     if (!ilTracked) out.ilUsd = null;
@@ -286,10 +290,12 @@
       { key: "s-unrealised", label: "+ Unrealised", value: unrealisedExact, formula: "open LP + open short + uncollected fees", adds: true }
     ], netExact);
 
+    var reserveUsed = x.reserveToMarginUsd || 0;
     var equity = settleRows([
       { key: "e-capital", label: "Start capital", value: capital, formula: "paper capital at open", adds: true },
-      { key: "e-net", label: "+ Net PnL", value: netExact, formula: "from above", adds: true },
-      { key: "e-injected", label: "+ Outside cash injected", value: injected, formula: "top-ups added from outside the paper book", adds: true }
+      { key: "e-injected", label: "+ Added margin (fresh money)", value: injected, formula: "new money put in to keep the short above maintenance once the reserve was used up", adds: true },
+      { key: "e-reserve", label: "of which reserve moved to margin", value: reserveUsed, formula: "the book's own cash, already inside start capital; not new money", adds: false, depth: 1 },
+      { key: "e-net", label: "+ Net PnL", value: netExact, formula: "from above; measured against money in", adds: true }
     ], equityExact);
 
     return {
@@ -352,7 +358,7 @@
       calcGroupHtml("Realised PnL (card row)", L.realised, "= Realised PnL", "collected fees + closed legs + funding - re-centre cost") +
       calcGroupHtml("Unrealised PnL (card row)", L.unrealised, "= Unrealised PnL", "open LP + open short + uncollected fees") +
       calcGroupHtml("Net check", L.split, "= Net PnL", "Realised + Unrealised") +
-      calcGroupHtml("Equity check", L.equity, "= Equity", "start capital + net + outside cash injected") +
+      calcGroupHtml("Equity check", L.equity, "= Equity", "money in (start capital + added margin) + net") +
     "</div>";
   }
 
@@ -373,6 +379,100 @@
     return '<details class="yd-calc yd-calc--total">' +
       "<summary>How this is calculated</summary>" +
       breakdownBodyHtml(portfolioBreakdownLedger(summary)) +
+    "</details>";
+  }
+
+  /* Added margin, previous runs and the book history. Fresh money put in
+     to save the short is never folded silently into equity: every screen
+     that shows equity shows money in next to it. */
+  function shortDate(at) {
+    return String(at || "").slice(0, 10);
+  }
+
+  function moneyInHtml(s) {
+    var added = s.addedMarginUsd || 0;
+    var fresh = (s.topups || []).filter(function (t) { return (t.addedMarginUsd || 0) > 0; }).length;
+    return pnlMiniRow("Equity", usd(s.equityUsd), false, null, "yd-neutral") +
+      pnlMiniRow("Money in", usd(s.moneyInUsd), false, null, added > 0 ? "warn" : "yd-neutral") +
+      (added > 0
+        ? '<p class="yd-added-note warn">Includes ' + usd(added) + " added margin: fresh money put in over " +
+          fresh + " top-up" + (fresh === 1 ? "" : "s") + " to keep the short open. Net is measured against it.</p>"
+        : "");
+  }
+
+  /* Book history: open, re-centres and margin top-ups, newest
+     first. The summary line carries the top-up count and the added margin so
+     it is visible without opening the list. */
+  function historyEvents(s, st) {
+    var out = [];
+    (s.topups || []).forEach(function (t) {
+      out.push({
+        at: t.at,
+        kind: "topup",
+        label: "Margin top-up",
+        detail: (t.addedMarginUsd > 0 ? usd(t.addedMarginUsd, { decimals: 2 }) + " added margin" : "no new money") +
+          (t.fromReserveUsd > 0 ? ", " + usd(t.fromReserveUsd, { decimals: 2 }) + " from reserve" : "") +
+          ". " + (t.reason || ""),
+        value: t.amountUsd,
+        fresh: t.addedMarginUsd > 0
+      });
+    });
+    (st.recentres || []).forEach(function (r) {
+      out.push({
+        at: r.at || r.date,
+        kind: "recentre",
+        label: "Re-centre",
+        detail: (r.reason || "") + ". Cost " + usd(r.costUsd, { decimals: 2 }) + ".",
+        value: null
+      });
+    });
+    var openedAt = st.engine && st.engine.openedAt ? st.engine.openedAt.slice(0, 16).replace("T", " ") + " UTC" : st.openedAt;
+    if (openedAt) {
+      out.push({
+        at: openedAt,
+        kind: "open",
+        label: "Opened",
+        detail: "Fresh " + usd(s.config.capitalUsd) + " book.",
+        value: null
+      });
+    }
+    out.sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    return out;
+  }
+
+  function bookHistoryHtml(s, st, limit) {
+    var events = historyEvents(s, st);
+    if (!events.length) return "";
+    limit = limit || 12;
+    var topups = s.topups || [];
+    var added = s.addedMarginUsd || 0;
+    var reserve = s.reserveToMarginUsd || 0;
+    var fresh = topups.filter(function (t) { return (t.addedMarginUsd || 0) > 0; }).length;
+    var summary = topups.length
+      ? '<span class="warn">' + topups.length + " top-up" + (topups.length === 1 ? "" : "s") + ", " + fresh + " with new money</span>"
+      : added > 0
+        ? '<span class="warn">' + usd(added) + " added margin, list arrives with the next engine tick</span>"
+        : "<span>no margin top-ups</span>";
+    var head = topups.length
+      ? '<p class="yd-calc-note warn">' + usd(added, { decimals: 2 }) + " added margin (new money) over " + fresh + " top-up" + (fresh === 1 ? "" : "s") +
+        (reserve > 0 ? "; " + usd(reserve, { decimals: 2 }) + " moved from the book's own reserve first" : "") + ".</p>"
+      : "";
+    var rows = events.slice(0, limit).map(function (e) {
+      return '<div class="yd-calc-row yd-hist-row yd-hist-row--' + e.kind + '">' +
+        '<span class="yd-calc-main"><span class="yd-calc-label">' + esc(e.label) + " / " + esc(e.at) + "</span>" +
+          '<small class="yd-calc-formula">' + esc(e.detail) + "</small>" +
+        "</span>" +
+        (e.value === null
+          ? '<span class="yd-calc-val muted"></span>'
+          : '<span class="yd-calc-val ' + (e.fresh ? "warn" : "") + '">' + usd(e.value, { decimals: 2 }) + "</span>") +
+      "</div>";
+    }).join("");
+    var more = events.length > limit
+      ? '<p class="yd-calc-note">' + (events.length - limit) + " older events in the engine log (" + esc(String(st.engine && st.engine.eventsFile || "event log").replace(/\\/g, "/")) + ").</p>"
+      : "";
+    return '<details class="yd-calc yd-history">' +
+      "<summary>Book history:&nbsp;" + summary + "</summary>" +
+      '<div class="yd-calc-body">' + head + '<div class="yd-calc-group">' + rows + "</div>" + more + "</div>" +
     "</details>";
   }
 
@@ -427,6 +527,7 @@
             (opts.overrideCoinIds && opts.overrideCoinIds.indexOf(coin.id) !== -1)
             ? '<span class="paper-badge paper-badge--local">LOCAL OVERRIDE</span>' : "") +
           (cut ? '<span class="paper-badge paper-badge--delever">AUTO-DELEVERAGED</span>' : "") +
+          (s.addedMarginUsd > 0 ? '<span class="paper-badge paper-badge--delever">ADDED MARGIN ' + usd(s.addedMarginUsd) + "</span>" : "") +
         "</div>" +
       "</header>" +
       '<div class="yd-marks"><span class="paper-head-note">Marks ' + esc(base) + "/" + esc(quote) + " " + poolRatio +
@@ -435,17 +536,22 @@
         '<div class="yd-coin-range">' + axis + shortLine + "</div>" +
         '<div class="yd-coin-pnl">' +
           '<div class="yd-pnl-mini">' +
+            moneyInHtml(s) +
             pnlMiniRow("Realised", usd(s.realisedPnlUsd, { sign: true })) +
             pnlMiniRow("Unrealised", usd(s.unrealisedPnlUsd, { sign: true })) +
             pnlMiniRow("Net", usd(s.netPnlUsd, { sign: true }), true, pct(s.netPct, { sign: true })) +
             pnlMiniRow("Yield", pct(s.netPct, { sign: true }), false, null, s.netPct >= 0 ? "green" : "red") +
           "</div>" +
           breakdownHtml(s) +
+          bookHistoryHtml(s, st) +
           '<div class="yd-stack-note">Unrealised breakdown</div>' +
           stackHtml(s) +
           contribHtml(s) +
           '<div class="yd-coin-details">' +
             "<span>Equity <b>" + usd(s.equityUsd, { decimals: 2 }) + "</b></span>" +
+            "<span>Money in <b" + (s.addedMarginUsd > 0 ? ' class="warn"' : "") + ">" + usd(s.moneyInUsd, { decimals: 2 }) + "</b></span>" +
+            "<span>Added margin <b" + (s.addedMarginUsd > 0 ? ' class="warn"' : "") + ">" + usd(s.addedMarginUsd, { decimals: 2 }) + "</b></span>" +
+            "<span>Reserve to margin <b>" + usd(s.reserveToMarginUsd, { decimals: 2 }) + "</b></span>" +
             "<span>Fees <b>" + usd(fees, { sign: true, decimals: 2 }) + "</b></span>" +
             "<span>IL estimate <b>" + usd(il, { sign: true, decimals: 2 }) + "</b></span>" +
             "<span>Hedge / short <b>" + usd(hedge, { sign: true, decimals: 2 }) + "</b></span>" +
@@ -470,6 +576,21 @@
     }).join("");
   }
 
+  function moneyInTotalsHtml(t) {
+    var added = t.injectedUsd || 0;
+    var out = '<div class="yd-money-in">' +
+      pnlMiniRow("Money in", usd(t.moneyInUsd), false, null, added > 0 ? "warn" : "yd-neutral") +
+      '<div class="yd-tile-sub' + (added > 0 ? " warn" : "") + '">' +
+        (added > 0
+          ? usd(t.capitalUsd) + " start + " + usd(added) + " added margin (fresh money, " + t.freshTopupCount + " top-ups)" +
+            (t.reserveToMarginUsd > 0 ? "; " + usd(t.reserveToMarginUsd) + " more came from the books' own reserve" : "")
+          : "No added margin: equity is start capital + net" +
+            (t.reserveToMarginUsd > 0 ? "; " + usd(t.reserveToMarginUsd) + " reserve moved to margin" : "")) +
+      "</div>" +
+    "</div>";
+    return out;
+  }
+
   function totalsHtml(summary, opts) {
     opts = opts || {};
     var t = summary.totals;
@@ -488,6 +609,7 @@
         '<div class="yd-tile-value">' + usd(t.equityUsd) + "</div>" +
         '<div class="yd-tile-sub">Started ' + usd(t.capitalUsd) + " across " + t.coinCount + " coin" + (t.coinCount === 1 ? "" : "s") +
           (started ? " on " + esc(started) : "") + "</div>" +
+        moneyInTotalsHtml(t) +
         (spark ? '<div class="yd-spark">' + spark + "</div>" : "") +
         (sparkNote ? '<div class="yd-spark-note">' + esc(sparkNote) + "</div>" : "") +
       "</div>" +
@@ -499,6 +621,7 @@
           pnlMiniRow("Net", usd(t.netPnlUsd, { sign: true }), true, pct(t.netPct, { sign: true })) +
           pnlMiniRow("Yield", pct(t.yieldPct, { decimals: 2 }), false, null, t.yieldPct >= 0 ? "green" : "red") +
         "</div>" +
+        '<div class="yd-tile-sub">Net = equity ' + usd(t.equityUsd) + " - money in " + usd(t.moneyInUsd) + "</div>" +
         '<div class="yd-tile-sub">' + t.inRangeCount + " of " + t.coinCount + " coins in range" +
           (liqText ? " / " + esc(liqText) : "") + "</div>" +
         portfolioBreakdownHtml(summary) +
@@ -602,16 +725,29 @@
     return st;
   }
 
+  /* Daily portfolio marks. equityUsd and moneyInUsd sum the books that were
+     running that day; netPnlUsd = equity - money in, so a top-up (which
+     raises both) and a book opening later (which starts at 0 net) never show up as
+     a jump. Days before a moneyInUsd field existed fall back to the book's
+     capital. */
   function historyPoints(input) {
     var summary = summarize(input);
     var byDate = {};
     summary.coins.forEach(function (c) {
+      var capital = c.snapshot.config.capitalUsd;
       ((c.state.history) || []).forEach(function (h) {
         if (!h || !h.date) return;
-        byDate[h.date] = (byDate[h.date] || 0) + (Number(h.equityUsd) || 0);
+        var eq = Number(h.equityUsd) || 0;
+        var mi = isFinite(Number(h.moneyInUsd)) && h.moneyInUsd !== undefined && h.moneyInUsd !== null ? Number(h.moneyInUsd) : capital;
+        var d = byDate[h.date] || (byDate[h.date] = { equityUsd: 0, moneyInUsd: 0, netPnlUsd: 0 });
+        d.equityUsd += eq;
+        d.moneyInUsd += mi;
+        d.netPnlUsd += eq - mi;
       });
     });
-    return Object.keys(byDate).sort().map(function (d) { return { date: d, equityUsd: byDate[d] }; });
+    return Object.keys(byDate).sort().map(function (d) {
+      return { date: d, equityUsd: byDate[d].equityUsd, moneyInUsd: byDate[d].moneyInUsd, netPnlUsd: byDate[d].netPnlUsd };
+    });
   }
 
   return {
@@ -621,6 +757,10 @@
     totalsHtml: totalsHtml,
     stateWithLiveMarks: stateWithLiveMarks,
     historyPoints: historyPoints,
+    historyEvents: historyEvents,
+    bookHistoryHtml: bookHistoryHtml,
+    moneyInHtml: moneyInHtml,
+    moneyInTotalsHtml: moneyInTotalsHtml,
     stackHtml: stackHtml,
     contribHtml: contribHtml,
     pnlMiniRow: pnlMiniRow,

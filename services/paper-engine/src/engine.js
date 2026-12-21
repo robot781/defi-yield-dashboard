@@ -175,12 +175,15 @@ function openPositionState(params, sample, opts) {
       realisedPoolPnlUsd: 0,
       realisedHedgePnlUsd: 0,
       realisedIlUsd: 0,
-      injectedUsd: 0
+      injectedUsd: 0,
+      reserveToMarginUsd: 0
     },
     below: { hours: 0, side: null, since: null },
     recentres: [],
+    topups: [],
+    run: opts.run || 1,
     lastTick: markOf(sample, ratio, true, position.Lraw, null),
-    daily: [{ date: day(sample.ts), equityUsd: params.capitalUsd }],
+    daily: [{ date: day(sample.ts), equityUsd: params.capitalUsd, moneyInUsd: params.capitalUsd }],
     stats: { ticks: 0, inRangeTicks: 0, aboveTicks: 0, belowTicks: 0 },
     status: { lastError: null, gaps: 0, tickCount: 0 }
   };
@@ -294,6 +297,11 @@ function reserveCountsAsMargin(state) {
   return !state.params || state.params.reserveAsMargin !== false;
 }
 
+const TOPUP_REASON = "Short equity below maintenance at the worst price in the interval.";
+// The list on the state is for display; totals live in accruals and the full
+// history stays in the event log, so capping the list loses no money.
+const MAX_TOPUPS = 500;
+
 function topUpIfNeeded(state, sample, events, atIso) {
   const p = state.position;
   const high = sample.fartHigh === undefined || sample.fartHigh === null ? shortMark(sample) : sample.fartHigh;
@@ -308,12 +316,26 @@ function topUpIfNeeded(state, sample, events, atIso) {
     if (fromReserve > 0) {
       state.reserveUsd -= fromReserve;
       p.marginUsd += fromReserve;
+      state.accruals.reserveToMarginUsd = (state.accruals.reserveToMarginUsd || 0) + fromReserve;
     }
     if (injected > 0) {
       p.marginUsd += injected;
       p.injectedUsd += injected;
       state.accruals.injectedUsd += injected;
     }
+    // Every top-up is kept on the state, not only in the event log, so the
+    // dashboard can list it: reserve moves are the book's own cash, injected
+    // is fresh money added from outside ("added margin" in the UI).
+    if (!Array.isArray(state.topups)) state.topups = [];
+    state.topups.push({
+      at: atIso,
+      amountUsd: add,
+      fromReserveUsd: fromReserve,
+      injectedUsd: injected,
+      worstPriceUsd: high,
+      reason: TOPUP_REASON
+    });
+    if (state.topups.length > MAX_TOPUPS) state.topups = state.topups.slice(-MAX_TOPUPS);
     events.push({
       at: atIso,
       type: "topup",
@@ -321,7 +343,7 @@ function topUpIfNeeded(state, sample, events, atIso) {
       fromReserveUsd: fromReserve,
       injectedUsd: injected,
       fartHighUsd: high,
-      reason: "Short equity below maintenance at the worst price in the interval."
+      reason: TOPUP_REASON
     });
     return add;
   }
@@ -626,8 +648,11 @@ function tick(state, sample, opts) {
   const eq = equityOf(state, sample);
   const date = day(sample.ts);
   const last = state.daily[state.daily.length - 1];
-  if (last && last.date === date) last.equityUsd = eq.equityUsd;
-  else state.daily.push({ date, equityUsd: eq.equityUsd });
+  const moneyIn = state.params.capitalUsd + state.accruals.injectedUsd;
+  if (last && last.date === date) {
+    last.equityUsd = eq.equityUsd;
+    last.moneyInUsd = moneyIn;
+  } else state.daily.push({ date, equityUsd: eq.equityUsd, moneyInUsd: moneyIn });
   if (state.daily.length > 400) state.daily = state.daily.slice(-400);
   state.updatedAt = atIso;
   return { state, events, skipped: false };
@@ -674,6 +699,8 @@ function snapshot(state, sample) {
     recentreCostUsd: state.accruals.recentreCostUsd,
     realisedPnlUsd: state.accruals.realisedPnlUsd,
     injectedUsd: state.accruals.injectedUsd,
+    reserveToMarginUsd: state.accruals.reserveToMarginUsd || 0,
+    moneyInUsd: state.params.capitalUsd + state.accruals.injectedUsd,
     ilUsd: state.accruals.realisedIlUsd + il,
     currentIlUsd: il,
     hedgePnlUsd: state.accruals.realisedHedgePnlUsd + eq.shortPnlUsd,
@@ -685,6 +712,7 @@ function snapshot(state, sample) {
 
 module.exports = {
   SCHEMA,
+  TOPUP_REASON,
   openPositionState,
   tick,
   recentre,

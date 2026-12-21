@@ -24,6 +24,10 @@
   //                    IL sits inside this) + the short mark (shortPnl)
   //                    + uncollected LP fees.
   //   Net PnL        = realised + unrealised = equity - capital - injected.
+  //   Money in       = capital + added margin (acc.injectedUsd: fresh money
+  //                    put in to keep the short above maintenance). Equity
+  //                    always includes that money, so it is shown next to
+  //                    equity and Net % is measured against money in.
   // The paper engine accrues fees from Orca fee growth but has no collect or
   // claim step, so collectedFeesUsd is 0 and every accrued fee is unrealised.
   // If a collect step is ever added it must raise collectedFeesUsd here, and
@@ -104,6 +108,10 @@
       realisedPnlUsd: realisedPnl,
       unrealisedPnlUsd: unrealisedPnl,
       injectedUsd: injected,
+      addedMarginUsd: injected,
+      moneyInUsd: c.capitalUsd + injected,
+      reserveToMarginUsd: acc.reserveToMarginUsd || 0,
+      topups: Array.isArray(state.topups) ? state.topups : [],
       ilUsd: acc.ilUsd === undefined ? null : acc.ilUsd,
       currentIlUsd: currentIl,
       hedgePnlUsd: acc.hedgePnlUsd === undefined ? shortPnl : acc.hedgePnlUsd,
@@ -112,7 +120,7 @@
       belowSide: state.engine && state.engine.below ? state.engine.below.side : null,
       engine: state.engine || null,
       netPnlUsd: equity - c.capitalUsd - injected,
-      netPct: (equity - c.capitalUsd - injected) / c.capitalUsd,
+      netPct: (equity - c.capitalUsd - injected) / (c.capitalUsd + injected),
       equityUsd: equity,
       reserveUsd: reserveUsd(c),
       inRange: inRange,
@@ -156,6 +164,10 @@
       fundingReceivedUsd: 0,
       recentreCostUsd: 0,
       injectedUsd: 0,
+      moneyInUsd: 0,
+      reserveToMarginUsd: 0,
+      topupCount: 0,
+      freshTopupCount: 0,
       recentres: 0,
       inRangeCount: 0,
       coinCount: coins.length
@@ -171,10 +183,14 @@
       totals.fundingReceivedUsd += s.fundingReceivedUsd;
       totals.recentreCostUsd += s.recentreCostUsd;
       totals.injectedUsd += s.injectedUsd;
+      totals.moneyInUsd += s.moneyInUsd;
+      totals.reserveToMarginUsd += s.reserveToMarginUsd;
+      totals.topupCount += s.topups.length;
+      totals.freshTopupCount += s.topups.filter(function (t) { return (t.addedMarginUsd || 0) > 0; }).length;
       totals.recentres += s.recentres;
       if (s.inRange) totals.inRangeCount += 1;
     });
-    totals.netPct = totals.capitalUsd > 0 ? totals.netPnlUsd / totals.capitalUsd : 0;
+    totals.netPct = totals.moneyInUsd > 0 ? totals.netPnlUsd / totals.moneyInUsd : 0;
     totals.yieldPct = totals.netPct;
     return {
       coins: coins,

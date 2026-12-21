@@ -212,6 +212,8 @@ function paperStateFromEngine(state, sample, opts) {
     recentres: state.recentres.length,
     realisedPnlUsd: round(a.realisedPnlUsd, 2),
     injectedUsd: round(a.injectedUsd, 2),
+    reserveToMarginUsd: round(a.reserveToMarginUsd || 0, 2),
+    moneyInUsd: round(state.params.capitalUsd + (a.injectedUsd || 0), 2),
     ilUsd: round(snap.ilUsd, 2),
     currentIlUsd: round(snap.currentIlUsd, 2),
     hedgePnlUsd: round(snap.hedgePnlUsd, 2)
@@ -266,8 +268,20 @@ function paperStateFromEngine(state, sample, opts) {
     marks,
     accruals,
     funding,
-    history: state.daily.map((d) => ({ date: d.date, equityUsd: round(d.equityUsd, 2) })),
+    history: state.daily.map((d) => {
+      const h = { date: d.date, equityUsd: round(d.equityUsd, 2) };
+      if (Number.isFinite(d.moneyInUsd)) h.moneyInUsd = round(d.moneyInUsd, 2);
+      return h;
+    }),
     recentres,
+    topups: (Array.isArray(state.topups) ? state.topups : []).map((t) => ({
+      at: displayTs(t.at),
+      amountUsd: round(t.amountUsd, 2),
+      fromReserveUsd: round(t.fromReserveUsd, 2),
+      addedMarginUsd: round(t.injectedUsd, 2),
+      worstPriceUsd: t.worstPriceUsd === undefined ? null : t.worstPriceUsd,
+      reason: t.reason || E.TOPUP_REASON
+    })),
     engine
   };
 }

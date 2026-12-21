@@ -206,7 +206,7 @@
       mockDef("paper.accruals.recentreCostUsd", "Paper re-centre cost", GROUPS.PAPER, "usd", "Swap plus short-resize cost at every re-centre."),
       mockDef("paper.accruals.recentres", "Paper re-centre events", GROUPS.PAPER, "int", "Engine re-centre count."),
       mockDef("paper.accruals.realisedPnlUsd", "Paper closed-trade PnL", GROUPS.PAPER, "usd", "Pool and short PnL locked in at re-centres; funding and re-centre costs are separate."),
-      mockDef("paper.accruals.injectedUsd", "Paper external top-ups", GROUPS.PAPER, "usd", "Collateral added to keep the short above maintenance."),
+      mockDef("paper.accruals.injectedUsd", "Paper added margin", GROUPS.PAPER, "usd", "Fresh money added to keep the short above maintenance once the reserve is used up. Counted in money in, never as profit."),
       mockDef("paper.accruals.ilUsd", "Paper IL estimate", GROUPS.PAPER, "usd", "Pool value minus holding the entry basket, realised plus current."),
       mockDef("paper.accruals.hedgePnlUsd", "Paper hedge PnL", GROUPS.PAPER, "usd", "Realised short PnL plus the current unrealised mark."),
       mockDef("paper.engine.hoursBelow", "Hours below range", GROUPS.PAPER, "number", "Consecutive engine hours below the range, capped for gaps."),
@@ -693,7 +693,7 @@
       });
       put("paper.accruals.injectedUsd", state.accruals.injectedUsd || 0, {
         status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
-        note: "External collateral added when the short needed maintenance margin.", kind: "usd"
+        note: "Added margin: fresh money put in when the short needed maintenance margin and the reserve was used up. Part of money in.", kind: "usd"
       });
       put("paper.accruals.ilUsd", state.accruals.ilUsd === undefined ? null : state.accruals.ilUsd, {
         status: "live", source: engSource, fetchedAt: engAt, maxAgeMs: engineMaxAge,
