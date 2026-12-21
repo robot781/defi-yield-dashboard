@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-21T20:10:23.436Z",
+  "updatedAt": "2026-12-21T20:20:25.336Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -87,12 +87,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1797883823436,
-    "at": "2026-12-21T20:10:23.436Z",
+    "ts": 1797884425336,
+    "at": "2026-12-21T20:20:25.336Z",
     "ratio": 0.734373664124479,
     "fartUsd": 0.734373664124479,
     "solUsd": 1,
-    "hlFartUsd": 0.7331,
+    "hlFartUsd": 0.73394,
     "poolFartUsd": 0.734373664124479,
     "poolSolUsd": 1,
     "inRange": true,
@@ -102,8 +102,8 @@
     "feeGrowthFart": "1633470300931268314",
     "feeGrowthSol": "2659001676214581854",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000188194701824121,
-    "poolTvlUsd": 575424.8161183591,
+    "poolFeePerDay": 0.00018508535824427,
+    "poolTvlUsd": 575157.3719726607,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -145,20 +145,20 @@
     },
     {
       "date": "2026-12-21",
-      "equityUsd": 5141.622015940642,
+      "equityUsd": 5138.194607169762,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1053,
-    "inRangeTicks": 687,
+    "ticks": 1054,
+    "inRangeTicks": 688,
     "aboveTicks": 327,
     "belowTicks": 39
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 1053
+    "tickCount": 1054
   },
   "funding": {
     "legs": [
@@ -185,11 +185,11 @@
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null,
     "live": {
-      "fundingHourly": -0.0001638503,
-      "predictedHourly": -0.0001620857,
-      "markPx": 0.7331,
-      "oraclePx": 0.7346,
-      "at": "2026-12-21T20:10:22.377Z",
+      "fundingHourly": -0.0001747306,
+      "predictedHourly": -0.0001742827,
+      "markPx": 0.73388,
+      "oraclePx": 0.7355,
+      "at": "2026-12-21T20:20:24.540Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-21T20:00:26.110Z",
