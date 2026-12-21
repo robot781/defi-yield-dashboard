@@ -1,3 +1,4 @@
 {"at":"2026-12-21T04:40:22.984Z","type":"open","ratio":0.002157405563721722,"poolUsd":3333.333333333333,"shortNotionalUsd":3347.0114640798142}
 {"at":"2026-12-21T05:00:24.858Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.041736,"totalUsd":0.041736,"appliedThrough":"2026-12-21T05:00:00.047Z"}
 {"at":"2026-12-21T05:50:22.540Z","type":"below_start","ratio":0.00210132440731139}
+{"at":"2026-12-21T06:00:26.213Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.160876,"totalUsd":0.202612,"appliedThrough":"2026-12-21T06:00:00.044Z"}
