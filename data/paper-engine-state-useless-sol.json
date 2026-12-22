@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-22T08:00:25.671Z",
+  "updatedAt": "2026-12-22T08:10:34.553Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -111,12 +111,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1797926425671,
-    "at": "2026-12-22T08:00:25.671Z",
+    "ts": 1797927034553,
+    "at": "2026-12-22T08:10:34.553Z",
     "ratio": 0.0019391144345567255,
     "fartUsd": 0.11039115783076292,
     "solUsd": 56.92864529472596,
-    "hlFartUsd": 0.11093,
+    "hlFartUsd": 0.11007,
     "poolFartUsd": 0.11039115783076292,
     "poolSolUsd": 56.92864529472596,
     "inRange": true,
@@ -126,8 +126,8 @@
     "feeGrowthFart": "38958065571192872978",
     "feeGrowthSol": "17337804610526667871",
     "poolLiquidity": 12138716790465,
-    "poolFeePerDay": 0.00314052732697785,
-    "poolTvlUsd": 491168.2448174257,
+    "poolFeePerDay": 0.00303690882182604,
+    "poolTvlUsd": 489094.1951897151,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -139,20 +139,20 @@
     },
     {
       "date": "2026-12-22",
-      "equityUsd": 5051.967382938644,
+      "equityUsd": 5074.6530142289785,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 166,
-    "inRangeTicks": 83,
+    "ticks": 167,
+    "inRangeTicks": 84,
     "aboveTicks": 0,
     "belowTicks": 83
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 166
+    "tickCount": 167
   },
   "funding": {
     "coin": "USELESS",
@@ -183,10 +183,10 @@
     ],
     "live": {
       "fundingHourly": 0.0000125,
-      "predictedHourly": 0.0000281279,
-      "markPx": 0.11092,
-      "oraclePx": 0.11079,
-      "at": "2026-12-22T08:00:24.402Z",
+      "predictedHourly": 0.0000125,
+      "markPx": 0.11007,
+      "oraclePx": 0.109996,
+      "at": "2026-12-22T08:10:33.823Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
