@@ -51,3 +51,4 @@
 {"at":"2026-12-22T13:00:25.454Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.059701,"totalUsd":7.363135,"appliedThrough":"2026-12-22T13:00:00.005Z"}
 {"at":"2026-12-22T13:50:34.815Z","type":"recentre","ratio":0.0018940393051520513,"costUsd":1.8000971663366934,"swapCostUsd":1.7981746347435597,"poolUsdBefore":2850.6972146054563,"poolUsdAfter":2848.8971174391195,"shortNotionalBefore":2932.6531944072026,"shortQtyBefore":26282.964638888712,"shortNotionalAfter":2837.4799071414777,"shortQtyAfter":26322.438538563016,"reason":"Below range 3h","sampleStatus":"live"}
 {"at":"2026-12-22T14:00:21.788Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.089639,"totalUsd":7.452774,"appliedThrough":"2026-12-22T14:00:00.052Z"}
+{"at":"2026-12-22T15:00:20.412Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.035746,"totalUsd":7.48852,"appliedThrough":"2026-12-22T15:00:00.007Z"}
