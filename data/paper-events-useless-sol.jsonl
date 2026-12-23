@@ -82,3 +82,4 @@
 {"at":"2026-12-23T11:00:21.279Z","type":"below_start","ratio":0.0018555740019879346}
 {"at":"2026-12-23T11:00:21.279Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.035877,"totalUsd":8.291635,"appliedThrough":"2026-12-23T11:00:00.011Z"}
 {"at":"2026-12-23T12:00:32.050Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.035831,"totalUsd":8.327467,"appliedThrough":"2026-12-23T12:00:00.112Z"}
+{"at":"2026-12-23T12:20:25.471Z","type":"in_range","ratio":0.001873571326024624}
