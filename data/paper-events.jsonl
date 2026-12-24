@@ -223,3 +223,4 @@
 {"at":"2026-12-24T20:00:23.771Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.047333,"totalUsd":10.154006,"appliedThrough":"2026-12-24T20:00:00.029Z"}
 {"at":"2026-12-24T21:00:23.401Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.047326,"totalUsd":10.201332,"appliedThrough":"2026-12-24T21:00:00.046Z"}
 {"at":"2026-12-24T22:00:19.712Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.012686,"totalUsd":10.214018,"appliedThrough":"2026-12-24T22:00:00.024Z"}
+{"at":"2026-12-24T23:00:21.002Z","type":"funding","coin":"fart-sol","hlCoin":"FARTCOIN","hours":1,"amountUsd":0.047765,"totalUsd":10.261783,"appliedThrough":"2026-12-24T23:00:00.014Z"}
