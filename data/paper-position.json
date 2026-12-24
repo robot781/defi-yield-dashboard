@@ -56,8 +56,8 @@
     "poolFartUsd": 0.06567895097490024,
     "poolSolUsd": 60.377880184331794,
     "hlFartUsd": 0.06553,
-    "hlSolUsd": 60.4443,
-    "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+    "hlSolUsd": 60.377880184331794,
+    "source": "DexScreener + Hyperliquid",
     "asOf": "2026-12-24 22:10 UTC",
     "status": "live"
   },
@@ -264,8 +264,8 @@
             "poolFartUsd": 0.06567895097490024,
             "poolSolUsd": 60.377880184331794,
             "hlFartUsd": 0.06553,
-            "hlSolUsd": 60.4443,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "hlSolUsd": 60.377880184331794,
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 22:10 UTC",
             "status": "live"
           },
@@ -466,7 +466,7 @@
             "poolSolUsd": 1,
             "hlFartUsd": 0.75608,
             "hlSolUsd": 1,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 22:10 UTC",
             "status": "live"
           },
@@ -678,7 +678,7 @@
             "poolSolUsd": 60.24481106971793,
             "hlFartUsd": 0.11486,
             "hlSolUsd": 60.24481106971793,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 22:10 UTC",
             "status": "live"
           },
