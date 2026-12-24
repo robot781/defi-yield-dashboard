@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-24T16:10:24.054Z",
+  "updatedAt": "2026-12-24T16:20:20.118Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -37,7 +37,7 @@
     "entrySolQty": 10.482728444841914
   },
   "accruals": {
-    "feesEarnedUsd": 176.25010713865785,
+    "feesEarnedUsd": 176.44159848320487,
     "fundingReceivedUsd": 9.389202168062512,
     "recentreCostUsd": 7.581085974248163,
     "realisedPnlUsd": 50.70014649415896,
@@ -129,23 +129,23 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798128624054,
-    "at": "2026-12-24T16:10:24.054Z",
-    "ratio": 0.0019452109759353707,
-    "fartUsd": 0.11934920938744695,
-    "solUsd": 61.35540610450077,
-    "hlFartUsd": 0.11942,
-    "poolFartUsd": 0.11934920938744695,
-    "poolSolUsd": 61.35540610450077,
+    "ts": 1798129220118,
+    "at": "2026-12-24T16:20:20.118Z",
+    "ratio": 0.0019432055860921595,
+    "fartUsd": 0.12001559889232405,
+    "solUsd": 61.76165803108808,
+    "hlFartUsd": 0.11981,
+    "poolFartUsd": 0.12001559889232405,
+    "poolSolUsd": 61.76165803108808,
     "inRange": true,
     "Lraw": 757865086057.1595,
     "feeGrowthA": "17379384961551226573",
-    "feeGrowthB": "38979725730178208903",
-    "feeGrowthFart": "38979725730178208903",
+    "feeGrowthB": "38979764566605821134",
+    "feeGrowthFart": "38979764566605821134",
     "feeGrowthSol": "17379384961551226573",
     "poolLiquidity": 16573409105688,
-    "poolFeePerDay": 0.00290425427927329,
-    "poolTvlUsd": 547084.8531889899,
+    "poolFeePerDay": 0.002902410248436,
+    "poolTvlUsd": 548031.1607671474,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -167,20 +167,20 @@
     },
     {
       "date": "2026-12-24",
-      "equityUsd": 5186.576290599509,
+      "equityUsd": 5195.422896749693,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 506,
-    "inRangeTicks": 336,
+    "ticks": 507,
+    "inRangeTicks": 337,
     "aboveTicks": 0,
     "belowTicks": 170
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 506
+    "tickCount": 507
   },
   "funding": {
     "coin": "USELESS",
@@ -216,9 +216,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.1195,
-      "oraclePx": 0.119458,
-      "at": "2026-12-24T16:10:22.502Z",
+      "markPx": 0.11981,
+      "oraclePx": 0.11975,
+      "at": "2026-12-24T16:20:18.477Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
