@@ -56,8 +56,8 @@ window.YDPaperState = {
     "poolFartUsd": 0.06758833540612393,
     "poolSolUsd": 60.37466547725246,
     "hlFartUsd": 0.06768,
-    "hlSolUsd": 60.3617,
-    "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+    "hlSolUsd": 60.37466547725246,
+    "source": "DexScreener + Hyperliquid",
     "asOf": "2026-12-24 10:57 UTC",
     "status": "live"
   },
@@ -264,8 +264,8 @@ window.YDPaperState = {
             "poolFartUsd": 0.06758833540612393,
             "poolSolUsd": 60.37466547725246,
             "hlFartUsd": 0.06768,
-            "hlSolUsd": 60.3617,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "hlSolUsd": 60.37466547725246,
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 10:57 UTC",
             "status": "live"
           },
@@ -466,7 +466,7 @@ window.YDPaperState = {
             "poolSolUsd": 1,
             "hlFartUsd": 0.7679,
             "hlSolUsd": 1,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 10:57 UTC",
             "status": "live"
           },
@@ -678,7 +678,7 @@ window.YDPaperState = {
             "poolSolUsd": 60.44852191641181,
             "hlFartUsd": 0.11864,
             "hlSolUsd": 60.44852191641181,
-            "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
+            "source": "DexScreener + Hyperliquid",
             "asOf": "2026-12-24 10:57 UTC",
             "status": "live"
           },
