@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-24T03:44:58.510Z",
+  "updatedAt": "2026-12-24T03:50:20.602Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
@@ -71,12 +71,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1798083898510,
-    "at": "2026-12-24T03:44:58.510Z",
+    "ts": 1798084220602,
+    "at": "2026-12-24T03:50:20.602Z",
     "ratio": 0.0011233642243489764,
     "fartUsd": 0.066231473993006,
     "solUsd": 58.958147818343726,
-    "hlFartUsd": 0.06631,
+    "hlFartUsd": 0.06637,
     "poolFartUsd": 0.066231473993006,
     "poolSolUsd": 58.958147818343726,
     "inRange": false,
@@ -86,8 +86,8 @@
     "feeGrowthFart": "1974904572245563119",
     "feeGrowthSol": "4697377854627929814",
     "poolLiquidity": 11747994156604,
-    "poolFeePerDay": 0.000339808706737489,
-    "poolTvlUsd": 484818.9226341101,
+    "poolFeePerDay": 0.000341210014455664,
+    "poolTvlUsd": 484916.59060242545,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -144,20 +144,20 @@
     },
     {
       "date": "2026-12-24",
-      "equityUsd": 4642.827645648155,
+      "equityUsd": 4639.374783874678,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1390,
+    "ticks": 1391,
     "inRangeTicks": 172,
-    "aboveTicks": 1195,
+    "aboveTicks": 1196,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 1390
+    "tickCount": 1391
   },
   "funding": {
     "legs": [
@@ -182,9 +182,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.06631,
-      "oraclePx": 0.06631,
-      "at": "2026-12-24T03:44:57.860Z",
+      "markPx": 0.06637,
+      "oraclePx": 0.06637,
+      "at": "2026-12-24T03:50:19.739Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-24T03:00:20.976Z",
