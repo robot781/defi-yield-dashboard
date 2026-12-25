@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "fart-sol-hedged-lp",
   "createdAt": "2026-12-14T12:06:21.734Z",
-  "updatedAt": "2026-12-25T15:50:19.893Z",
+  "updatedAt": "2026-12-25T16:00:21.649Z",
   "openedAt": "2026-12-14T12:06:21.734Z",
   "params": {
     "leverage": 3,
@@ -31,14 +31,14 @@
     "poolUsd": 3132.3189907628166,
     "qtyFart": 57547.69622463355,
     "shortEntryFartUsd": 0.0543,
-    "marginUsd": 1323.2680914181492,
+    "marginUsd": 1323.3160646164145,
     "injectedUsd": 0,
     "entryFartQty": 45447.6072223428,
     "entrySolQty": 11.833849046452006
   },
   "accruals": {
     "feesEarnedUsd": 35.79730617186486,
-    "fundingReceivedUsd": 11.042229976634621,
+    "fundingReceivedUsd": 11.090203174899882,
     "recentreCostUsd": 1.9791803685564928,
     "realisedPnlUsd": 2.079588128442765,
     "realisedPoolPnlUsd": -199.0351622019598,
@@ -71,23 +71,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1798213819893,
-    "at": "2026-12-25T15:50:19.893Z",
-    "ratio": 0.0010932641962501698,
-    "fartUsd": 0.06647767807446037,
-    "solUsd": 60.80659945004583,
-    "hlFartUsd": 0.06649,
-    "poolFartUsd": 0.06647767807446037,
-    "poolSolUsd": 60.80659945004583,
+    "ts": 1798214421649,
+    "at": "2026-12-25T16:00:21.649Z",
+    "ratio": 0.00109488784365992,
+    "fartUsd": 0.06668226602582086,
+    "solUsd": 60.90328467153285,
+    "hlFartUsd": 0.06675,
+    "poolFartUsd": 0.06668226602582086,
+    "poolSolUsd": 60.90328467153285,
     "inRange": false,
     "Lraw": 1190607614841.2024,
-    "feeGrowthA": "4701529624344468987",
+    "feeGrowthA": "4701550926205071477",
     "feeGrowthB": "1978976831786169774",
     "feeGrowthFart": "1978976831786169774",
-    "feeGrowthSol": "4701529624344468987",
+    "feeGrowthSol": "4701550926205071477",
     "poolLiquidity": 6179264987563,
-    "poolFeePerDay": 0.000275922902365755,
-    "poolTvlUsd": 485903.4484295496,
+    "poolFeePerDay": 0.000271351457871325,
+    "poolTvlUsd": 489877.7055143376,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -149,20 +149,20 @@
     },
     {
       "date": "2026-12-25",
-      "equityUsd": 4741.436688162339,
+      "equityUsd": 4732.084477679641,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1608,
+    "ticks": 1609,
     "inRangeTicks": 172,
-    "aboveTicks": 1413,
+    "aboveTicks": 1414,
     "belowTicks": 23
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 1608
+    "tickCount": 1609
   },
   "funding": {
     "legs": [
@@ -175,9 +175,9 @@
         "qtyFart": 57547.69622463355
       }
     ],
-    "appliedThroughTs": 1798210800035,
-    "hours": 267,
-    "totalUsd": 11.042229976634621,
+    "appliedThroughTs": 1798214400011,
+    "hours": 268,
+    "totalUsd": 11.090203174899882,
     "coin": "FARTCOIN",
     "available": true,
     "reason": null,
@@ -187,13 +187,13 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.06654,
-      "oraclePx": 0.06656,
-      "at": "2026-12-25T15:50:19.159Z",
+      "markPx": 0.06675,
+      "oraclePx": 0.06674,
+      "at": "2026-12-25T16:00:20.586Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
-    "lastAppliedAt": "2026-12-25T15:00:22.878Z",
-    "lastAppliedAmountUsd": 0.048139
+    "lastAppliedAt": "2026-12-25T16:00:21.649Z",
+    "lastAppliedAmountUsd": 0.047973
   },
   "topups": []
 }
