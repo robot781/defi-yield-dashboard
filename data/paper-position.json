@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "asOf": "2026-12-25 02:50 UTC",
+  "asOf": "2026-12-25 03:00 UTC",
   "openedAt": "2026-12-14 12:06 UTC",
   "label": "PAPER",
   "priceSource": "LIVE",
@@ -14,7 +14,7 @@
     "capitalUsd": 5000,
     "poolUsd": 3132.32,
     "shortNotionalUsd": 3124.84,
-    "marginUsd": 1878.19,
+    "marginUsd": 1878.24,
     "reserveUsd": 0,
     "entryRatio": 0.000978,
     "entryFartUsd": 0.05443,
@@ -50,40 +50,40 @@
     "liveFunding": true
   },
   "marks": {
-    "fartUsd": 0.06740262286582342,
-    "solUsd": 61.55109489051095,
-    "ratio": 0.0010950678129401491,
-    "poolFartUsd": 0.06740262286582342,
-    "poolSolUsd": 61.55109489051095,
-    "hlFartUsd": 0.0674,
-    "hlSolUsd": 61.453,
+    "fartUsd": 0.06757898787817529,
+    "solUsd": 61.350861287398,
+    "ratio": 0.0011015165306580072,
+    "poolFartUsd": 0.06757898787817529,
+    "poolSolUsd": 61.350861287398,
+    "hlFartUsd": 0.06758,
+    "hlSolUsd": 61.285,
     "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-    "asOf": "2026-12-25 02:50 UTC",
+    "asOf": "2026-12-25 03:00 UTC",
     "status": "live"
   },
   "accruals": {
     "feesEarnedUsd": 35.8,
-    "fundingReceivedUsd": 10.41,
+    "fundingReceivedUsd": 10.46,
     "recentreCostUsd": 1.98,
     "recentres": 1,
     "realisedPnlUsd": 2.08,
     "injectedUsd": 0,
     "reserveToMarginUsd": 0,
     "moneyInUsd": 5000,
-    "ilUsd": -237.01,
-    "currentIlUsd": -220.15,
-    "hedgePnlUsd": -552.76
+    "ilUsd": -254.27,
+    "currentIlUsd": -237.42,
+    "hedgePnlUsd": -563.12
   },
   "funding": {
     "coin": "FARTCOIN",
     "available": true,
     "reason": null,
-    "hours": 254,
-    "totalUsd": 10.41,
-    "appliedThrough": "2026-12-25 02:00 UTC",
-    "currentHourlyRate": 0.0000125,
+    "hours": 255,
+    "totalUsd": 10.46,
+    "appliedThrough": "2026-12-25 03:00 UTC",
+    "currentHourlyRate": 0.000010785,
     "predictedHourlyRate": 0.0000125,
-    "liveAt": "2026-12-25T02:50:18.820Z",
+    "liveAt": "2026-12-25T03:00:24.041Z",
     "source": "Hyperliquid fundingHistory",
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null
@@ -146,7 +146,7 @@
     },
     {
       "date": "2026-12-25",
-      "equityUsd": 4731.63,
+      "equityUsd": 4709.65,
       "moneyInUsd": 5000
     }
   ],
@@ -171,8 +171,8 @@
     "eventsFile": "data/paper-events.jsonl",
     "tickMinutes": 10,
     "openedAt": "2026-12-14T12:06:21.734Z",
-    "lastTickAt": "2026-12-25T02:50:19.173Z",
-    "tickCount": 1530,
+    "lastTickAt": "2026-12-25T03:00:24.392Z",
+    "tickCount": 1531,
     "gaps": 1,
     "below": {
       "hours": 0,
@@ -184,13 +184,13 @@
     "lastSampleStatus": "live",
     "lastError": null,
     "reserveUsd": 0,
-    "marginUsd": 1878.19,
+    "marginUsd": 1878.24,
     "injectedUsd": 0,
     "shortNotionalUsd": 3124.84
   },
   "portfolio": {
     "schema": "yd.paper-portfolio/1",
-    "asOf": "2026-12-25 02:50 UTC",
+    "asOf": "2026-12-25 03:00 UTC",
     "label": "PAPER",
     "priceSource": "LIVE",
     "capitalUsd": 15000,
@@ -213,7 +213,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-25 02:50 UTC",
+          "asOf": "2026-12-25 03:00 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -227,7 +227,7 @@
             "capitalUsd": 5000,
             "poolUsd": 3132.32,
             "shortNotionalUsd": 3124.84,
-            "marginUsd": 1878.19,
+            "marginUsd": 1878.24,
             "reserveUsd": 0,
             "entryRatio": 0.000978,
             "entryFartUsd": 0.05443,
@@ -263,40 +263,40 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.06740262286582342,
-            "solUsd": 61.55109489051095,
-            "ratio": 0.0010950678129401491,
-            "poolFartUsd": 0.06740262286582342,
-            "poolSolUsd": 61.55109489051095,
-            "hlFartUsd": 0.0674,
-            "hlSolUsd": 61.453,
+            "fartUsd": 0.06757898787817529,
+            "solUsd": 61.350861287398,
+            "ratio": 0.0011015165306580072,
+            "poolFartUsd": 0.06757898787817529,
+            "poolSolUsd": 61.350861287398,
+            "hlFartUsd": 0.06758,
+            "hlSolUsd": 61.285,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-25 02:50 UTC",
+            "asOf": "2026-12-25 03:00 UTC",
             "status": "live"
           },
           "accruals": {
             "feesEarnedUsd": 35.8,
-            "fundingReceivedUsd": 10.41,
+            "fundingReceivedUsd": 10.46,
             "recentreCostUsd": 1.98,
             "recentres": 1,
             "realisedPnlUsd": 2.08,
             "injectedUsd": 0,
             "reserveToMarginUsd": 0,
             "moneyInUsd": 5000,
-            "ilUsd": -237.01,
-            "currentIlUsd": -220.15,
-            "hedgePnlUsd": -552.76
+            "ilUsd": -254.27,
+            "currentIlUsd": -237.42,
+            "hedgePnlUsd": -563.12
           },
           "funding": {
             "coin": "FARTCOIN",
             "available": true,
             "reason": null,
-            "hours": 254,
-            "totalUsd": 10.41,
-            "appliedThrough": "2026-12-25 02:00 UTC",
-            "currentHourlyRate": 0.0000125,
+            "hours": 255,
+            "totalUsd": 10.46,
+            "appliedThrough": "2026-12-25 03:00 UTC",
+            "currentHourlyRate": 0.000010785,
             "predictedHourlyRate": 0.0000125,
-            "liveAt": "2026-12-25T02:50:18.820Z",
+            "liveAt": "2026-12-25T03:00:24.041Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -359,7 +359,7 @@
             },
             {
               "date": "2026-12-25",
-              "equityUsd": 4731.63,
+              "equityUsd": 4709.65,
               "moneyInUsd": 5000
             }
           ],
@@ -384,8 +384,8 @@
             "eventsFile": "data/paper-events.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:21.734Z",
-            "lastTickAt": "2026-12-25T02:50:19.173Z",
-            "tickCount": 1530,
+            "lastTickAt": "2026-12-25T03:00:24.392Z",
+            "tickCount": 1531,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -397,7 +397,7 @@
             "lastSampleStatus": "live",
             "lastError": null,
             "reserveUsd": 0,
-            "marginUsd": 1878.19,
+            "marginUsd": 1878.24,
             "injectedUsd": 0,
             "shortNotionalUsd": 3124.84
           }
@@ -419,7 +419,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-25 02:50 UTC",
+          "asOf": "2026-12-25 03:00 UTC",
           "openedAt": "2026-12-14 12:06 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -433,7 +433,7 @@
             "capitalUsd": 5000,
             "poolUsd": 2968.79,
             "shortNotionalUsd": 2959.4,
-            "marginUsd": 1996.36,
+            "marginUsd": 1996.3,
             "reserveUsd": 0,
             "entryRatio": 0.7276,
             "entryFartUsd": 0.7276,
@@ -469,40 +469,40 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.7697751025565148,
+            "fartUsd": 0.7702032808406984,
             "solUsd": 1,
-            "ratio": 0.7697751025565148,
-            "poolFartUsd": 0.7697751025565148,
+            "ratio": 0.7702032808406984,
+            "poolFartUsd": 0.7702032808406984,
             "poolSolUsd": 1,
-            "hlFartUsd": 0.76985,
+            "hlFartUsd": 0.76869,
             "hlSolUsd": 1,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-25 02:50 UTC",
+            "asOf": "2026-12-25 03:00 UTC",
             "status": "live"
           },
           "accruals": {
-            "feesEarnedUsd": 239.76,
-            "fundingReceivedUsd": -48.82,
+            "feesEarnedUsd": 239.86,
+            "fundingReceivedUsd": -48.87,
             "recentreCostUsd": 3.86,
             "recentres": 2,
             "realisedPnlUsd": 17.82,
             "injectedUsd": 0,
             "reserveToMarginUsd": 0,
             "moneyInUsd": 5000,
-            "ilUsd": -116.27,
-            "currentIlUsd": -50.71,
-            "hedgePnlUsd": 196.74
+            "ilUsd": -117.29,
+            "currentIlUsd": -51.73,
+            "hedgePnlUsd": 201.47
           },
           "funding": {
             "coin": "TRUMP",
             "available": true,
             "reason": null,
-            "hours": 254,
-            "totalUsd": -48.82,
-            "appliedThrough": "2026-12-25 02:00 UTC",
-            "currentHourlyRate": -0.0000159858,
-            "predictedHourlyRate": -0.0000160402,
-            "liveAt": "2026-12-25T02:50:18.820Z",
+            "hours": 255,
+            "totalUsd": -48.87,
+            "appliedThrough": "2026-12-25 03:00 UTC",
+            "currentHourlyRate": -0.0000540341,
+            "predictedHourlyRate": -0.000012938,
+            "liveAt": "2026-12-25T03:00:24.041Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -565,7 +565,7 @@
             },
             {
               "date": "2026-12-25",
-              "equityUsd": 5108.32,
+              "equityUsd": 5113.51,
               "moneyInUsd": 5000
             }
           ],
@@ -601,8 +601,8 @@
             "eventsFile": "data/paper-events-trump-usdc.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-14T12:06:22.529Z",
-            "lastTickAt": "2026-12-25T02:50:19.367Z",
-            "tickCount": 1530,
+            "lastTickAt": "2026-12-25T03:00:24.747Z",
+            "tickCount": 1531,
             "gaps": 1,
             "below": {
               "hours": 0,
@@ -614,7 +614,7 @@
             "lastSampleStatus": "live",
             "lastError": null,
             "reserveUsd": 0,
-            "marginUsd": 1996.36,
+            "marginUsd": 1996.3,
             "injectedUsd": 0,
             "shortNotionalUsd": 2959.4
           }
@@ -636,7 +636,7 @@
         },
         "state": {
           "schemaVersion": 1,
-          "asOf": "2026-12-25 02:50 UTC",
+          "asOf": "2026-12-25 03:00 UTC",
           "openedAt": "2026-12-21 04:40 UTC",
           "label": "PAPER",
           "priceSource": "LIVE",
@@ -650,7 +650,7 @@
             "capitalUsd": 5000,
             "poolUsd": 2848.9,
             "shortNotionalUsd": 2837.48,
-            "marginUsd": 2204.05,
+            "marginUsd": 2204.1,
             "reserveUsd": 0,
             "entryRatio": 0.0018940393051520513,
             "entryFartUsd": 0.10823081743726008,
@@ -686,20 +686,20 @@
             "liveFunding": true
           },
           "marks": {
-            "fartUsd": 0.11881622674419261,
+            "fartUsd": 0.11881584088926757,
             "solUsd": 61.47839666840187,
-            "ratio": 0.0019326500556781881,
-            "poolFartUsd": 0.11881622674419261,
+            "ratio": 0.0019326437794096782,
+            "poolFartUsd": 0.11881584088926757,
             "poolSolUsd": 61.47839666840187,
-            "hlFartUsd": 0.118164,
+            "hlFartUsd": 0.11825,
             "hlSolUsd": 61.47839666840187,
             "source": "DexScreener token pairs + Hyperliquid metaAndAssetCtxs + Orca pools API",
-            "asOf": "2026-12-25 02:50 UTC",
+            "asOf": "2026-12-25 03:00 UTC",
             "status": "live"
           },
           "accruals": {
             "feesEarnedUsd": 192.92,
-            "fundingReceivedUsd": 9.83,
+            "fundingReceivedUsd": 9.88,
             "recentreCostUsd": 7.58,
             "recentres": 4,
             "realisedPnlUsd": 50.7,
@@ -708,18 +708,18 @@
             "moneyInUsd": 5000,
             "ilUsd": -63.83,
             "currentIlUsd": -6.59,
-            "hedgePnlUsd": 254.67
+            "hedgePnlUsd": 252.41
           },
           "funding": {
             "coin": "USELESS",
             "available": true,
             "reason": null,
-            "hours": 94,
-            "totalUsd": 9.83,
-            "appliedThrough": "2026-12-25 02:00 UTC",
-            "currentHourlyRate": 0.0000175058,
-            "predictedHourlyRate": 0.0000177289,
-            "liveAt": "2026-12-25T02:50:18.820Z",
+            "hours": 95,
+            "totalUsd": 9.88,
+            "appliedThrough": "2026-12-25 03:00 UTC",
+            "currentHourlyRate": 0.0000125,
+            "predictedHourlyRate": 0.0000257468,
+            "liveAt": "2026-12-25T03:00:24.041Z",
             "source": "Hyperliquid fundingHistory",
             "markSource": "Hyperliquid candleSnapshot",
             "lastError": null
@@ -747,7 +747,7 @@
             },
             {
               "date": "2026-12-25",
-              "equityUsd": 5231.88,
+              "equityUsd": 5229.61,
               "moneyInUsd": 5000
             }
           ],
@@ -805,8 +805,8 @@
             "eventsFile": "data/paper-events-useless-sol.jsonl",
             "tickMinutes": 10,
             "openedAt": "2026-12-21T04:40:22.984Z",
-            "lastTickAt": "2026-12-25T02:50:19.578Z",
-            "tickCount": 571,
+            "lastTickAt": "2026-12-25T03:00:25.066Z",
+            "tickCount": 572,
             "gaps": 0,
             "below": {
               "hours": 0,
@@ -818,7 +818,7 @@
             "lastSampleStatus": "live",
             "lastError": null,
             "reserveUsd": 0,
-            "marginUsd": 2204.05,
+            "marginUsd": 2204.1,
             "injectedUsd": 0,
             "shortNotionalUsd": 2837.48
           }
