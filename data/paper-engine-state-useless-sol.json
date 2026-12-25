@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-25T06:10:23.111Z",
+  "updatedAt": "2026-12-25T06:20:19.178Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -129,12 +129,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798179023111,
-    "at": "2026-12-25T06:10:23.111Z",
+    "ts": 1798179619178,
+    "at": "2026-12-25T06:20:19.178Z",
     "ratio": 0.0019585649259688236,
     "fartUsd": 0.12097610693805376,
     "solUsd": 61.7677286742035,
-    "hlFartUsd": 0.12049,
+    "hlFartUsd": 0.12066,
     "poolFartUsd": 0.12097610693805376,
     "poolSolUsd": 61.7677286742035,
     "inRange": true,
@@ -143,9 +143,9 @@
     "feeGrowthB": "38982142315400528069",
     "feeGrowthFart": "38982142315400528069",
     "feeGrowthSol": "17384543856411583241",
-    "poolLiquidity": 16634233649711,
-    "poolFeePerDay": 0.0028980829209934,
-    "poolTvlUsd": 549638.1438412915,
+    "poolLiquidity": 16634565405511,
+    "poolFeePerDay": 0.00287342924354664,
+    "poolTvlUsd": 551061.5674716568,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -172,20 +172,20 @@
     },
     {
       "date": "2026-12-25",
-      "equityUsd": 5215.329536569624,
+      "equityUsd": 5210.854722018068,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 591,
-    "inRangeTicks": 421,
+    "ticks": 592,
+    "inRangeTicks": 422,
     "aboveTicks": 0,
     "belowTicks": 170
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 591
+    "tickCount": 592
   },
   "funding": {
     "coin": "USELESS",
@@ -219,11 +219,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.0000605251,
-      "predictedHourly": 0.0000580921,
-      "markPx": 0.12049,
-      "oraclePx": 0.120289,
-      "at": "2026-12-25T06:10:22.203Z",
+      "fundingHourly": 0.0000594204,
+      "predictedHourly": 0.0000602056,
+      "markPx": 0.12067,
+      "oraclePx": 0.12045,
+      "at": "2026-12-25T06:20:17.982Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
