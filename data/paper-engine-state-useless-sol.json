@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-25T19:30:23.942Z",
+  "updatedAt": "2026-12-25T19:40:22.009Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -129,12 +129,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798227023942,
-    "at": "2026-12-25T19:30:23.942Z",
+    "ts": 1798227622009,
+    "at": "2026-12-25T19:40:22.009Z",
     "ratio": 0.0020342986043024093,
     "fartUsd": 0.1239054529965041,
     "solUsd": 60.90819348469891,
-    "hlFartUsd": 0.12353,
+    "hlFartUsd": 0.12373,
     "poolFartUsd": 0.1239054529965041,
     "poolSolUsd": 60.90819348469891,
     "inRange": true,
@@ -144,10 +144,10 @@
     "feeGrowthFart": "38985052507866879421",
     "feeGrowthSol": "17393043542903398668",
     "poolLiquidity": 16548635887957,
-    "poolFeePerDay": 0.00243782201916003,
-    "poolTvlUsd": 555064.3240134654,
+    "poolFeePerDay": 0.0024395297145593,
+    "poolTvlUsd": 555001.6946592036,
     "status": "live",
-    "feeSource": "out-of-range"
+    "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
@@ -172,20 +172,20 @@
     },
     {
       "date": "2026-12-25",
-      "equityUsd": 5152.471511525247,
+      "equityUsd": 5147.207023817534,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 671,
-    "inRangeTicks": 499,
+    "ticks": 672,
+    "inRangeTicks": 500,
     "aboveTicks": 2,
     "belowTicks": 170
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 671
+    "tickCount": 672
   },
   "funding": {
     "coin": "USELESS",
@@ -221,9 +221,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.12353,
-      "oraclePx": 0.12357,
-      "at": "2026-12-25T19:30:22.809Z",
+      "markPx": 0.123715,
+      "oraclePx": 0.123634,
+      "at": "2026-12-25T19:40:20.870Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
