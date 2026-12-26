@@ -167,3 +167,4 @@
 {"at":"2026-12-26T15:00:22.634Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.040958,"totalUsd":12.519186,"appliedThrough":"2026-12-26T15:00:00.056Z"}
 {"at":"2026-12-26T16:00:23.878Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.055796,"totalUsd":12.574982,"appliedThrough":"2026-12-26T16:00:00.025Z"}
 {"at":"2026-12-26T17:00:22.450Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.175022,"totalUsd":12.750004,"appliedThrough":"2026-12-26T17:00:00.096Z"}
+{"at":"2026-12-26T18:00:25.544Z","type":"funding","coin":"useless-sol","hlCoin":"USELESS","hours":1,"amountUsd":0.074821,"totalUsd":12.824825,"appliedThrough":"2026-12-26T18:00:00.028Z"}
