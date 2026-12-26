@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-26T15:50:21.832Z",
+  "updatedAt": "2026-12-26T16:00:23.087Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -31,14 +31,14 @@
     "poolUsd": 2968.7868319103645,
     "qtyFart": 4080.248536760809,
     "shortEntryFartUsd": 0.7253,
-    "marginUsd": 1437.9551045034912,
+    "marginUsd": 1437.8717521617584,
     "injectedUsd": 0,
     "entryFartQty": 3222.3276532331624,
     "entrySolQty": 624.2212314179158
   },
   "accruals": {
-    "feesEarnedUsd": 258.3426505155026,
-    "fundingReceivedUsd": -51.66650778826439,
+    "feesEarnedUsd": 258.37186081703754,
+    "fundingReceivedUsd": -51.749860129997195,
     "recentreCostUsd": 3.8567504710341596,
     "realisedPnlUsd": 17.820750228711773,
     "realisedPoolPnlUsd": -360.689750951934,
@@ -87,23 +87,23 @@
     }
   ],
   "lastTick": {
-    "ts": 1798300221832,
-    "at": "2026-12-26T15:50:21.832Z",
-    "ratio": 0.7510540601559569,
-    "fartUsd": 0.7510540601559569,
+    "ts": 1798300823087,
+    "at": "2026-12-26T16:00:23.087Z",
+    "ratio": 0.7515528581181377,
+    "fartUsd": 0.7515528581181377,
     "solUsd": 1,
-    "hlFartUsd": 0.75154,
-    "poolFartUsd": 0.7510540601559569,
+    "hlFartUsd": 0.75176,
+    "poolFartUsd": 0.7515528581181377,
     "poolSolUsd": 1,
     "inRange": true,
     "Lraw": 72812216051.04033,
     "feeGrowthA": "1650687496577980191",
-    "feeGrowthB": "2672135849372710645",
+    "feeGrowthB": "2672143249709988574",
     "feeGrowthFart": "1650687496577980191",
-    "feeGrowthSol": "2672135849372710645",
+    "feeGrowthSol": "2672143249709988574",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.0000902369524669126,
-    "poolTvlUsd": 582455.1008379192,
+    "poolFeePerDay": 0.0000893605850792646,
+    "poolTvlUsd": 582635.6220125562,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -170,20 +170,20 @@
     },
     {
       "date": "2026-12-26",
-      "equityUsd": 5173.272030170201,
+      "equityUsd": 5173.333834783043,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1752,
-    "inRangeTicks": 1318,
+    "ticks": 1753,
+    "inRangeTicks": 1319,
     "aboveTicks": 341,
     "belowTicks": 93
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 1752
+    "tickCount": 1753
   },
   "funding": {
     "legs": [
@@ -200,9 +200,9 @@
         "qtyFart": 4080.248536760809
       }
     ],
-    "appliedThroughTs": 1798297200056,
-    "hours": 291,
-    "totalUsd": -51.66650778826439,
+    "appliedThroughTs": 1798300800025,
+    "hours": 292,
+    "totalUsd": -51.749860129997195,
     "coin": "TRUMP",
     "available": true,
     "reason": null,
@@ -210,15 +210,15 @@
     "markSource": "Hyperliquid candleSnapshot",
     "lastError": null,
     "live": {
-      "fundingHourly": -0.0000305809,
-      "predictedHourly": -0.0000312765,
-      "markPx": 0.75154,
-      "oraclePx": 0.75205,
-      "at": "2026-12-26T15:50:20.618Z",
+      "fundingHourly": -0.0000351757,
+      "predictedHourly": -0.0000271879,
+      "markPx": 0.75176,
+      "oraclePx": 0.7525,
+      "at": "2026-12-26T16:00:21.721Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
-    "lastAppliedAt": "2026-12-26T15:00:22.272Z",
-    "lastAppliedAmountUsd": -0.119408
+    "lastAppliedAt": "2026-12-26T16:00:23.087Z",
+    "lastAppliedAmountUsd": -0.083352
   },
   "topups": []
 }
