@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-27T06:20:34.552Z",
+  "updatedAt": "2026-12-27T06:30:46.547Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -129,12 +129,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798352434552,
-    "at": "2026-12-27T06:20:34.552Z",
+    "ts": 1798353046547,
+    "at": "2026-12-27T06:30:46.547Z",
     "ratio": 0.002074863478403163,
     "fartUsd": 0.12416981243208067,
     "solUsd": 59.84481086323957,
-    "hlFartUsd": 0.12419,
+    "hlFartUsd": 0.12476,
     "poolFartUsd": 0.12416981243208067,
     "poolSolUsd": 59.84481086323957,
     "inRange": false,
@@ -144,8 +144,8 @@
     "feeGrowthFart": "38992393538048118320",
     "feeGrowthSol": "17410037185561760908",
     "poolLiquidity": 12613398732280,
-    "poolFeePerDay": 0.0010545307137985,
-    "poolTvlUsd": 536159.0722855644,
+    "poolFeePerDay": 0.0010205182352796,
+    "poolTvlUsd": 535850.613867669,
     "status": "live",
     "feeSource": "out-of-range"
   },
@@ -182,20 +182,20 @@
     },
     {
       "date": "2026-12-27",
-      "equityUsd": 5086.605977776827,
+      "equityUsd": 5071.602187809846,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 882,
+    "ticks": 883,
     "inRangeTicks": 505,
-    "aboveTicks": 207,
+    "aboveTicks": 208,
     "belowTicks": 170
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 882
+    "tickCount": 883
   },
   "funding": {
     "coin": "USELESS",
@@ -230,10 +230,10 @@
     ],
     "live": {
       "fundingHourly": 0.0000125,
-      "predictedHourly": 0.0000128142,
-      "markPx": 0.12419,
-      "oraclePx": 0.124054,
-      "at": "2026-12-27T06:20:33.335Z",
+      "predictedHourly": 0.0000125,
+      "markPx": 0.12476,
+      "oraclePx": 0.124571,
+      "at": "2026-12-27T06:30:45.189Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
