@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-27T19:50:18.001Z",
+  "updatedAt": "2026-12-27T19:59:14.318Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -129,12 +129,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798401018001,
-    "at": "2026-12-27T19:50:18.001Z",
+    "ts": 1798401554318,
+    "at": "2026-12-27T19:59:14.318Z",
     "ratio": 0.001991236139199159,
     "fartUsd": 0.12160835470943297,
     "solUsd": 61.07178968655207,
-    "hlFartUsd": 0.12168,
+    "hlFartUsd": 0.12193,
     "poolFartUsd": 0.12160835470943297,
     "poolSolUsd": 61.07178968655207,
     "inRange": true,
@@ -144,8 +144,8 @@
     "feeGrowthFart": "38996120161291968222",
     "feeGrowthSol": "17414579676088181917",
     "poolLiquidity": 16017034928641,
-    "poolFeePerDay": 0.00144004511666799,
-    "poolTvlUsd": 547540.4540735239,
+    "poolFeePerDay": 0.0014393976898905,
+    "poolTvlUsd": 547708.2684358136,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -182,20 +182,20 @@
     },
     {
       "date": "2026-12-27",
-      "equityUsd": 5217.732174000905,
+      "equityUsd": 5211.151564366264,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 964,
-    "inRangeTicks": 538,
+    "ticks": 965,
+    "inRangeTicks": 539,
     "aboveTicks": 256,
     "belowTicks": 170
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 964
+    "tickCount": 965
   },
   "funding": {
     "coin": "USELESS",
@@ -229,11 +229,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.0000847348,
-      "predictedHourly": 0.0000847712,
-      "markPx": 0.12166,
-      "oraclePx": 0.12142,
-      "at": "2026-12-27T19:50:16.987Z",
+      "fundingHourly": 0.000081721,
+      "predictedHourly": 0.0000818187,
+      "markPx": 0.12193,
+      "oraclePx": 0.12167,
+      "at": "2026-12-27T19:59:13.188Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
