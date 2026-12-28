@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-28T16:00:27.289Z",
+  "updatedAt": "2026-12-28T16:10:22.083Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -147,12 +147,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798473627289,
-    "at": "2026-12-28T16:00:27.289Z",
+    "ts": 1798474222083,
+    "at": "2026-12-28T16:10:22.083Z",
     "ratio": 0.0019275220024260373,
     "fartUsd": 0.1135375884457739,
     "solUsd": 58.90339425587467,
-    "hlFartUsd": 0.11334,
+    "hlFartUsd": 0.112667,
     "poolFartUsd": 0.1135375884457739,
     "poolSolUsd": 58.90339425587467,
     "inRange": true,
@@ -162,8 +162,8 @@
     "feeGrowthFart": "39003418851454173905",
     "feeGrowthSol": "17426083518078011657",
     "poolLiquidity": 16454389824935,
-    "poolFeePerDay": 0.00321658861575109,
-    "poolTvlUsd": 518529.75679762865,
+    "poolFeePerDay": 0.00322491310738535,
+    "poolTvlUsd": 516640.7951108333,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -205,20 +205,20 @@
     },
     {
       "date": "2026-12-28",
-      "equityUsd": 5276.242524978563,
+      "equityUsd": 5294.021424252632,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1086,
-    "inRangeTicks": 632,
+    "ticks": 1087,
+    "inRangeTicks": 633,
     "aboveTicks": 256,
     "belowTicks": 198
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1086
+    "tickCount": 1087
   },
   "funding": {
     "coin": "USELESS",
@@ -256,11 +256,11 @@
       }
     ],
     "live": {
-      "fundingHourly": 0.0000682301,
+      "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.1134,
-      "oraclePx": 0.113279,
-      "at": "2026-12-28T16:00:26.227Z",
+      "markPx": 0.11265,
+      "oraclePx": 0.11252,
+      "at": "2026-12-28T16:10:20.114Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
