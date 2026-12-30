@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2026-12-30T04:40:21.108Z",
+  "updatedAt": "2026-12-30T04:50:23.748Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -147,12 +147,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798605621108,
-    "at": "2026-12-30T04:40:21.108Z",
+    "ts": 1798606223748,
+    "at": "2026-12-30T04:50:23.748Z",
     "ratio": 0.0018097595827841705,
     "fartUsd": 0.10729720329521279,
     "solUsd": 59.288097886540605,
-    "hlFartUsd": 0.10735,
+    "hlFartUsd": 0.107245,
     "poolFartUsd": 0.10729720329521279,
     "poolSolUsd": 59.288097886540605,
     "inRange": true,
@@ -162,8 +162,8 @@
     "feeGrowthFart": "39011302059855137619",
     "feeGrowthSol": "17436156617132277154",
     "poolLiquidity": 17935236051298,
-    "poolFeePerDay": 0.00179473076990187,
-    "poolTvlUsd": 510248.7913683652,
+    "poolFeePerDay": 0.00179410266816535,
+    "poolTvlUsd": 509958.77496884693,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -215,20 +215,20 @@
     },
     {
       "date": "2026-12-30",
-      "equityUsd": 5410.120720932321,
+      "equityUsd": 5412.8887279632745,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1309,
-    "inRangeTicks": 850,
+    "ticks": 1310,
+    "inRangeTicks": 851,
     "aboveTicks": 256,
     "belowTicks": 203
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1309
+    "tickCount": 1310
   },
   "funding": {
     "coin": "USELESS",
@@ -268,9 +268,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.10735,
-      "oraclePx": 0.107304,
-      "at": "2026-12-30T04:40:19.730Z",
+      "markPx": 0.107245,
+      "oraclePx": 0.10722,
+      "at": "2026-12-30T04:50:22.446Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
