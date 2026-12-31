@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "trump-usdc-hedged-lp",
   "createdAt": "2026-12-14T12:06:22.529Z",
-  "updatedAt": "2026-12-31T11:00:24.601Z",
+  "updatedAt": "2026-12-31T11:10:25.938Z",
   "openedAt": "2026-12-14T12:06:22.529Z",
   "params": {
     "leverage": 3,
@@ -87,12 +87,12 @@
     }
   ],
   "lastTick": {
-    "ts": 1798714824601,
-    "at": "2026-12-31T11:00:24.601Z",
+    "ts": 1798715425938,
+    "at": "2026-12-31T11:10:25.938Z",
     "ratio": 0.763084519745413,
     "fartUsd": 0.763084519745413,
     "solUsd": 1,
-    "hlFartUsd": 0.76396,
+    "hlFartUsd": 0.76455,
     "poolFartUsd": 0.763084519745413,
     "poolSolUsd": 1,
     "inRange": true,
@@ -102,8 +102,8 @@
     "feeGrowthFart": "1667454285750182525",
     "feeGrowthSol": "2685052602984669940",
     "poolLiquidity": 326824016920,
-    "poolFeePerDay": 0.000142666719588606,
-    "poolTvlUsd": 587410.341348127,
+    "poolFeePerDay": 0.000141855574485388,
+    "poolTvlUsd": 587089.5261725318,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -195,20 +195,20 @@
     },
     {
       "date": "2026-12-31",
-      "equityUsd": 5235.947319209782,
+      "equityUsd": 5233.529410931451,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 2453,
-    "inRangeTicks": 2019,
+    "ticks": 2454,
+    "inRangeTicks": 2020,
     "aboveTicks": 341,
     "belowTicks": 93
   },
   "status": {
     "lastError": null,
     "gaps": 1,
-    "tickCount": 2453
+    "tickCount": 2454
   },
   "funding": {
     "legs": [
@@ -236,10 +236,10 @@
     "lastError": null,
     "live": {
       "fundingHourly": 0.0000125,
-      "predictedHourly": -0.0000034023,
-      "markPx": 0.76396,
-      "oraclePx": 0.7645,
-      "at": "2026-12-31T11:00:23.661Z",
+      "predictedHourly": 0.0000120876,
+      "markPx": 0.76468,
+      "oraclePx": 0.76546,
+      "at": "2026-12-31T11:10:24.784Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastAppliedAt": "2026-12-31T11:00:24.601Z",
