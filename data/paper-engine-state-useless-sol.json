@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2027-01-01T07:10:15.917Z",
+  "updatedAt": "2027-01-01T07:20:15.587Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -183,12 +183,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798787415917,
-    "at": "2027-01-01T07:10:15.917Z",
+    "ts": 1798788015587,
+    "at": "2027-01-01T07:20:15.587Z",
     "ratio": 0.001606943455750099,
     "fartUsd": 0.09616567926009806,
     "solUsd": 59.843847595252974,
-    "hlFartUsd": 0.096315,
+    "hlFartUsd": 0.096404,
     "poolFartUsd": 0.09616567926009806,
     "poolSolUsd": 59.843847595252974,
     "inRange": true,
@@ -198,8 +198,8 @@
     "feeGrowthFart": "39031998273412756426",
     "feeGrowthSol": "17464693906872777488",
     "poolLiquidity": 14427638654872,
-    "poolFeePerDay": 0.00628489932846983,
-    "poolTvlUsd": 525584.6202030675,
+    "poolFeePerDay": 0.00623830526205239,
+    "poolTvlUsd": 526530.8340560327,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -261,20 +261,20 @@
     },
     {
       "date": "2027-01-01",
-      "equityUsd": 5528.910661888256,
+      "equityUsd": 5526.557393637146,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1615,
-    "inRangeTicks": 1113,
+    "ticks": 1616,
+    "inRangeTicks": 1114,
     "aboveTicks": 256,
     "belowTicks": 246
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1615
+    "tickCount": 1616
   },
   "funding": {
     "coin": "USELESS",
@@ -322,9 +322,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.096314,
-      "oraclePx": 0.096243,
-      "at": "2027-01-01T07:10:14.486Z",
+      "markPx": 0.096412,
+      "oraclePx": 0.096324,
+      "at": "2027-01-01T07:20:14.478Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
