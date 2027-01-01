@@ -453,3 +453,4 @@
 {"at":"2027-01-01T21:50:17.964Z","type":"below_start","ratio":0.7123518979592715}
 {"at":"2027-01-01T22:00:21.970Z","type":"in_range","ratio":0.7157793849227027}
 {"at":"2027-01-01T22:00:21.970Z","type":"funding","coin":"trump-usdc","hlCoin":"TRUMP","hours":1,"amountUsd":-0.114787,"totalUsd":-57.761238,"appliedThrough":"2027-01-01T22:00:00.008Z"}
+{"at":"2027-01-01T22:40:14.853Z","type":"below_start","ratio":0.7130293439147091}
