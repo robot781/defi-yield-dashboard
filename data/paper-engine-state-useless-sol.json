@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2027-01-01T05:10:18.184Z",
+  "updatedAt": "2027-01-01T05:20:35.937Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -183,12 +183,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798780218184,
-    "at": "2027-01-01T05:10:18.184Z",
+    "ts": 1798780835937,
+    "at": "2027-01-01T05:20:35.937Z",
     "ratio": 0.0016200674232483313,
     "fartUsd": 0.09687605628467169,
     "solUsd": 59.79754601226994,
-    "hlFartUsd": 0.09675,
+    "hlFartUsd": 0.096668,
     "poolFartUsd": 0.09687605628467169,
     "poolSolUsd": 59.79754601226994,
     "inRange": true,
@@ -198,8 +198,8 @@
     "feeGrowthFart": "39031662096045277639",
     "feeGrowthSol": "17464693906872777488",
     "poolLiquidity": 24356778767396,
-    "poolFeePerDay": 0.0070268373997319,
-    "poolTvlUsd": 531045.3766824044,
+    "poolFeePerDay": 0.00703252147943599,
+    "poolTvlUsd": 528759.2263830535,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -261,20 +261,20 @@
     },
     {
       "date": "2027-01-01",
-      "equityUsd": 5529.595239110098,
+      "equityUsd": 5531.763418847076,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1603,
-    "inRangeTicks": 1101,
+    "ticks": 1604,
+    "inRangeTicks": 1102,
     "aboveTicks": 256,
     "belowTicks": 246
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1603
+    "tickCount": 1604
   },
   "funding": {
     "coin": "USELESS",
@@ -322,9 +322,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.096785,
-      "oraclePx": 0.096724,
-      "at": "2027-01-01T05:10:17.346Z",
+      "markPx": 0.096668,
+      "oraclePx": 0.096632,
+      "at": "2027-01-01T05:20:34.815Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
