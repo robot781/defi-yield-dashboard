@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2027-01-01T20:10:15.992Z",
+  "updatedAt": "2027-01-01T20:20:19.851Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -183,12 +183,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798834215992,
-    "at": "2027-01-01T20:10:15.992Z",
+    "ts": 1798834819851,
+    "at": "2027-01-01T20:20:19.851Z",
     "ratio": 0.0017290131636793602,
     "fartUsd": 0.10504760209563554,
     "solUsd": 60.75581395348837,
-    "hlFartUsd": 0.10494,
+    "hlFartUsd": 0.10467,
     "poolFartUsd": 0.10504760209563554,
     "poolSolUsd": 60.75581395348837,
     "inRange": true,
@@ -198,10 +198,10 @@
     "feeGrowthFart": "39037134318183610156",
     "feeGrowthSol": "17478671847482296174",
     "poolLiquidity": 23609438182843,
-    "poolFeePerDay": 0.00549283249898205,
-    "poolTvlUsd": 552757.2685393342,
+    "poolFeePerDay": 0.00548380300078973,
+    "poolTvlUsd": 551303.3158216729,
     "status": "live",
-    "feeSource": "out-of-range"
+    "feeSource": "orca-fee-growth"
   },
   "daily": [
     {
@@ -261,20 +261,20 @@
     },
     {
       "date": "2027-01-01",
-      "equityUsd": 5439.590029958002,
+      "equityUsd": 5446.7291583602455,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1694,
-    "inRangeTicks": 1163,
+    "ticks": 1695,
+    "inRangeTicks": 1164,
     "aboveTicks": 285,
     "belowTicks": 246
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1694
+    "tickCount": 1695
   },
   "funding": {
     "coin": "USELESS",
@@ -322,9 +322,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.10494,
-      "oraclePx": 0.10486,
-      "at": "2027-01-01T20:10:14.945Z",
+      "markPx": 0.10467,
+      "oraclePx": 0.104548,
+      "at": "2027-01-01T20:20:18.948Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
