@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2027-01-02T05:10:17.198Z",
+  "updatedAt": "2027-01-02T05:20:25.134Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -183,12 +183,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798866617198,
-    "at": "2027-01-02T05:10:17.198Z",
+    "ts": 1798867225134,
+    "at": "2027-01-02T05:20:25.134Z",
     "ratio": 0.0016148013971207637,
     "fartUsd": 0.09310449074636001,
     "solUsd": 57.65692977004351,
-    "hlFartUsd": 0.092717,
+    "hlFartUsd": 0.092975,
     "poolFartUsd": 0.09310449074636001,
     "poolSolUsd": 57.65692977004351,
     "inRange": true,
@@ -198,8 +198,8 @@
     "feeGrowthFart": "39040672375241650567",
     "feeGrowthSol": "17479925301300909803",
     "poolLiquidity": 15072956018469,
-    "poolFeePerDay": 0.00481820500078325,
-    "poolTvlUsd": 507241.67353844515,
+    "poolFeePerDay": 0.0048230389807016,
+    "poolTvlUsd": 507424.01892632514,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -266,20 +266,20 @@
     },
     {
       "date": "2027-01-02",
-      "equityUsd": 5577.186034883269,
+      "equityUsd": 5570.364201076681,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1748,
-    "inRangeTicks": 1217,
+    "ticks": 1749,
+    "inRangeTicks": 1218,
     "aboveTicks": 285,
     "belowTicks": 246
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1748
+    "tickCount": 1749
   },
   "funding": {
     "coin": "USELESS",
@@ -327,9 +327,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.092717,
-      "oraclePx": 0.09275,
-      "at": "2027-01-02T05:10:16.395Z",
+      "markPx": 0.092975,
+      "oraclePx": 0.092981,
+      "at": "2027-01-02T05:20:24.374Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
