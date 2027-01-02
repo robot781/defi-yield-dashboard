@@ -2,7 +2,7 @@
   "schema": "yd.paper-engine-state/1",
   "strategyId": "useless-sol-hedged-lp",
   "createdAt": "2026-12-21T04:40:22.984Z",
-  "updatedAt": "2027-01-02T04:10:17.542Z",
+  "updatedAt": "2027-01-02T04:20:17.603Z",
   "openedAt": "2026-12-21T04:40:22.984Z",
   "params": {
     "leverage": 3,
@@ -183,12 +183,12 @@
   "topups": [],
   "run": 2,
   "lastTick": {
-    "ts": 1798863017542,
-    "at": "2027-01-02T04:10:17.542Z",
+    "ts": 1798863617603,
+    "at": "2027-01-02T04:20:17.603Z",
     "ratio": 0.0016285199711932841,
     "fartUsd": 0.09428325812478995,
     "solUsd": 57.895057962172054,
-    "hlFartUsd": 0.094604,
+    "hlFartUsd": 0.094365,
     "poolFartUsd": 0.09428325812478995,
     "poolSolUsd": 57.895057962172054,
     "inRange": true,
@@ -198,8 +198,8 @@
     "feeGrowthFart": "39040323613905048605",
     "feeGrowthSol": "17479925301300909803",
     "poolLiquidity": 15061447770438,
-    "poolFeePerDay": 0.00477336294114426,
-    "poolTvlUsd": 512590.6474857016,
+    "poolFeePerDay": 0.00475460869912115,
+    "poolTvlUsd": 514544.20385237806,
     "status": "live",
     "feeSource": "orca-fee-growth"
   },
@@ -266,20 +266,20 @@
     },
     {
       "date": "2027-01-02",
-      "equityUsd": 5550.7091403719105,
+      "equityUsd": 5557.028591068711,
       "moneyInUsd": 5000
     }
   ],
   "stats": {
-    "ticks": 1742,
-    "inRangeTicks": 1211,
+    "ticks": 1743,
+    "inRangeTicks": 1212,
     "aboveTicks": 285,
     "belowTicks": 246
   },
   "status": {
     "lastError": null,
     "gaps": 0,
-    "tickCount": 1742
+    "tickCount": 1743
   },
   "funding": {
     "coin": "USELESS",
@@ -327,9 +327,9 @@
     "live": {
       "fundingHourly": 0.0000125,
       "predictedHourly": 0.0000125,
-      "markPx": 0.094604,
-      "oraclePx": 0.094612,
-      "at": "2027-01-02T04:10:16.662Z",
+      "markPx": 0.09434,
+      "oraclePx": 0.094352,
+      "at": "2027-01-02T04:20:16.728Z",
       "source": "Hyperliquid metaAndAssetCtxs + Hyperliquid predictedFundings"
     },
     "lastError": null,
